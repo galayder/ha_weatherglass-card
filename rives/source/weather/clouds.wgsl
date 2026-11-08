@@ -113,14 +113,15 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     nearColour = mix(nearColour, storm * mix(1.0, 0.8, shade), darkness * 0.75);
     var farColour = mix(mix(lit, shadow, 0.45), storm, darkness * 0.6);
 
-    // Night: clouds pick up the dark blue sky and lose most of their light.
-    let nightTint = vec3(0.30, 0.35, 0.47);
-    nearColour = mix(nearColour, nearColour * nightTint, night * 0.85);
-    farColour = mix(farColour, farColour * nightTint, night * 0.85);
+    // Night: moonlit grey-blue, dimmer than by day but clearly lighter than the
+    // night sky behind them (darker tints vanished on phone screens).
+    let nightTint = vec3(0.50, 0.56, 0.70);
+    nearColour = mix(nearColour, nearColour * nightTint, night * 0.9);
+    farColour = mix(farColour, farColour * nightTint, night * 0.9);
 
     // Far layer first, near layer over it (premultiplied "over").
-    let farA = far * 0.55;
-    let nearA = near * mix(0.85, 0.95, darkness);
+    let farA = far * mix(0.55, 0.65, night);
+    let nearA = near * mix(0.85, 0.95, max(darkness, night * 0.6));
     var colour = farColour * farA;
     var alpha = farA;
     colour = nearColour * nearA + colour * (1.0 - nearA);
