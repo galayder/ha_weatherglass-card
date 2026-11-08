@@ -1,0 +1,146 @@
+-- Sky clouds for the weather card: runs clouds.wgsl full-size behind the text
+-- and keeps time so the clouds drift left to right continuously.
+--
+-- coverage, darkness and night are bound in scene.rml to the weather
+-- condition through eased converters, so a weather change crossfades here too.
+
+type Clouds = {
+    coverage: Input<number>,
+    darkness: Input<number>,
+    night: Input<number>,
+
+    canvas: GPUCanvas?,
+    pipeline: GPUPipeline?,
+    ubo: GPUBuffer?,
+    bind: GPUBindGroup?,
+    sampler: ImageSampler,
+    uniforms: buffer,
+    size: Vector,
+    scale: number,
+    time: number,
+}
+
+local UNIFORM_BYTES = 32
+
+-- Clouds are soft, so rendering below device resolution is invisible and
+-- cheap; never go under 1 pixel per point.
+local MIN_SCALE = 1
+local MAX_SCALE = 2
+
+local function renderScale(self: Clouds): number
+    return math.clamp(self.scale, MIN_SCALE, MAX_SCALE)
+end
+
+local function resizeCanvas(self: Clouds)
+    local canvas = self.canvas
+    if canvas == nil or self.size.x <= 0 or self.size.y <= 0 then
+        return
+    end
+    local s = renderScale(self)
+    local w = math.max(1, math.ceil(self.size.x * s))
+    local h = math.max(1, math.ceil(self.size.y * s))
+    if canvas.width ~= w or canvas.height ~= h then
+        canvas:resize(w, h)
+    end
+end
+
+local function init(self: Clouds, context: Context): boolean
+    local shader = context:shader('clouds')
+    if shader == nil then
+        context.log('clouds: shader asset "clouds" not found')
+        return true
+    end
+    local canvas = context:gpuCanvas()
+    self.canvas = canvas
+    local pipeline = GPUPipeline.new({
+        vertex = { module = shader, entryPoint = 'vs' },
+        fragment = { module = shader, entryPoint = 'fs' },
+        vertexLayout = {},
+        colorTargets = { { format = canvas.format } },
+        topology = 'triangle-list',
+    })
+    self.pipeline = pipeline
+    local ubo = GPUBuffer.new({ size = UNIFORM_BYTES, usage = 'uniform' })
+    self.ubo = ubo
+    self.bind = GPUBindGroup.new({
+        layout = pipeline:getBindGroupLayout(0),
+        ubos = { { slot = 0, buffer = ubo } },
+    })
+    resizeCanvas(self)
+    return true
+end
+
+local function resize(self: Clouds, size: Vector, scale: number)
+    self.size = size
+    self.scale = scale
+    resizeCanvas(self)
+end
+
+local function advance(self: Clouds, seconds: number): boolean
+    -- Wrap well before float precision suffers; the noise has no visible seam
+    -- at this period because the drift is slow.
+    self.time = (self.time + math.min(seconds, 0.1)) % 3600
+    return true
+end
+
+local function draw(self: Clouds, renderer: Renderer)
+    local canvas = self.canvas
+    local pipeline = self.pipeline
+    local ubo = self.ubo
+    local bind = self.bind
+    if canvas == nil or pipeline == nil or ubo == nil or bind == nil or canvas.width < 1 then
+        return
+    end
+    local coverage = math.clamp(self.coverage, 0, 1)
+    if coverage <= 0.001 then
+        return
+    end
+
+    local s = renderScale(self)
+    local data = self.uniforms
+    buffer.writef32(data, 0, canvas.width)
+    buffer.writef32(data, 4, canvas.height)
+    buffer.writef32(data, 8, s)
+    buffer.writef32(data, 12, self.time)
+    buffer.writef32(data, 16, coverage)
+    buffer.writef32(data, 20, math.clamp(self.darkness, 0, 1))
+    buffer.writef32(data, 24, math.clamp(self.night, 0, 1))
+    buffer.writef32(data, 28, 0)
+    ubo:write(data)
+
+    local pass = canvas:beginRenderPass({
+        color = { { loadOp = 'clear', storeOp = 'store', clearColor = { 0, 0, 0, 0 } } },
+        label = 'weather clouds',
+    })
+    pass:setPipeline(pipeline)
+    pass:setBindGroup(0, bind)
+    pass:draw(3)
+    pass:finish()
+
+    renderer:save()
+    renderer:transform(Mat2D.withScale(1 / s, 1 / s))
+    renderer:drawImage(canvas.image, self.sampler, 'srcOver', 1)
+    renderer:restore()
+end
+
+return function(context: Context): Layout<Clouds>
+    return {
+        coverage = 0,
+        darkness = 0,
+        night = 0,
+        canvas = nil,
+        pipeline = nil,
+        ubo = nil,
+        bind = nil,
+        sampler = ImageSampler('clamp', 'clamp', 'bilinear'),
+        uniforms = buffer.create(UNIFORM_BYTES),
+        size = Vector.xy(0, 0),
+        scale = 1,
+        time = 0,
+
+        init = init,
+        resize = resize,
+        advance = advance,
+        draw = draw,
+    }
+end

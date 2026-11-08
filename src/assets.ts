@@ -7,7 +7,18 @@ import { version as riveVersion } from "@rive-app/webgl2/package.json";
 // `new URL("literal", import.meta.url)` as a base64 asset.
 const moduleUrl = import.meta.url;
 
-/** URL of a file shipped next to the bundle. The version query busts caches on runtime upgrades. */
+/** Content hashes of the copied assets, injected by vite.config.ts at build time. */
+declare const __ASSET_HASHES__: Record<string, string> | undefined;
+
+function versionOf(file: string): string {
+  const hashes = typeof __ASSET_HASHES__ !== "undefined" ? __ASSET_HASHES__ : undefined;
+  return hashes?.[file] ?? riveVersion;
+}
+
+/**
+ * URL of a file shipped next to the bundle. The query is the file's content
+ * hash, so browsers fetch it again whenever a build changes it.
+ */
 export function assetUrl(file: string): string {
-  return new URL(`${file}?v=${riveVersion}`, moduleUrl).href;
+  return new URL(`${file}?v=${versionOf(file)}`, moduleUrl).href;
 }

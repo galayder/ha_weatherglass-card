@@ -108,6 +108,14 @@ export abstract class BaseRiveCard<
     this.pushHass();
   }
 
+  /**
+   * Whether the .riv draws through script GPU canvases (WGSL shaders). Rive
+   * renders those only when the file is loaded with `enableGPUCanvas`.
+   */
+  protected usesGpuCanvas(): boolean {
+    return false;
+  }
+
   /** Fit used when config has no `fit`. */
   protected defaultFit(): RiveFitName {
     return "contain";
@@ -260,6 +268,7 @@ export abstract class BaseRiveCard<
       stateMachine: config.state_machine ?? this.defaultStateMachine(),
       autoplay: true,
       autoBind: true,
+      enableGPUCanvas: this.usesGpuCanvas(),
       layout: new Layout({
         fit: (config.fit ?? this.defaultFit()) as Fit,
         alignment: Alignment.Center,

@@ -98,6 +98,45 @@ ${terms.join("\n    <FormulaTokenOperation operationType=\"0\"/>\n")}
   setConverter[name] = group(`${name} Opacity`, [TO_NUMBER, fid, EASE]);
 }
 
+// Weighted condition value: sum of weight_k * max(0, 1 - (index - k)^2), eased.
+const weightedConverter = (name, weights) => {
+  const fid = id();
+  const terms = Object.entries(weights).map(([c, w]) => {
+    const k = CONDS.indexOf(c);
+    if (k < 0) throw new Error(`unknown condition ${c}`);
+    return `    <FormulaTokenValue operationValue="${w}"/>
+    <FormulaTokenOperation operationType="2"/>
+    <FormulaTokenFunction functionType="1"/>
+    <FormulaTokenValue operationValue="0"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenFunction functionType="6"/>
+    <FormulaTokenInput/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenValue operationValue="${k}"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="2"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>`;
+  });
+  converters.push(`<DataConverterFormula name="${name}" id="${fid}">
+${terms.join("\n    <FormulaTokenOperation operationType=\"0\"/>\n")}
+</DataConverterFormula>`);
+  return group(`${name} Eased`, [TO_NUMBER, fid, EASE]);
+};
+
+// How much of the sky is cloud, and how stormy the clouds look, per condition.
+const CLOUD_COVERAGE = weightedConverter("Cloud Coverage", {
+  partlyCloudy: 0.55, cloudy: 0.85, fog: 0.55, rainy: 0.9, pouring: 1, snowy: 0.8,
+  snowyRainy: 0.9, hail: 0.9, lightning: 0.92, lightningRainy: 1, windy: 0.3,
+  windyVariant: 0.6, exceptional: 0.75,
+});
+const CLOUD_DARKNESS = weightedConverter("Cloud Darkness", {
+  cloudy: 0.25, fog: 0.15, rainy: 0.6, pouring: 0.8, snowy: 0.2, snowyRainy: 0.45,
+  hail: 0.55, lightning: 0.85, lightningRainy: 0.9, windyVariant: 0.15, exceptional: 0.3,
+});
+
 const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
 const bindOpacity = (path, converter) =>
@@ -116,7 +155,6 @@ const A = {
   spin: anim("Sun Spin", 1800),
   bob: anim("Cloud Bob", 240),
   glow: anim("Glow Pulse", 360),
-  drift: anim("Cloud Drift", 1440),
   rain: anim("Rain", 42),
   pour: anim("Pouring", 30),
   snow: anim("Snow", 360),
@@ -231,24 +269,6 @@ const nightGlow = node("Night Glow", `
                 <GradientStop colorValue="00DDE7FF" position="1"/>
             </RadialGradient></Fill>`, `x="70" y="25"`)}`)}`);
 
-// Clouds
-const cloudLayer = (name, set, color, count, sizeLo, sizeHi, yLo, yHi, feather) => {
-  const inner = id();
-  const blobs = Array.from({ length: count }, (_, i) => {
-    const size = r(sizeLo, sizeHi);
-    const x = (W / count) * (i + 0.5) + r(-30, 30);
-    return shape(`Blob ${i + 1}`, cloudBlob(size) + softFill(color, feather), `x="${f(x)}" y="${f(r(yLo, yHi))}"`);
-  }).join("\n        ");
-  const dx = r(25, 45);
-  key(A.drift, inner, "x", [[0, -dx], [720, dx], [1440, -dx]]);
-  return node(name, `${showFor(set)}
-    ${node(`${name} Drift`, blobs, "", inner)}`);
-};
-
-const lightClouds = cloudLayer("Light Clouds", "lightClouds", "8CFFFFFF", 3, 34, 46, 20, 70, 14);
-const heavyClouds = cloudLayer("Heavy Clouds", "heavyClouds", "80E9EDF2", 6, 44, 62, -5, 60, 20);
-const darkClouds = cloudLayer("Storm Clouds", "storm", "B3222A33", 6, 48, 66, -10, 50, 22);
-
 // Rain: a tile of streaks repeated above itself, moved down one tile per loop.
 const rainLayer = (name, set, a, count, color) => {
   const inner = id();
@@ -305,20 +325,30 @@ const scrim = absBox("Scrim", `<Fill name="Fill"><LinearGradient startX="0" star
         <GradientStop colorValue="33000000" position="1"/>
     </LinearGradient></Fill>`);
 
+// Shader clouds (clouds.luau + clouds.wgsl), drifting left to right.
+const CLOUDS_SCRIPT = id();
+const scriptInput = (name, path, converter) => `<ScriptInputNumber propertyValue="0" name="${name}">
+            <DataBindContext sourcePathIds="${path}" propertyKey="243" converterId="${converter}"/>
+        </ScriptInputNumber>`;
+const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}" name="Clouds Shader" id="${id()}">
+        ${scriptInput("coverage", WEATHER_COND, CLOUD_COVERAGE)}
+        ${scriptInput("darkness", WEATHER_COND, CLOUD_DARKNESS)}
+        ${scriptInput("night", IS_NIGHT, NIGHT)}
+    </ScriptedLayout>`);
+
 // The first sibling draws on top, so everything below is listed front to back.
 const scene = absBox("Scene", `
     <Fill name="Base">${`<SolidColor colorValue="FF4A5868" name="C"/>`}</Fill>
     ${scrim}
     ${lightning}
-    ${node("FX", `
+    ${node("FX Front", `
         ${wind}
         ${snow}
         ${pour}
         ${rain}
-        ${fog}
-        ${darkClouds}
-        ${heavyClouds}
-        ${lightClouds}
+        ${fog}`)}
+    ${clouds}
+    ${node("FX Back", `
         ${nightGlow}
         ${sunGlow}`)}
     ${nightSky}
@@ -394,8 +424,8 @@ const text = (tid, styleId, name, size, color, path, literal, truncate = false) 
 </Text>`;
 
 const days = [
-  ["Sun", "3.9°", "3.7°", "cloudy"], ["Mon", "7.3°", "2.3°", "cloudy"], ["Tue", "7.3°", "2.2°", "sunny"],
-  ["Wed", "7.1°", "3.5°", "cloudy"], ["Thu", "7.3°", "3.6°", "cloudy"],
+  ["Sun", "4°", "4°", "cloudy"], ["Mon", "7°", "2°", "cloudy"], ["Tue", "7°", "2°", "sunny"],
+  ["Wed", "7°", "4°", "cloudy"], ["Thu", "7°", "4°", "cloudy"],
 ];
 const dayCol = (i) => {
   const b = 100 + i * 10;
@@ -425,7 +455,7 @@ const card = `
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31"/>
-            ${iconSlot("Main Icon", "0:32", "0:33", 56, 44, WEATHER_COND, true)}
+            ${iconSlot("Main Icon", "0:32", "0:33", 64, 64, WEATHER_COND, true)}
             <LayoutComponent clip="false" styleId="0:35" name="Title" id="0:34">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2"
                     layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Title Style" id="0:35"/>
@@ -514,6 +544,7 @@ ${card}
 </Artboard>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
+<ScriptAsset file="clouds.luau" name="clouds" id="${CLOUDS_SCRIPT}"/>
 
 <DataConverterToNumber name="To Number" id="0:850"/>
 ${converters.join("\n")}
@@ -551,8 +582,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:602"/>
         <ViewModelInstanceString propertyValue="Cloudy" viewModelPropertyId="0:603"/>
         <ViewModelInstanceString propertyValue="Home" viewModelPropertyId="0:604"/>
-        <ViewModelInstanceString propertyValue="3.9 °C" viewModelPropertyId="0:605"/>
-        <ViewModelInstanceString propertyValue="3.9 °C / 3.7 °C" viewModelPropertyId="0:606"/>
+        <ViewModelInstanceString propertyValue="4 °C" viewModelPropertyId="0:605"/>
+        <ViewModelInstanceString propertyValue="4 °C / 4 °C" viewModelPropertyId="0:606"/>
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>

@@ -63,6 +63,11 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     return "Weather SM";
   }
 
+  /** The background clouds are a WGSL shader (rives/source/weather/clouds.wgsl). */
+  protected override usesGpuCanvas(): boolean {
+    return true;
+  }
+
   protected override defaultFit(): RiveFitName {
     return "layout";
   }

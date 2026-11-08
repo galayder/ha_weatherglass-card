@@ -1,0 +1,119 @@
+// Procedural sky clouds for the weather card background.
+//
+// Two layers of fractal value noise drift left to right forever (a far layer
+// slower than a near one, for depth). The script (clouds.luau) hands over the
+// time and three eased weather inputs; this file only draws.
+//
+// Output is premultiplied alpha over the sky gradient drawn underneath.
+
+struct U {
+    // x, y: render target size in pixels; z: pixels per point; w: time in seconds
+    a: vec4<f32>,
+    // x: coverage 0..1 (how much of the sky is cloud)
+    // y: darkness 0..1 (0 white fair-weather clouds, 1 storm slate)
+    // z: night 0..1
+    // w: unused
+    b: vec4<f32>,
+};
+
+@group(0) @binding(0) var<uniform> u: U;
+
+// Drift, in points per second.
+const FAR_SPEED: f32 = 6.0;
+const NEAR_SPEED: f32 = 14.0;
+
+@vertex
+fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+    // One triangle that covers the whole target.
+    var corners = array<vec2<f32>, 3>(vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+    return vec4(corners[vi], 0.0, 1.0);
+}
+
+fn hash(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2(123.34, 456.21));
+    let r = q + dot(q, q + 45.32);
+    return fract(r.x * r.y);
+}
+
+fn noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let w = f * f * (3.0 - 2.0 * f);
+    let a = hash(i);
+    let b = hash(i + vec2(1.0, 0.0));
+    let c = hash(i + vec2(0.0, 1.0));
+    let d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+
+// Fractal noise, stretched horizontally so clouds read as banks, not blobs.
+fn fbm(p: vec2<f32>) -> f32 {
+    var sum = 0.0;
+    var amp = 0.5;
+    var q = p;
+    for (var k = 0; k < 5; k++) {
+        sum += amp * noise(q);
+        q = q * 2.03 + vec2(17.1, 9.2);
+        amp *= 0.5;
+    }
+    return sum;
+}
+
+// Cloud density 0..1 for one layer at `p` (points), given coverage.
+fn layer(p: vec2<f32>, scale: f32, coverage: f32) -> f32 {
+    let n = fbm(p * scale * vec2(0.55, 1.0));
+    let threshold = mix(0.78, 0.28, coverage);
+    return smoothstep(threshold, threshold + 0.22, n);
+}
+
+@fragment
+fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
+    let ppp = max(u.a.z, 0.0001);
+    let size = u.a.xy / ppp;          // target size in points
+    let t = u.a.w;
+    let coverage = clamp(u.b.x, 0.0, 1.0);
+    let darkness = clamp(u.b.y, 0.0, 1.0);
+    let night = clamp(u.b.z, 0.0, 1.0);
+    if (coverage <= 0.001) {
+        return vec4(0.0);
+    }
+
+    let p = fc.xy / ppp;              // points, origin top-left
+    let height = max(size.y, 1.0);
+    // Clouds gather near the top of the card and thin out lower down.
+    let fall = mix(1.0, 0.35, smoothstep(0.15, 1.0, p.y / height));
+
+    // Moving left to right means sampling further left as time goes on.
+    let farP = p - vec2(t * FAR_SPEED, 0.0);
+    let nearP = p - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0);
+
+    let far = layer(farP, 0.010, coverage * 0.85) * fall;
+    let near = layer(nearP, 0.014, coverage) * fall;
+
+    // Lighting: a cloud is brighter on top, shaded underneath. Compare the
+    // density a little above each point with the density here.
+    let lift = vec2(0.0, -7.0);
+    let nearAbove = layer(nearP + lift, 0.014, coverage) * fall;
+    let shade = clamp((near - nearAbove) * 2.2 + 0.35, 0.0, 1.0);
+
+    let lit = mix(vec3(1.0, 1.0, 1.0), vec3(0.93, 0.95, 0.98), night);
+    let shadow = mix(vec3(0.70, 0.74, 0.80), vec3(0.30, 0.34, 0.40), darkness);
+    let storm = vec3(0.36, 0.40, 0.46);
+    var nearColour = mix(lit, shadow, shade);
+    nearColour = mix(nearColour, storm * mix(1.0, 0.8, shade), darkness * 0.75);
+    var farColour = mix(mix(lit, shadow, 0.45), storm, darkness * 0.6);
+
+    // Night: clouds pick up the dark blue sky and lose most of their light.
+    let nightTint = vec3(0.30, 0.35, 0.47);
+    nearColour = mix(nearColour, nearColour * nightTint, night * 0.85);
+    farColour = mix(farColour, farColour * nightTint, night * 0.85);
+
+    // Far layer first, near layer over it (premultiplied "over").
+    let farA = far * 0.55;
+    let nearA = near * mix(0.85, 0.95, darkness);
+    var colour = farColour * farA;
+    var alpha = farA;
+    colour = nearColour * nearA + colour * (1.0 - nearA);
+    alpha = nearA + alpha * (1.0 - nearA);
+    return vec4(colour, alpha);
+}

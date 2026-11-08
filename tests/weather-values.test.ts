@@ -53,8 +53,8 @@ test("current values match the built-in card", () => {
   expect(v.condition).toBe("cloudy");
   expect(v.conditionLabel).toBe("Cloudy");
   expect(v.location).toBe("Home");
-  expect(v.temperature).toBe("3.9 °C");
-  expect(v.highLow).toBe("3.9 °C / 3.7 °C");
+  expect(v.temperature).toBe("4 °C");
+  expect(v.highLow).toBe("4 °C / 4 °C");
   expect(v.isNight).toBe(true);
 });
 
@@ -64,8 +64,8 @@ test("forecast days are localised and padded to five", () => {
     { datetime: "2026-11-09T11:00:00+00:00", condition: "sunny", temperature: 7.3, templow: -2 },
   ]);
   expect(v.days).toHaveLength(5);
-  expect(v.days[0]).toEqual({ name: "Sun", high: "3.9°", low: "3.7°", condition: "cloudy", visible: true });
-  expect(v.days[1]).toEqual({ name: "Mon", high: "7.3°", low: "-2°", condition: "sunny", visible: true });
+  expect(v.days[0]).toEqual({ name: "Sun", high: "4°", low: "4°", condition: "cloudy", visible: true });
+  expect(v.days[1]).toEqual({ name: "Mon", high: "7°", low: "-2°", condition: "sunny", visible: true });
   expect(v.days[2]).toEqual({ name: "", high: "", low: "", condition: "cloudy", visible: false });
 });
 
@@ -121,4 +121,14 @@ test("missing forecast low or high is not replaced by the current temperature", 
   expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00", temperature: 12 }]).highLow).toBe("12 °C");
   expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00", templow: -1 }]).highLow).toBe("-1 °C");
   expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00" }]).highLow).toBe("");
+});
+
+// User request: no decimals anywhere.
+test("temperatures are rounded to whole degrees without a negative zero", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [
+    { datetime: "2026-11-08T11:00:00+00:00", temperature: 7.5, templow: -0.4 },
+  ]);
+  expect(v.days[0].high).toBe("8°");
+  expect(v.days[0].low).toBe("0°");
+  expect(v.highLow).toBe("8 °C / 0 °C");
 });

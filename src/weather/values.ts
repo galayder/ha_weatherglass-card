@@ -91,15 +91,17 @@ export function buildWeatherValues(
     isNight: isNight(hass, entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: nameOverride ?? stringAttr(entity, "friendly_name"),
-    temperature: hasTemperature(entity) ? hass.formatEntityAttributeValue(entity!, "temperature") : "",
+    temperature: hasTemperature(entity)
+      ? hass.formatEntityAttributeValue(entity!, "temperature", wholeDegrees(entity!.attributes.temperature as number))
+      : "",
     highLow: highLow(hass, entity, forecast?.[0]),
     days,
   };
 }
 
 function toDayValues(item: ForecastItem, language: string, timeZone: string): DayValues {
-  const degrees = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
-  const format = (n: number | undefined) => (typeof n === "number" ? `${degrees.format(n)}°` : "");
+  const degrees = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+  const format = (n: number | undefined) => (typeof n === "number" ? `${degrees.format(wholeDegrees(n))}°` : "");
   const date = new Date(item.datetime);
   return {
     name: Number.isNaN(date.getTime())
@@ -118,8 +120,13 @@ function highLow(hass: HomeAssistant, entity: HassEntity | undefined, today: For
   // pass numbers; a missing high or low is left out rather than faked.
   return [today.temperature, today.templow]
     .filter((n): n is number => typeof n === "number")
-    .map((n) => hass.formatEntityAttributeValue(entity, "temperature", n))
+    .map((n) => hass.formatEntityAttributeValue(entity, "temperature", wholeDegrees(n)))
     .join(" / ");
+}
+
+/** Temperatures are shown in whole degrees; `|| 0` turns -0 into 0. */
+function wholeDegrees(n: number): number {
+  return Math.round(n) || 0;
 }
 
 function isNight(hass: HomeAssistant, entity: HassEntity | undefined): boolean {

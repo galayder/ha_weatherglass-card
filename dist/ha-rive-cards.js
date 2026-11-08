@@ -13986,9 +13986,17 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 	})());
 }));
 Z(), Ve();
-var Ue = He(), We = "2.49.4", Ge = import.meta.url;
+var Ue = He(), We = import.meta.url;
+function Ge(e) {
+	return {
+		"rive.wasm": "d3c025c5bf",
+		"rive_fallback.wasm": "7da1776841",
+		"weather.riv": "ba41d4d731",
+		"fonts/Roboto.ttf": "d7598e12c5"
+	}[e] ?? "2.49.4";
+}
 function Ke(e) {
-	return new URL(`${e}?v=${We}`, Ge).href;
+	return new URL(`${e}?v=${Ge(e)}`, We).href;
 }
 Ue.RuntimeLoader.setWasmUrl(Ke("rive.wasm")), Ue.RuntimeLoader.setWasmFallbackUrl(Ke("rive_fallback.wasm"));
 // src/fonts/scripts.ts
@@ -14144,6 +14152,9 @@ var mt = class extends X {
 	requestSync() {
 		this.pushHass();
 	}
+	usesGpuCanvas() {
+		return !1;
+	}
 	defaultFit() {
 		return "contain";
 	}
@@ -14231,6 +14242,7 @@ var mt = class extends X {
 			stateMachine: t.state_machine ?? this.defaultStateMachine(),
 			autoplay: !0,
 			autoBind: !0,
+			enableGPUCanvas: this.usesGpuCanvas(),
 			layout: new Ue.Layout({
 				fit: t.fit ?? this.defaultFit(),
 				alignment: Ue.Alignment.Center
@@ -14526,16 +14538,16 @@ function Mt(e, t, n, r) {
 	for (; o.length < Dt;) o.push({ ...jt });
 	return {
 		condition: At(i?.state),
-		isNight: Ft(e, i),
+		isNight: It(e, i),
 		conditionLabel: i ? e.formatEntityState(i) : "",
-		location: r ?? Lt(i, "friendly_name"),
-		temperature: It(i) ? e.formatEntityAttributeValue(i, "temperature") : "",
+		location: r ?? Rt(i, "friendly_name"),
+		temperature: Lt(i) ? e.formatEntityAttributeValue(i, "temperature", Ft(i.attributes.temperature)) : "",
 		highLow: Pt(e, i, n?.[0]),
 		days: o
 	};
 }
 function Nt(e, t, n) {
-	let r = new Intl.NumberFormat(t, { maximumFractionDigits: 1 }), i = (e) => typeof e == "number" ? `${r.format(e)}°` : "", a = new Date(e.datetime);
+	let r = new Intl.NumberFormat(t, { maximumFractionDigits: 0 }), i = (e) => typeof e == "number" ? `${r.format(Ft(e))}°` : "", a = new Date(e.datetime);
 	return {
 		name: Number.isNaN(a.getTime()) ? "" : new Intl.DateTimeFormat(t, {
 			weekday: "short",
@@ -14548,32 +14560,35 @@ function Nt(e, t, n) {
 	};
 }
 function Pt(e, t, n) {
-	return !t || !n || !It(t) ? "" : [n.temperature, n.templow].filter((e) => typeof e == "number").map((n) => e.formatEntityAttributeValue(t, "temperature", n)).join(" / ");
+	return !t || !n || !Lt(t) ? "" : [n.temperature, n.templow].filter((e) => typeof e == "number").map((n) => e.formatEntityAttributeValue(t, "temperature", Ft(n))).join(" / ");
 }
-function Ft(e, t) {
+function Ft(e) {
+	return Math.round(e) || 0;
+}
+function It(e, t) {
 	let n = e.states["sun.sun"];
 	return n ? n.state === "below_horizon" : t?.state === "clear-night";
 }
-function It(e) {
+function Lt(e) {
 	return typeof e?.attributes.temperature == "number";
 }
-function Lt(e, t) {
+function Rt(e, t) {
 	let n = e?.attributes[t];
 	return typeof n == "string" ? n : "";
 }
 // src/editors/rive-weather-card-editor.ts
-var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt = t((() => {
-	Z(), Ve(), pt(), zt = [{
+var zt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Vt }), $, Bt, Vt, Ht = t((() => {
+	Z(), Ve(), pt(), $ = [{
 		name: "entity",
 		required: !0,
 		selector: { entity: { domain: "weather" } }
 	}, {
 		name: "name",
 		selector: { text: {} }
-	}], $ = {
+	}], Bt = {
 		entity: "Weather entity",
 		name: "Name (optional, replaces the location)"
-	}, Bt = class extends X {
+	}, Vt = class extends X {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -14582,8 +14597,8 @@ var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt =
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
-        .schema=${zt}
-        .computeLabel=${(e) => $[e.name] ?? e.name}
+        .schema=${$}
+        .computeLabel=${(e) => Bt[e.name] ?? e.name}
         @value-changed=${this.onValueChanged}
       ></ha-form>
     `;
@@ -14597,17 +14612,17 @@ var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt =
 				composed: !0
 			}));
 		}
-	}, ft([Ee({ attribute: !1 })], Bt.prototype, "hass", void 0), ft([Ae()], Bt.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", Bt);
-})), Ht = "rive-weather-card", Ut = 1500, Wt = class extends mt {
+	}, ft([Ee({ attribute: !1 })], Vt.prototype, "hass", void 0), ft([Ae()], Vt.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", Vt);
+})), Ut = "rive-weather-card", Wt = 1500, Gt = class extends mt {
 	constructor(...e) {
 		super(...e), this.forecastReceived = !1, this.forecastSubscription = new Tt((e) => {
 			this.forecast = e, this.forecastReceived = e !== void 0, this.requestSync();
 		}), this.syncGeneration = 0, this.reveal = new Ct((e) => {
 			this.rive === e && this.fireVmTrigger("reveal");
-		}, Ut);
+		}, Wt);
 	}
 	static async getConfigElement() {
-		return await Promise.resolve().then(() => (Vt(), Rt)), document.createElement("rive-weather-card-editor");
+		return await Promise.resolve().then(() => (Ht(), zt)), document.createElement("rive-weather-card-editor");
 	}
 	static getStubConfig(e) {
 		return { entity: Object.keys(e.states).find((e) => e.startsWith("weather.")) ?? "" };
@@ -14628,6 +14643,9 @@ var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt =
 	}
 	defaultStateMachine() {
 		return "Weather SM";
+	}
+	usesGpuCanvas() {
+		return !0;
 	}
 	defaultFit() {
 		return "layout";
@@ -14660,7 +14678,7 @@ var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt =
 		let n = this.config;
 		if (!n) return;
 		let r = ++this.syncGeneration, i = Mt(e, n.entity, this.forecast, n.name);
-		await Promise.all([ct(nt), ut(Gt(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && (this.writeValues(i), this.reveal.request(t, this.forecastReceived || !this.supportsForecast()));
+		await Promise.all([ct(nt), ut(Kt(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && (this.writeValues(i), this.reveal.request(t, this.forecastReceived || !this.supportsForecast()));
 	}
 	writeValues(e) {
 		this.setVmEnum("condition", e.condition), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmString("highLow", e.highLow), e.days.forEach((e, t) => {
@@ -14680,7 +14698,7 @@ var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt =
 		}));
 	}
 };
-function Gt(e) {
+function Kt(e) {
 	return [
 		e.conditionLabel,
 		e.location,
@@ -14694,9 +14712,9 @@ function Gt(e) {
 	];
 }
 // src/index.ts
-var Kt = "1.0.0", qt = [{
-	tag: Ht,
-	element: Wt,
+var qt = "1.0.0", Jt = [{
+	tag: Ut,
+	element: Gt,
 	name: "Rive Weather Card",
 	description: "Animated weather and 5-day forecast drawn with Rive.",
 	preview: !0
@@ -14708,10 +14726,10 @@ var Kt = "1.0.0", qt = [{
 	preview: !1
 }];
 window.customCards = window.customCards ?? [];
-for (let { tag: e, element: t, ...n } of qt) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
+for (let { tag: e, element: t, ...n } of Jt) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
 	type: e,
 	...n
 });
-console.info(`%c HA-RIVE-CARDS %c v${Kt} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
+console.info(`%c HA-RIVE-CARDS %c v${qt} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
 
 //# sourceMappingURL=ha-rive-cards.js.map
