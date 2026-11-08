@@ -39,6 +39,8 @@ export abstract class BaseRiveCard<
   private riveReady = false;
   private resizeObserver?: ResizeObserver;
   private visibilityObserver?: IntersectionObserver;
+  /** Last answer from the visibility observer; assume visible until it reports. */
+  private canvasVisible = true;
 
   // ---- Home Assistant card API ---------------------------------------------
 
@@ -88,7 +90,6 @@ export abstract class BaseRiveCard<
     return undefined;
   }
 
-  /** Fit used when config has no `fit`. */
   /**
    * State machine played when config has no `state_machine`. Data binding only
    * runs inside a playing state machine, so cards that ship their own .riv set this.
@@ -107,6 +108,7 @@ export abstract class BaseRiveCard<
     this.pushHass();
   }
 
+  /** Fit used when config has no `fit`. */
   protected defaultFit(): RiveFitName {
     return "contain";
   }
@@ -275,6 +277,11 @@ export abstract class BaseRiveCard<
         this.riveReady = true;
         rive.resizeDrawingSurfaceToCanvas();
         this.pushHass();
+        // Autoplay starts rendering right after onLoad returns, undoing any stop
+        // the visibility observer issued while loading; re-apply it afterwards.
+        queueMicrotask(() => {
+          if (this.rive === rive && !this.canvasVisible) rive.stopRendering();
+        });
       },
       onLoadError: () => {
         if (this.rive !== rive) return;
@@ -291,6 +298,7 @@ export abstract class BaseRiveCard<
     // Don't spend frames on a card that's scrolled out of view.
     this.visibilityObserver = new IntersectionObserver((entries) => {
       const visible = entries.some((e) => e.isIntersecting);
+      this.canvasVisible = visible;
       if (visible) this.rive?.startRendering();
       else this.rive?.stopRendering();
     });

@@ -280,7 +280,7 @@ function j(e, t, n = e, r) {
 	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = ie(t) ? void 0 : t._$litDirective$;
 	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = j(e, i._$AS(e, t.values), i, r)), t;
 }
-var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, pe, B, V, H, U, W, G, K, me, he, ge, _e, ve, ye, be, q, xe, J = t((() => {
+var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, pe, B, V, H, U, W, G, K, me, he, q, ge, _e, ve, ye, J, be, Y = t((() => {
 	M = globalThis, N = (e) => e, ee = M.trustedTypes, te = ee ? ee.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, P = "$lit$", F = `lit$${Math.random().toFixed(9).slice(2)}$`, I = "?" + F, ne = `<${I}>`, L = document, re = () => L.createComment(""), ie = (e) => e === null || typeof e != "object" && typeof e != "function", ae = Array.isArray, oe = (e) => ae(e) || typeof e?.[Symbol.iterator] == "function", se = "[ 	\n\f\r]", ce = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, le = /-->/g, ue = />/g, de = RegExp(`>|${se}(?:([^\\s"'>=/]+)(${se}*=${se}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), fe = /'/g, R = /"/g, z = /^(?:script|style|textarea|title)$/i, pe = (e) => (t, ...n) => ({
 		_$litType$: e,
 		strings: t,
@@ -312,7 +312,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 							index: a,
 							name: r[2],
 							strings: n,
-							ctor: r[1] === "." ? _e : r[1] === "?" ? ve : r[1] === "@" ? ye : ge
+							ctor: r[1] === "." ? ge : r[1] === "?" ? _e : r[1] === "@" ? ve : q
 						}), i.removeAttribute(e);
 					} else e.startsWith(F) && (c.push({
 						type: 6,
@@ -366,7 +366,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 			for (; s !== void 0;) {
 				if (a === s.index) {
 					let t;
-					s.type === 2 ? t = new he(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new be(i, this, e)), this._$AV.push(t), s = n[++o];
+					s.type === 2 ? t = new he(i, i.nextSibling, this, e) : s.type === 1 ? t = new s.ctor(i, s.name, s.strings, this, e) : s.type === 6 && (t = new ye(i, this, e)), this._$AV.push(t), s = n[++o];
 				}
 				a !== s?.index && (i = W.nextNode(), a++);
 			}
@@ -432,7 +432,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		setConnected(e) {
 			this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
 		}
-	}, ge = class {
+	}, q = class {
 		get tagName() {
 			return this.element.tagName;
 		}
@@ -454,21 +454,21 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		j(e) {
 			e === H ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
 		}
-	}, _e = class extends ge {
+	}, ge = class extends q {
 		constructor() {
 			super(...arguments), this.type = 3;
 		}
 		j(e) {
 			this.element[this.name] = e === H ? void 0 : e;
 		}
-	}, ve = class extends ge {
+	}, _e = class extends q {
 		constructor() {
 			super(...arguments), this.type = 4;
 		}
 		j(e) {
 			this.element.toggleAttribute(this.name, !!e && e !== H);
 		}
-	}, ye = class extends ge {
+	}, ve = class extends q {
 		constructor(e, t, n, r, i) {
 			super(e, t, n, r, i), this.type = 5;
 		}
@@ -480,7 +480,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		handleEvent(e) {
 			typeof this._$AH == "function" ? this._$AH.call(this.options?.host ?? this.element, e) : this._$AH.handleEvent(e);
 		}
-	}, be = class {
+	}, ye = class {
 		constructor(e, t, n) {
 			this.element = e, this.type = 6, this._$AN = void 0, this._$AM = t, this.options = n;
 		}
@@ -490,7 +490,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		_$AI(e) {
 			j(this, e);
 		}
-	}, q = M.litHtmlPolyfillSupport, q?.(K, he), (M.litHtmlVersions ??= []).push("3.3.3"), xe = (e, t, n) => {
+	}, J = M.litHtmlPolyfillSupport, J?.(K, he), (M.litHtmlVersions ??= []).push("3.3.3"), be = (e, t, n) => {
 		let r = n?.renderBefore ?? t, i = r._$litPart$;
 		if (i === void 0) {
 			let e = n?.renderBefore ?? null;
@@ -498,8 +498,8 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		}
 		return i._$AI(e), i;
 	};
-})), Se, Y, Ce, we = t((() => {
-	k(), k(), J(), J(), Se = globalThis, Y = class extends O {
+})), xe, X, Se, Ce = t((() => {
+	k(), k(), Y(), Y(), xe = globalThis, X = class extends O {
 		constructor() {
 			super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 		}
@@ -509,7 +509,7 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		}
 		update(e) {
 			let t = this.render();
-			this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = xe(t, this.renderRoot, this.renderOptions);
+			this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = be(t, this.renderRoot, this.renderOptions);
 		}
 		connectedCallback() {
 			super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -520,25 +520,25 @@ var M, N, ee, te, P, F, I, ne, L, re, ie, ae, oe, se, ce, le, ue, de, fe, R, z, 
 		render() {
 			return V;
 		}
-	}, Y._$litElement$ = !0, Y.finalized = !0, Se.litElementHydrateSupport?.({ LitElement: Y }), Ce = Se.litElementPolyfillSupport, Ce?.({ LitElement: Y }), (Se.litElementVersions ??= []).push("4.2.2");
-})), Te = t((() => {})), X = t((() => {
-	k(), J(), we(), Te();
-})), Ee = t((() => {}));
+	}, X._$litElement$ = !0, X.finalized = !0, xe.litElementHydrateSupport?.({ LitElement: X }), Se = xe.litElementPolyfillSupport, Se?.({ LitElement: X }), (xe.litElementVersions ??= []).push("4.2.2");
+})), we = t((() => {})), Z = t((() => {
+	k(), Y(), Ce(), we();
+})), Te = t((() => {}));
 // node_modules/@lit/reactive-element/decorators/property.js
-function De(e) {
-	return (t, n) => typeof n == "object" ? ke(e, t, n) : ((e, t, n) => {
+function Ee(e) {
+	return (t, n) => typeof n == "object" ? Oe(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
-var Oe, ke, Ae = t((() => {
-	k(), Oe = {
+var De, Oe, ke = t((() => {
+	k(), De = {
 		attribute: !0,
 		type: String,
 		converter: T,
 		reflect: !1,
 		hasChanged: E
-	}, ke = (e = Oe, t, n) => {
+	}, Oe = (e = De, t, n) => {
 		let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 		if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 			let { name: r } = n;
@@ -563,20 +563,20 @@ var Oe, ke, Ae = t((() => {
 	};
 }));
 // node_modules/@lit/reactive-element/decorators/state.js
-function je(e) {
-	return De({
+function Ae(e) {
+	return Ee({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
-var Me = t((() => {
-	Ae();
-})), Ne = t((() => {})), Pe, Fe = t((() => {
-	Pe = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
+var je = t((() => {
+	ke();
+})), Me = t((() => {})), Ne, Pe = t((() => {
+	Ne = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 }));
 // node_modules/@lit/reactive-element/decorators/query.js
-function Ie(e, t) {
+function Fe(e, t) {
 	return (n, r, i) => {
 		let a = (t) => t.renderRoot?.querySelector(e) ?? null;
 		if (t) {
@@ -591,21 +591,21 @@ function Ie(e, t) {
 					}
 				};
 			})();
-			return Pe(n, r, { get() {
+			return Ne(n, r, { get() {
 				let n = e.call(this);
 				return n === void 0 && (n = a(this), (n !== null || this.hasUpdated) && t.call(this, n)), n;
 			} });
 		}
-		return Pe(n, r, { get() {
+		return Ne(n, r, { get() {
 			return a(this);
 		} });
 	};
 }
-var Le = t((() => {
-	Fe();
-})), Re = t((() => {})), ze = t((() => {})), Be = t((() => {})), Ve = t((() => {})), He = t((() => {
-	Ee(), Ae(), Me(), Ne(), Le(), Re(), ze(), Be(), Ve();
-})), Ue = /* @__PURE__ */ n(((e, t, n) => {
+var Ie = t((() => {
+	Pe();
+})), Le = t((() => {})), Re = t((() => {})), ze = t((() => {})), Be = t((() => {})), Ve = t((() => {
+	Te(), ke(), je(), Me(), Ie(), Le(), Re(), ze(), Be();
+})), He = /* @__PURE__ */ n(((e, t, n) => {
 	(function(n, r) {
 		typeof e == "object" && typeof t == "object" ? t.exports = r() : typeof define == "function" && define.amd ? define([], r) : typeof e == "object" ? e.rive = r() : n.rive = r();
 	})(n, () => (() => {
@@ -6820,17 +6820,17 @@ var Le = t((() => {
 									};
 								}
 								function a(e) {
-									return ge ??= {
+									return q ??= {
 										Hb: me(re),
 										Eb: me(ie)
-									}, e = [e, ...E(e)], ge.Hb && ge.Eb || e.every((e) => me(e)) ? null : (e = Math.max(...e.map(S)), !ge.Hb && 0 < e ? "this browser lacks WebAssembly SIMD, so this file's scripts are off; bake with wasmSimd: off to support it" : ge.Eb || e !== 2 ? null : "this browser lacks WebAssembly relaxed SIMD, so this file's scripts are off; bake with wasmSimd: on to support it");
+									}, e = [e, ...E(e)], q.Hb && q.Eb || e.every((e) => me(e)) ? null : (e = Math.max(...e.map(S)), !q.Hb && 0 < e ? "this browser lacks WebAssembly SIMD, so this file's scripts are off; bake with wasmSimd: off to support it" : q.Eb || e !== 2 ? null : "this browser lacks WebAssembly relaxed SIMD, so this file's scripts are off; bake with wasmSimd: on to support it");
 								}
 								function o(e) {
 									let { M: t, memory: n } = O(e.M);
 									return e.Ka = n, t;
 								}
 								function s(e, t) {
-									t !== null && e.instance !== null && (e.fa = q.Qj(e, t, e.zb()));
+									t !== null && e.instance !== null && (e.fa = J.Qj(e, t, e.zb()));
 								}
 								function d(t, r) {
 									let a = e(i(t.I), () => {
@@ -6840,15 +6840,15 @@ var Le = t((() => {
 									if (t.Ka !== null) {
 										let e, n = a[e = ce[0]] ?? (a[e] = {});
 										n[ce[1]] = t.Ka;
-										let r = n.size, i = _e(t);
-										n.size = () => i && 1 < r() ? q.Nc(Me.parallelParts) : 1;
+										let r = n.size, i = ge(t);
+										n.size = () => i && 1 < r() ? J.Nc(je.parallelParts) : 1;
 										let o = a.rive_rt_v1, s = o.budget_exceeded;
 										o.budget_exceeded = (e) => (t.mb = !0, s(e));
 										let c = {
 											aa: (e, t) => o.error(e, t),
 											bc: (e) => t.mb ? void 0 : s(e)
 										};
-										n.run = (e) => (t.mb = !1, q.Pj(t, t.fa, e >>> 0, c)), n.waiting = q.waiting, t.zb = n.size;
+										n.run = (e) => (t.mb = !1, J.Pj(t, t.fa, e >>> 0, c)), n.waiting = J.waiting, t.zb = n.size;
 									}
 									for (let e of WebAssembly.Module.imports(r)) if (e.kind === "function") {
 										let t, r, i, o;
@@ -6889,11 +6889,11 @@ var Le = t((() => {
 								}
 								async function v(e) {
 									try {
-										let r = D(o(e)), i = await WebAssembly.compile(r), a = _e(e) && be !== null ? k(r) : null;
+										let r = D(o(e)), i = await WebAssembly.compile(r), a = ge(e) && ye !== null ? k(r) : null;
 										if (e.I.g !== 0) {
 											g(e, i);
 											var t = T(i), n = await WebAssembly.instantiate(i, d(e, i));
-											await t, e.I.g !== 0 && (_(e, n), s(e, a), e.fa !== null && await q.ready(e.fa));
+											await t, e.I.g !== 0 && (_(e, n), s(e, a), e.fa !== null && await J.ready(e.fa));
 										}
 									} catch (t) {
 										e.error = u(t);
@@ -6911,12 +6911,12 @@ var Le = t((() => {
 										error: n,
 										na: /* @__PURE__ */ new Set(),
 										Xa: null
-									}, ve.push(e), 8 < ve.length && ve.shift(), e;
+									}, _e.push(e), 8 < _e.length && _e.shift(), e;
 								}
 								function C(e, t) {
-									if (!xe(e)) {
+									if (!be(e)) {
 										x(e, t, null);
-										for (let n of ye()) n.postMessage({ riveLane: {
+										for (let n of ve()) n.postMessage({ riveLane: {
 											bytes: e,
 											module: t
 										} });
@@ -6940,7 +6940,7 @@ var Le = t((() => {
 									let n = [];
 									for (let [r, i] of ee) for (let a of WebAssembly.Module.customSections(e, r)) {
 										let e = D(new Uint8Array(a));
-										if (xe(e)) continue;
+										if (be(e)) continue;
 										let r = (t) => {
 											w(t, i), C(e, t);
 										};
@@ -6952,10 +6952,10 @@ var Le = t((() => {
 									return Promise.all(n);
 								}
 								function A(e, t, n) {
-									let r = ve.find((t) => t.na.has(e));
+									let r = _e.find((t) => t.na.has(e));
 									if (r === void 0) {
 										let i = t();
-										if (r = ve.find((e) => y(e.M, i)), r === void 0) {
+										if (r = _e.find((e) => y(e.M, i)), r === void 0) {
 											r = x(i, null, null);
 											try {
 												let e = new WebAssembly.Module(i);
@@ -7004,8 +7004,8 @@ var Le = t((() => {
 									}));
 								}
 								function L() {
-									var e = Me.audioWorkletUrl;
-									return typeof e == "string" ? e : (e = r.riveAudioWorkletSource, Ee() || typeof e != "string" ? null : (De ??= URL.createObjectURL(new Blob([e], { type: "text/javascript" })), De));
+									var e = je.audioWorkletUrl;
+									return typeof e == "string" ? e : (e = r.riveAudioWorkletSource, Te() || typeof e != "string" ? null : (Ee ??= URL.createObjectURL(new Blob([e], { type: "text/javascript" })), Ee));
 								}
 								function ae() {
 									let e = [], t = null;
@@ -7041,7 +7041,7 @@ var Le = t((() => {
 									};
 								}
 								function se(e) {
-									for (let t of [...X.Y.keys()]) H({
+									for (let t of [...Z.Y.keys()]) H({
 										id: t,
 										kind: "failed",
 										text: e
@@ -7051,7 +7051,7 @@ var Le = t((() => {
 									let o = !1, s = -1, c = 0, l = setInterval(() => {
 										if (e.state === "closed") clearInterval(l), a("script audio context closed");
 										else {
-											var u = Atomics.load(t, 0), d = (0 < X.Y.size || 0 < c) && e.state === "running";
+											var u = Atomics.load(t, 0), d = (0 < Z.Y.size || 0 < c) && e.state === "running";
 											c = u === s && d ? c + 1 : 0, s = u, u = o ? Atomics.load(t, 1) === 0 ? r : 30 : n, c >= u && (clearInterval(l), i(o ? "processor stalled the audio thread" : "script audio worklet never answered"));
 										}
 									}, 50);
@@ -7063,15 +7063,15 @@ var Le = t((() => {
 									};
 								}
 								function ue(e, t, n = !0) {
-									e.Cb.ma(t), X.output === e && (X.output = null), n && Me.audioContext === void 0 && e.context.close?.();
+									e.Cb.ma(t), Z.output === e && (Z.output = null), n && je.audioContext === void 0 && e.context.close?.();
 								}
 								function de(e) {
-									let t = Ae.get(e);
+									let t = ke.get(e);
 									return t === void 0 && (t = {
 										P: new Int32Array(new SharedArrayBuffer(16)),
 										gb: !1
-									}, Ae.set(e, t), e.addEventListener("statechange", () => {
-										e.state !== "closed" || t.gb || Oe(t.P);
+									}, ke.set(e, t), e.addEventListener("statechange", () => {
+										e.state !== "closed" || t.gb || De(t.P);
 									})), t;
 								}
 								function fe() {
@@ -7092,13 +7092,13 @@ var Le = t((() => {
 									return t.addEventListener("statechange", a), a(), t;
 								}
 								function R() {
-									let e = Me.audioContext ?? fe(), t = ae(), n = {
+									let e = je.audioContext ?? fe(), t = ae(), n = {
 										context: e,
 										Z: t.Z,
 										ha: /* @__PURE__ */ new Set(),
 										Cb: t
 									}, r = de(e), i = null, a = (e) => {
-										X.output === n && (o.stop(), se(e), ue(n, e, !1));
+										Z.output === n && (o.stop(), se(e), ue(n, e, !1));
 									}, o = le(e, r.P, Infinity, 20, (e) => {
 										r.gb = !0, i.port.onmessage = null, i.port.postMessage({ kind: "end" }), i.disconnect(), se(e), ue(n, e, !1);
 									}, a);
@@ -7107,11 +7107,11 @@ var Le = t((() => {
 									}), e.audioWorklet.addModule(L()).then(() => {
 										i = new AudioWorkletNode(e, "rive-processors", oe(r.P)), i.port.onmessage = (e) => H(e.data), i.connect(e.destination), o.ready(), t.open((e) => i.port.postMessage(e));
 									}).catch((e) => {
-										o.stop(), ue(n, ke(e));
+										o.stop(), ue(n, Oe(e));
 									}), n;
 								}
 								function z() {
-									let e = Me.audioWorkletUrl, t = Me.audioContext;
+									let e = je.audioWorkletUrl, t = je.audioContext;
 									t === void 0 && (globalThis.nrdp.audio.output.open(), t = new AudioContext()), t.forceStart?.();
 									let n = ae(), r = {
 										context: t,
@@ -7122,7 +7122,7 @@ var Le = t((() => {
 										if (!s) {
 											if (s = !0, l.stop(), a?.terminate(), o) {
 												for (let e = I() + 200; I() < e;);
-												Oe(i), se(e);
+												De(i), se(e);
 											}
 											ue(r, e);
 										}
@@ -7130,7 +7130,7 @@ var Le = t((() => {
 										try {
 											e(...t);
 										} catch (e) {
-											c(ke(e));
+											c(Oe(e));
 										}
 									}, d = u(() => {
 										new AudioWorkletNode(t, "rive-processors", oe(i)).connect(t.destination), o = !0, l.ready(), n.open((e) => a.send(e));
@@ -7149,14 +7149,14 @@ var Le = t((() => {
 												}), a.addEventListener("raw-message", (e) => e.kind === "ready" ? d() : H(e)));
 											}));
 										}
-									}).catch((e) => c(ke(e))), r;
+									}).catch((e) => c(Oe(e))), r;
 								}
 								function pe() {
 									let e;
-									return (e = X).output ?? (e.output = Ee() ? z() : R()), X.output;
+									return (e = Z).output ?? (e.output = Te() ? z() : R()), Z.output;
 								}
 								function B(e) {
-									let t = new Set([...X.Y.values()].map((e) => e.vb));
+									let t = new Set([...Z.Y.values()].map((e) => e.vb));
 									for (let n of e.ha) {
 										if (8 >= e.ha.size) break;
 										t.has(n) || (e.ha.delete(n), e.Z({
@@ -7173,8 +7173,8 @@ var Le = t((() => {
 									});
 								}
 								function H(e) {
-									let t = X.Y.get(e.id);
-									t !== void 0 && (e.kind === "resend" ? X.output !== null && V(X.output, t, !0) : U.Qc(t.Kc, je[e.kind], e.text ?? ""));
+									let t = Z.Y.get(e.id);
+									t !== void 0 && (e.kind === "resend" ? Z.output !== null && V(Z.output, t, !0) : U.Qc(t.Kc, Ae[e.kind], e.text ?? ""));
 								}
 								let U = null, W = I, G = /* @__PURE__ */ new Map(), K = {
 									i: !1,
@@ -7183,25 +7183,25 @@ var Le = t((() => {
 									za: 0,
 									Aa: 0,
 									Ca: 0
-								}, me = r.riveScriptingValidate ?? ((e) => WebAssembly.validate(e)), he = !0 === r.riveScriptingLaneTwin, ge = null, _e = (e) => typeof SharedArrayBuffer == "function" && e.Ka?.buffer instanceof SharedArrayBuffer, ve = [], ye = () => [], be = null, q = b({
-									fc: () => be !== null,
+								}, me = r.riveScriptingValidate ?? ((e) => WebAssembly.validate(e)), he = !0 === r.riveScriptingLaneTwin, q = null, ge = (e) => typeof SharedArrayBuffer == "function" && e.Ka?.buffer instanceof SharedArrayBuffer, _e = [], ve = () => [], ye = null, J = b({
+									fc: () => ye !== null,
 									start() {
 										let e = U.exports._rive_web_parallel_team_thread();
-										return e === 0 ? null : be(e) ?? null;
+										return e === 0 ? null : ye(e) ?? null;
 									}
-								}), xe = (e) => ve.some((t) => y(t.M, e)), J = (e) => {
-									q.message(e) || (e = e?.riveLane, e !== void 0 && C(e.bytes, e.module));
-								}, Se = globalThis.process?.$j?.("worker_threads");
-								!1 === Se?.ak ? Se.ek.i("message", J) : globalThis.WorkerGlobalScope !== void 0 && globalThis.addEventListener("message", (e) => J(e.data));
-								let Y = /* @__PURE__ */ new Map(), Ce = 1, we = /* @__PURE__ */ new Map(), Te = 1, X = {
+								}), be = (e) => _e.some((t) => y(t.M, e)), Y = (e) => {
+									J.message(e) || (e = e?.riveLane, e !== void 0 && C(e.bytes, e.module));
+								}, xe = globalThis.process?.$j?.("worker_threads");
+								!1 === xe?.ak ? xe.ek.i("message", Y) : globalThis.WorkerGlobalScope !== void 0 && globalThis.addEventListener("message", (e) => Y(e.data));
+								let X = /* @__PURE__ */ new Map(), Se = 1, Ce = /* @__PURE__ */ new Map(), we = 1, Z = {
 									output: null,
 									Y: /* @__PURE__ */ new Map(),
 									next: 1
-								}, Ee = () => globalThis.nrdp?.audio?.output !== void 0, De = null, Oe = (e) => l(() => U.memory().buffer, U.exports._rive_shared_table(), e), ke = (e) => "script audio has no worklet: " + u(e), Ae = /* @__PURE__ */ new WeakMap(), je = {
+								}, Te = () => globalThis.nrdp?.audio?.output !== void 0, Ee = null, De = (e) => l(() => U.memory().buffer, U.exports._rive_shared_table(), e), Oe = (e) => "script audio has no worklet: " + u(e), ke = /* @__PURE__ */ new WeakMap(), Ae = {
 									running: P.running,
 									failed: P.failed,
 									log: 4294967295
-								}, Me = {
+								}, je = {
 									Zb(e) {
 										if (U === null) {
 											U = e;
@@ -7210,7 +7210,7 @@ var Le = t((() => {
 										}
 									},
 									Yj(e, t) {
-										ye = e, be = t;
+										ve = e, ye = t;
 									},
 									register(e, t) {
 										t = t.slice(), G.set(e, {
@@ -7233,10 +7233,10 @@ var Le = t((() => {
 									},
 									release(e) {
 										let t = G.get(e);
-										t && (t.I.g = 0, G.delete(e), t.fa !== null && q.release(t.fa));
+										t && (t.I.g = 0, G.delete(e), t.fa !== null && J.release(t.fa));
 									},
 									dk() {
-										return q.state();
+										return J.state();
 									},
 									Pc() {
 										let e = [];
@@ -7252,7 +7252,7 @@ var Le = t((() => {
 											if (e.$ !== null) return "script module is still being prepared";
 											try {
 												let t = D(o(e)), n = new WebAssembly.Module(t);
-												g(e, n), T(n, !0), _(e, new WebAssembly.Instance(n, d(e, n))), s(e, _e(e) && be !== null ? k(t) : null);
+												g(e, n), T(n, !0), _(e, new WebAssembly.Instance(n, d(e, n))), s(e, ge(e) && ye !== null ? k(t) : null);
 											} catch (t) {
 												e.error = u(t);
 											}
@@ -7365,7 +7365,7 @@ var Le = t((() => {
 											Ta: r,
 											input: i,
 											ea: !0
-										}), r.error === void 0 ? (i = Ce++, Y.set(i, {
+										}), r.error === void 0 ? (i = Se++, X.set(i, {
 											wake: r.exports.__rive_worker_wake,
 											hc: r.exports.__riveFrameMinor
 										}), {
@@ -7381,23 +7381,23 @@ var Le = t((() => {
 									},
 									workerWake: function(e, t, n) {
 										try {
-											return Y.get(e).wake(t, n), null;
+											return X.get(e).wake(t, n), null;
 										} catch (e) {
 											return u(e);
 										}
 									},
 									workerCollect: function(e) {
 										try {
-											return Y.get(e)?.hc?.(), null;
+											return X.get(e)?.hc?.(), null;
 										} catch (e) {
 											return u(e);
 										}
 									},
 									workerEnd: function(e) {
-										Y.delete(e);
+										X.delete(e);
 									},
 									processorStart: function(e, t, n, r, i, a, o) {
-										return t = A(t, n, "processor"), t.error === null ? (r = h(t.module, r, i, a, M(he, o), (t) => U.Za(e, t)), r.error === void 0 ? (i = Te++, we.set(i, r.pa), {
+										return t = A(t, n, "processor"), t.error === null ? (r = h(t.module, r, i, a, M(he, o), (t) => U.Za(e, t)), r.error === void 0 ? (i = we++, Ce.set(i, r.pa), {
 											ok: !0,
 											id: i
 										}) : {
@@ -7409,18 +7409,18 @@ var Le = t((() => {
 										};
 									},
 									processorRender: function(e, t, n, r) {
-										return we.get(e).Tc(t, n, r);
+										return Ce.get(e).Tc(t, n, r);
 									},
 									processorEnd: function(e) {
-										we.delete(e);
+										Ce.delete(e);
 									},
 									audioRefusal: function() {
-										if (!Ee() && !0 !== globalThis.crossOriginIsolated) return "real time audio needs cross origin isolation";
+										if (!Te() && !0 !== globalThis.crossOriginIsolated) return "real time audio needs cross origin isolation";
 										if (typeof SharedArrayBuffer > "u" || !(U.memory().buffer instanceof SharedArrayBuffer)) return "real time audio needs librive built with threads";
 										if (L() === null) return "real time audio needs riveScripting.audioWorkletUrl";
 										if (typeof AudioContext > "u") return "real time audio needs Web Audio";
-										let e = Me.audioContext;
-										return e?.state === "closed" ? "real time audio cannot start on a closed AudioContext" : Ae.get(e)?.gb ? "real time audio stalled the host's AudioContext; hand riveScripting a new one" : null;
+										let e = je.audioContext;
+										return e?.state === "closed" ? "real time audio cannot start on a closed AudioContext" : ke.get(e)?.gb ? "real time audio stalled the host's AudioContext; hand riveScripting a new one" : null;
 									},
 									audioSampleRate: () => pe().context.sampleRate,
 									audioStart: function(e, t, n, r, i, a, o, s) {
@@ -7430,7 +7430,7 @@ var Le = t((() => {
 											error: c.error
 										};
 										n = pe();
-										let l = X.next++;
+										let l = Z.next++;
 										return e = {
 											Kc: e,
 											vb: t,
@@ -7449,23 +7449,23 @@ var Le = t((() => {
 												hardBlocks: o,
 												sharedOwner: s
 											}
-										}, X.Y.set(l, e), V(n, e, !n.ha.has(t)), B(n), {
+										}, Z.Y.set(l, e), V(n, e, !n.ha.has(t)), B(n), {
 											ok: !0,
 											id: l
 										};
 									},
 									audioStop: function(e) {
-										X.Y.delete(e), X.output !== null && (X.output.Z({
+										Z.Y.delete(e), Z.output !== null && (Z.output.Z({
 											kind: "stop",
 											id: e
-										}), B(X.output));
+										}), B(Z.output));
 									},
 									audioState: () => ({
-										context: X.output?.context.state ?? "none",
-										processors: X.Y.size
+										context: Z.output?.context.state ?? "none",
+										processors: Z.Y.size
 									})
 								};
-								return Me.prepare = Me.Pc, Me.frameBoundary = Me.sc, Me.countHostCalls = Me.kc, Me.hostCallCounts = Me.Bc, r.riveScripting = Me;
+								return je.prepare = je.Pc, je.frameBoundary = je.sc, je.countHostCalls = je.kc, je.hostCallCounts = je.Bc, r.riveScripting = je;
 							})(r);
 						})();
 						let u = r.onRuntimeInitialized;
@@ -7512,7 +7512,7 @@ var Le = t((() => {
 								return i.delete = function() {
 									this.ac(), a.call(this);
 									var e = this.V;
-									Bt === Q[e] && (Bt = null), typeof JSEvents == "object" && JSEvents.fk(Q[e].F.canvas), Q[e]?.F.canvas && (Q[e].F.canvas.Qb = void 0), this.V = this.G = this.Ra = this.Qa = this.T = Q[e] = null;
+									Bt === kt[e] && (Bt = null), typeof JSEvents == "object" && JSEvents.fk(kt[e].F.canvas), kt[e]?.F.canvas && (kt[e].F.canvas.Qb = void 0), this.V = this.G = this.Ra = this.Qa = this.T = kt[e] = null;
 								}, n && i.setInkbleed(!0), i;
 							}
 							function n(e) {
@@ -7734,55 +7734,55 @@ var Le = t((() => {
 							var n = W[e];
 							if (n === void 0) throw e = `${t} has unknown type ${G(e)}`, new R(e);
 							return n;
-						}, me = () => {}, he = !1, ge = (e) => globalThis.FinalizationRegistry ? (he = new FinalizationRegistry((e) => {
+						}, me = () => {}, he = !1, q = (e) => globalThis.FinalizationRegistry ? (he = new FinalizationRegistry((e) => {
 							e = e.m, --e.count.value, e.count.value === 0 && (e.D ? e.K.O(e.D) : e.v.o.O(e.u));
-						}), ge = (e) => {
+						}), q = (e) => {
 							var t = e.m;
 							return t.D && he.register(e, { m: t }, e), e;
 						}, me = (e) => {
 							he.unregister(e);
-						}, ge(e)) : (ge = (e) => e, e), _e = {}, ve = (e) => {
+						}, q(e)) : (q = (e) => e, e), ge = {}, _e = (e) => {
 							for (; e.length;) {
 								var t = e.pop();
 								e.pop()(t);
 							}
 						};
-						function ye(e) {
+						function ve(e) {
 							return this.s(D[e >> 2]);
 						}
-						var be = {}, q = {}, xe = class extends Error {
+						var ye = {}, J = {}, be = class extends Error {
 							constructor(e) {
 								super(e), this.name = "InternalError";
 							}
-						}, J = (e, t, n) => {
+						}, Y = (e, t, n) => {
 							function r(t) {
-								if (t = n(t), t.length !== e.length) throw new xe("Mismatched type converter count");
-								for (var r = 0; r < e.length; ++r) Y(e[r], t[r]);
+								if (t = n(t), t.length !== e.length) throw new be("Mismatched type converter count");
+								for (var r = 0; r < e.length; ++r) X(e[r], t[r]);
 							}
-							e.forEach((e) => q[e] = t);
+							e.forEach((e) => J[e] = t);
 							var i = Array(t.length), a = [], o = 0;
-							for (let [e, n] of t.entries()) W.hasOwnProperty(n) ? i[e] = W[n] : (a.push(n), be.hasOwnProperty(n) || (be[n] = []), be[n].push(() => {
+							for (let [e, n] of t.entries()) W.hasOwnProperty(n) ? i[e] = W[n] : (a.push(n), ye.hasOwnProperty(n) || (ye[n] = []), ye[n].push(() => {
 								i[e] = W[n], ++o, o === a.length && r(i);
 							}));
 							a.length === 0 && r(i);
 						};
-						function Se(e, t, n = {}) {
+						function xe(e, t, n = {}) {
 							var r = t.name;
 							if (!e) throw new R(`type "${r}" must have a positive integer typeid pointer`);
 							if (W.hasOwnProperty(e)) {
 								if (n.Cc) return;
 								throw new R(`Cannot register type '${r}' twice`);
 							}
-							W[e] = t, delete q[e], be.hasOwnProperty(e) && (t = be[e], delete be[e], t.forEach((e) => e()));
+							W[e] = t, delete J[e], ye.hasOwnProperty(e) && (t = ye[e], delete ye[e], t.forEach((e) => e()));
 						}
-						function Y(e, t, n = {}) {
-							return Se(e, t, n);
+						function X(e, t, n = {}) {
+							return xe(e, t, n);
 						}
-						var Ce = (e) => {
+						var Se = (e) => {
 							throw new R(e.m.v.o.name + " instance already deleted");
-						}, we = [];
-						function Te() {}
-						var X = {}, Ee = (e, t, n) => {
+						}, Ce = [];
+						function we() {}
+						var Z = {}, Te = (e, t, n) => {
 							if (e[t].A === void 0) {
 								var r = e[t];
 								e[t] = function(...r) {
@@ -7790,41 +7790,41 @@ var Le = t((() => {
 									return e[t].A[r.length].apply(this, r);
 								}, e[t].A = [], e[t].A[r.S] = r;
 							}
-						}, De = (e, t, n) => {
+						}, Ee = (e, t, n) => {
 							if (r.hasOwnProperty(e)) {
 								if (n === void 0 || r[e].A !== void 0 && r[e].A[n] !== void 0) throw new R(`Cannot register public name '${e}' twice`);
-								if (Ee(r, e, e), r[e].A.hasOwnProperty(n)) throw new R(`Cannot register multiple overloads of a function with the same number of arguments (${n})!`);
+								if (Te(r, e, e), r[e].A.hasOwnProperty(n)) throw new R(`Cannot register multiple overloads of a function with the same number of arguments (${n})!`);
 								r[e].A[n] = t;
 							} else r[e] = t, r[e].S = n;
-						}, Oe = (e) => {
+						}, De = (e) => {
 							e = e.replace(/[^a-zA-Z0-9_]/g, "$");
 							var t = e.charCodeAt(0);
 							return 48 <= t && 57 >= t ? `_${e}` : e;
 						};
-						function ke(e, t, n, r, i, a, o, s) {
+						function Oe(e, t, n, r, i, a, o, s) {
 							this.name = e, this.constructor = t, this.N = n, this.O = r, this.C = i, this.uc = a, this.ta = o, this.mc = s, this.Ab = [];
 						}
-						var Ae = (e, t, n) => {
+						var ke = (e, t, n) => {
 							for (; t !== n;) {
 								if (!t.ta) throw new R(`Expected null or instance of ${n.name}, got an instance of ${t.name}`);
 								e = t.ta(e), t = t.C;
 							}
 							return e;
-						}, je = (e) => {
+						}, Ae = (e) => {
 							if (e === null) return "null";
 							var t = typeof e;
 							return t === "object" || t === "array" || t === "function" ? e.toString() : "" + e;
 						};
-						function Me(e, t) {
+						function je(e, t) {
 							if (t === null) {
 								if (this.Wa) throw new R(`null is not a valid ${this.name}`);
 								return 0;
 							}
-							if (!t.m) throw new R(`Cannot pass "${je(t)}" as a ${this.name}`);
+							if (!t.m) throw new R(`Cannot pass "${Ae(t)}" as a ${this.name}`);
 							if (!t.m.u) throw new R(`Cannot pass deleted object as a pointer of type ${this.name}`);
-							return Ae(t.m.u, t.m.v.o, this.o);
+							return ke(t.m.u, t.m.v.o, this.o);
 						}
-						function Ne(e, t) {
+						function Me(e, t) {
 							if (t === null) {
 								if (this.Wa) throw new R(`null is not a valid ${this.name}`);
 								if (this.Ga) {
@@ -7833,10 +7833,10 @@ var Le = t((() => {
 								}
 								return 0;
 							}
-							if (!t || !t.m) throw new R(`Cannot pass "${je(t)}" as a ${this.name}`);
+							if (!t || !t.m) throw new R(`Cannot pass "${Ae(t)}" as a ${this.name}`);
 							if (!t.m.u) throw new R(`Cannot pass deleted object as a pointer of type ${this.name}`);
 							if (!this.Fa && t.m.v.Fa) throw new R(`Cannot convert argument of type ${t.m.K ? t.m.K.name : t.m.v.name} to parameter type ${this.name}`);
-							if (n = Ae(t.m.u, t.m.v.o, this.o), this.Ga) {
+							if (n = ke(t.m.u, t.m.v.o, this.o), this.Ga) {
 								if (t.m.D === void 0) throw new R("Passing raw pointer to smart pointer is illegal");
 								switch (this.Uj) {
 									case 0:
@@ -7858,59 +7858,59 @@ var Le = t((() => {
 							}
 							return n;
 						}
-						function Pe(e, t) {
+						function Ne(e, t) {
 							if (t === null) {
 								if (this.Wa) throw new R(`null is not a valid ${this.name}`);
 								return 0;
 							}
-							if (!t.m) throw new R(`Cannot pass "${je(t)}" as a ${this.name}`);
+							if (!t.m) throw new R(`Cannot pass "${Ae(t)}" as a ${this.name}`);
 							if (!t.m.u) throw new R(`Cannot pass deleted object as a pointer of type ${this.name}`);
 							if (t.m.v.Fa) throw new R(`Cannot convert argument of type ${t.m.v.name} to parameter type ${this.name}`);
-							return Ae(t.m.u, t.m.v.o, this.o);
+							return ke(t.m.u, t.m.v.o, this.o);
 						}
-						var Fe = (e, t, n) => t === n ? e : n.C === void 0 ? null : (e = Fe(e, t, n.C), e === null ? null : n.mc(e)), Ie = (e, t) => (t = U(e, t), H[t]), Le = (e, t) => {
-							if (!t.v || !t.u) throw new xe("makeClassHandle requires ptr and ptrType");
-							if (!!t.K != !!t.D) throw new xe("Both smartPtrType and smartPtr must be specified");
-							return t.count = { value: 1 }, ge(Object.create(e, { m: {
+						var Pe = (e, t, n) => t === n ? e : n.C === void 0 ? null : (e = Pe(e, t, n.C), e === null ? null : n.mc(e)), Fe = (e, t) => (t = U(e, t), H[t]), Ie = (e, t) => {
+							if (!t.v || !t.u) throw new be("makeClassHandle requires ptr and ptrType");
+							if (!!t.K != !!t.D) throw new be("Both smartPtrType and smartPtr must be specified");
+							return t.count = { value: 1 }, q(Object.create(e, { m: {
 								value: t,
 								writable: !0
 							} }));
 						};
-						function Re(e, t, n, r, i, a, o, s, c, l, u) {
-							this.name = e, this.o = t, this.Wa = n, this.Fa = r, this.Ga = i, this.Oc = a, this.Uj = o, this.Db = s, this.cb = c, this.Sc = l, this.O = u, i || t.C !== void 0 ? this.B = Ne : (this.B = r ? Me : Pe, this.H = null);
+						function Le(e, t, n, r, i, a, o, s, c, l, u) {
+							this.name = e, this.o = t, this.Wa = n, this.Fa = r, this.Ga = i, this.Oc = a, this.Uj = o, this.Db = s, this.cb = c, this.Sc = l, this.O = u, i || t.C !== void 0 ? this.B = Me : (this.B = r ? je : Ne, this.H = null);
 						}
-						var ze = (e, t, n) => {
-							if (!r.hasOwnProperty(e)) throw new xe("Replacing nonexistent public symbol");
+						var Re = (e, t, n) => {
+							if (!r.hasOwnProperty(e)) throw new be("Replacing nonexistent public symbol");
 							r[e].A !== void 0 && n !== void 0 ? r[e].A[n] = t : (r[e] = t, r[e].S = n);
-						}, Be = {}, Ve = (e, t, n = []) => (e.includes("j") ? (e = e.replace(/p/g, "i"), t = (0, Be[e])(t, ...n)) : t = Cn.get(t)(...n), t), He = (e, t) => (...n) => Ve(e, t, n), Ue = (e, t) => {
+						}, ze = {}, Be = (e, t, n = []) => (e.includes("j") ? (e = e.replace(/p/g, "i"), t = (0, ze[e])(t, ...n)) : t = Cn.get(t)(...n), t), Ve = (e, t) => (...n) => Be(e, t, n), He = (e, t) => {
 							e = V(e);
-							var n = e.includes("j") ? He(e, t) : Cn.get(t);
+							var n = e.includes("j") ? Ve(e, t) : Cn.get(t);
 							if (typeof n != "function") throw new R(`unknown function pointer with signature ${e}: ${t}`);
 							return n;
 						};
-						class We extends Error {}
-						var Ge = (e, t) => {
+						class Ue extends Error {}
+						var We = (e, t) => {
 							function n(e) {
-								i[e] || W[e] || (q[e] ? q[e].forEach(n) : (r.push(e), i[e] = !0));
+								i[e] || W[e] || (J[e] ? J[e].forEach(n) : (r.push(e), i[e] = !0));
 							}
 							var r = [], i = {};
-							throw t.forEach(n), new We(`${e}: ` + r.map(G).join([", "]));
+							throw t.forEach(n), new Ue(`${e}: ` + r.map(G).join([", "]));
 						};
-						function Ke(e) {
+						function Ge(e) {
 							for (var t = 1; t < e.length; ++t) if (e[t] !== null && e[t].H === void 0) return !0;
 							return !1;
 						}
-						function qe(e, t, n, r, i) {
+						function Ke(e, t, n, r, i) {
 							var a = t.length;
 							if (2 > a) throw new R("argTypes array size mismatch! Must at least get return value and 'this' types!");
-							var o = t[1] !== null && n !== null, s = Ke(t), c = !t[0].Ec, l = a - 2, u = Array(l), d = [], f = [];
+							var o = t[1] !== null && n !== null, s = Ge(t), c = !t[0].Ec, l = a - 2, u = Array(l), d = [], f = [];
 							return ue(e, function(...e) {
 								if (f.length = 0, d.length = o ? 2 : 1, d[0] = i, o) {
 									var n = t[1].B(f, this);
 									d[1] = n;
 								}
 								for (var a = 0; a < l; ++a) u[a] = t[a + 2].B(f, e[a]), d.push(u[a]);
-								if (e = r(...d), s) ve(f);
+								if (e = r(...d), s) _e(f);
 								else for (a = o ? 1 : 2; a < t.length; a++) {
 									var p = a === 1 ? n : u[a - 2];
 									t[a].H !== null && t[a].H(p);
@@ -7918,30 +7918,30 @@ var Le = t((() => {
 								return n = c ? t[0].s(e) : void 0, n;
 							});
 						}
-						var Je = (e, t) => {
+						var qe = (e, t) => {
 							for (var n = [], r = 0; r < e; r++) n.push(D[t + 4 * r >> 2]);
 							return n;
-						}, Ye = (e) => {
+						}, Je = (e) => {
 							e = e.trim();
 							let t = e.indexOf("(");
 							return t === -1 ? e : e.slice(0, t);
-						}, Xe = (e, t, n) => {
+						}, Ye = (e, t, n) => {
 							if (!(e instanceof Object)) throw new R(`${n} with invalid "this": ${e}`);
 							if (!(e instanceof t.o.constructor)) throw new R(`${n} incompatible with "this" of type ${e.constructor.name}`);
 							if (!e.m.u) throw new R(`cannot call emscripten binding method ${n} on deleted object`);
-							return Ae(e.m.u, e.m.v.o, t.o);
-						}, Ze = (e) => {
+							return ke(e.m.u, e.m.v.o, t.o);
+						}, Xe = (e) => {
 							9 < e && --fe[e + 1] === 0 && (fe[e] = void 0, de.push(e));
-						}, Qe = {
+						}, Ze = {
 							name: "emscripten::val",
 							s: (e) => {
 								var t = z(e);
-								return Ze(e), t;
+								return Xe(e), t;
 							},
 							B: (e, t) => pe(t),
-							J: ye,
+							J: ve,
 							H: null
-						}, $e = (e, t, n) => {
+						}, Qe = (e, t, n) => {
 							switch (t) {
 								case 1: return n ? function(e) {
 									return this.s(S[e]);
@@ -7960,7 +7960,7 @@ var Le = t((() => {
 								};
 								default: throw TypeError(`invalid integer width (${t}): ${e}`);
 							}
-						}, et = (e, t) => {
+						}, $e = (e, t) => {
 							switch (t) {
 								case 4: return function(e) {
 									return this.s(O[e >> 2]);
@@ -7970,14 +7970,14 @@ var Le = t((() => {
 								};
 								default: throw TypeError(`invalid float width (${t}): ${e}`);
 							}
-						}, tt = (e, t, n) => {
+						}, et = (e, t, n) => {
 							switch (t) {
 								case 1: return n ? (e) => S[e] : (e) => C[e];
 								case 2: return n ? (e) => w[e >> 1] : (e) => T[e >> 1];
 								case 4: return n ? (e) => E[e >> 2] : (e) => D[e >> 2];
 								default: throw TypeError(`invalid integer width (${t}): ${e}`);
 							}
-						}, nt = (e, t, n) => {
+						}, tt = (e, t, n) => {
 							var r = C;
 							if (!(0 < n)) return 0;
 							var i = t;
@@ -7999,24 +7999,24 @@ var Le = t((() => {
 								}
 							}
 							return r[t] = 0, t - i;
-						}, rt = (e) => {
+						}, nt = (e) => {
 							for (var t = 0, n = 0; n < e.length; ++n) {
 								var r = e.charCodeAt(n);
 								127 >= r ? t++ : 2047 >= r ? t += 2 : 55296 <= r && 57343 >= r ? (t += 4, ++n) : t += 3;
 							}
 							return t;
-						}, it = globalThis.TextDecoder ? new TextDecoder("utf-16le") : void 0, at = (e, t, n) => {
-							if (e >>= 1, t = ce(T, e, t / 2, n), 16 < t - e && it) return it.decode(T.subarray(e, t));
+						}, rt = globalThis.TextDecoder ? new TextDecoder("utf-16le") : void 0, it = (e, t, n) => {
+							if (e >>= 1, t = ce(T, e, t / 2, n), 16 < t - e && rt) return rt.decode(T.subarray(e, t));
 							for (n = ""; e < t; ++e) n += String.fromCharCode(T[e]);
 							return n;
-						}, ot = (e, t, n) => {
+						}, at = (e, t, n) => {
 							if (n ??= 2147483647, 2 > n) return 0;
 							n -= 2;
 							var r = t;
 							n = n < 2 * e.length ? n / 2 : e.length;
 							for (var i = 0; i < n; ++i) w[t >> 1] = e.charCodeAt(i), t += 2;
 							return w[t >> 1] = 0, t - r;
-						}, st = (e) => 2 * e.length, ct = (e, t, n) => {
+						}, ot = (e) => 2 * e.length, st = (e, t, n) => {
 							var r = "";
 							e >>= 2;
 							for (var i = 0; !(i >= t / 4); i++) {
@@ -8025,7 +8025,7 @@ var Le = t((() => {
 								r += String.fromCodePoint(a);
 							}
 							return r;
-						}, lt = (e, t, n) => {
+						}, ct = (e, t, n) => {
 							if (n ??= 2147483647, 4 > n) return 0;
 							var r = t;
 							n = r + n - 4;
@@ -8034,19 +8034,19 @@ var Le = t((() => {
 								if (65535 < a && i++, E[t >> 2] = a, t += 4, t + 4 > n) break;
 							}
 							return E[t >> 2] = 0, t - r;
-						}, ut = (e) => {
+						}, lt = (e) => {
 							for (var t = 0, n = 0; n < e.length; ++n) 65535 < e.codePointAt(n) && n++, t += 4;
 							return t;
-						}, dt = [], ft = (e) => {
-							var t = dt.length;
-							return dt.push(e), t;
-						}, pt = (e, t) => {
+						}, ut = [], dt = (e) => {
+							var t = ut.length;
+							return ut.push(e), t;
+						}, ft = (e, t) => {
 							for (var n = Array(e), r = 0; r < e; ++r) n[r] = K(D[t + 4 * r >> 2], `parameter ${r}`);
 							return n;
-						}, mt = {}, ht = (e) => {
-							var t = mt[e];
+						}, pt = {}, mt = (e) => {
+							var t = pt[e];
 							return t === void 0 ? V(e) : t;
-						}, gt = [
+						}, ht = [
 							0,
 							31,
 							60,
@@ -8059,7 +8059,7 @@ var Le = t((() => {
 							274,
 							305,
 							335
-						], _t = [
+						], gt = [
 							0,
 							31,
 							59,
@@ -8072,34 +8072,34 @@ var Le = t((() => {
 							273,
 							304,
 							334
-						], vt = [], yt = (e) => {
+						], _t = [], vt = (e) => {
 							e.Zj = e.getExtension("WEBGL_draw_instanced_base_vertex_base_instance");
-						}, bt = (e) => {
+						}, yt = (e) => {
 							e.ck = e.getExtension("WEBGL_multi_draw_instanced_base_vertex_base_instance");
-						}, Z, xt = (e) => {
+						}, Q, bt = (e) => {
 							var t = "EXT_color_buffer_float EXT_conservative_depth EXT_disjoint_timer_query_webgl2 EXT_texture_norm16 NV_shader_noperspective_interpolation WEBGL_clip_cull_distance EXT_clip_control EXT_color_buffer_half_float EXT_depth_clamp EXT_float_blend EXT_polygon_offset_clamp EXT_texture_compression_bptc EXT_texture_compression_rgtc EXT_texture_filter_anisotropic KHR_parallel_shader_compile OES_texture_float_linear WEBGL_blend_func_extended WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc WEBGL_compressed_texture_etc1 WEBGL_compressed_texture_s3tc WEBGL_compressed_texture_s3tc_srgb WEBGL_debug_renderer_info WEBGL_debug_shaders WEBGL_lose_context WEBGL_multi_draw WEBGL_polygon_mode".split(" ");
 							return (e.getSupportedExtensions() || []).filter((e) => t.includes(e));
-						}, St = 1, Ct = [], wt = [], Tt = [], Et = [], Dt = [], Ot = [], kt = [], Q = [], At = [], jt = [], Mt = {}, Nt = {}, Pt = 4, Ft = 0, It = (e) => {
-							for (var t = St++, n = e.length; n < t; n++) e[n] = null;
+						}, xt = 1, St = [], Ct = [], wt = [], Tt = [], Et = [], Dt = [], Ot = [], kt = [], At = [], jt = [], Mt = {}, Nt = {}, Pt = 4, Ft = 0, It = (e) => {
+							for (var t = xt++, n = e.length; n < t; n++) e[n] = null;
 							return t;
 						}, Lt = (e, t, n, r) => {
 							for (var i = 0; i < e; i++) {
-								var a = Z[n](), o = a && It(r);
+								var a = Q[n](), o = a && It(r);
 								a ? (a.name = o, r[o] = a) : $ ||= 1282, E[t + 4 * i >> 2] = o;
 							}
 						}, Rt = (e, t) => {
-							var n = It(Q), r = {
+							var n = It(kt), r = {
 								handle: n,
 								attributes: t,
 								version: t.bk,
 								F: e
 							};
-							if (e.canvas && (e.canvas.Qb = r), Q[n] = r, (t.nc === void 0 || t.nc) && ((e = r) || (e = Bt), !e.Dc)) {
-								e.Dc = !0, t = e.F, t.Ic = t.getExtension("WEBGL_multi_draw"), t.qc = t.getExtension("EXT_polygon_offset_clamp"), t.pc = t.getExtension("EXT_clip_control"), t.Xj = t.getExtension("WEBGL_polygon_mode"), yt(t), bt(t), 2 <= e.version && (t.pb = t.getExtension("EXT_disjoint_timer_query_webgl2")), (2 > e.version || !t.pb) && (t.pb = t.getExtension("EXT_disjoint_timer_query"));
-								for (var i of xt(t)) i.includes("lose_context") || i.includes("debug") || t.getExtension(i);
+							if (e.canvas && (e.canvas.Qb = r), kt[n] = r, (t.nc === void 0 || t.nc) && ((e = r) || (e = Bt), !e.Dc)) {
+								e.Dc = !0, t = e.F, t.Ic = t.getExtension("WEBGL_multi_draw"), t.qc = t.getExtension("EXT_polygon_offset_clamp"), t.pc = t.getExtension("EXT_clip_control"), t.Xj = t.getExtension("WEBGL_polygon_mode"), vt(t), yt(t), 2 <= e.version && (t.pb = t.getExtension("EXT_disjoint_timer_query_webgl2")), (2 > e.version || !t.pb) && (t.pb = t.getExtension("EXT_disjoint_timer_query"));
+								for (var i of bt(t)) i.includes("lose_context") || i.includes("debug") || t.getExtension(i);
 							}
 							return n;
-						}, zt = (e) => (Bt = Q[e], r.ctx = Z = Bt?.F, !(e && !Z)), $, Bt, Vt = {}, Ht = () => {
+						}, zt = (e) => (Bt = kt[e], r.ctx = Q = Bt?.F, !(e && !Q)), $, Bt, Vt = {}, Ht = () => {
 							if (!Ut) {
 								var e = {
 									USER: "web_user",
@@ -8121,7 +8121,7 @@ var Le = t((() => {
 							[],
 							[]
 						], Gt = [], Kt = () => {
-							var e = xt(Z);
+							var e = bt(Q);
 							return e = e.concat(e.map((e) => "GL_" + e));
 						}, qt = (e, t, n) => {
 							if (t) {
@@ -8138,7 +8138,7 @@ var Le = t((() => {
 										r = 0;
 										break;
 									case 34466:
-										var i = Z.getParameter(34467);
+										var i = Q.getParameter(34467);
 										r = i ? i.length : 0;
 										break;
 									case 33309:
@@ -8156,7 +8156,7 @@ var Le = t((() => {
 										}
 										r = e == 33307 ? 3 : 0;
 								}
-								if (r === void 0) switch (i = Z.getParameter(e), typeof i) {
+								if (r === void 0) switch (i = Q.getParameter(e), typeof i) {
 									case "number":
 										r = i;
 										break;
@@ -8232,14 +8232,14 @@ var Le = t((() => {
 								}
 							} else $ ||= 1281;
 						}, Jt = (e) => {
-							var t = rt(e) + 1, n = en(t);
-							return n && nt(e, n, t), n;
+							var t = nt(e) + 1, n = en(t);
+							return n && tt(e, n, t), n;
 						}, Yt = (e) => e.slice(-1) == "]" && e.lastIndexOf("["), Xt = (e) => (e -= 5120, e == 0 ? S : e == 1 ? C : e == 2 ? w : e == 4 ? E : e == 6 ? O : e == 5 || e == 28922 || e == 28520 || e == 30779 || e == 30782 ? D : T), Zt = (e) => bn(e);
 						(() => {
-							let e = Te.prototype;
+							let e = we.prototype;
 							Object.assign(e, {
 								isAliasOf: function(e) {
-									if (!(this instanceof Te && e instanceof Te)) return !1;
+									if (!(this instanceof we && e instanceof we)) return !1;
 									var t = this.m.v.o, n = this.m.u;
 									e.m = e.m;
 									var r = e.m.v.o;
@@ -8248,8 +8248,8 @@ var Le = t((() => {
 									return t === r && n === e;
 								},
 								clone: function() {
-									if (this.m.u || Ce(this), this.m.ga) return this.m.count.value += 1, this;
-									var e = ge, t = Object, n = t.create, r = Object.getPrototypeOf(this), i = this.m;
+									if (this.m.u || Se(this), this.m.ga) return this.m.count.value += 1, this;
+									var e = q, t = Object, n = t.create, r = Object.getPrototypeOf(this), i = this.m;
 									return e = e(n.call(t, r, { m: { value: {
 										count: i.count,
 										la: i.la,
@@ -8261,7 +8261,7 @@ var Le = t((() => {
 									} } })), e.m.count.value += 1, e.m.la = !1, e;
 								},
 								delete() {
-									if (this.m.u || Ce(this), this.m.la && !this.m.ga) throw new R("Object already scheduled for deletion");
+									if (this.m.u || Se(this), this.m.la && !this.m.ga) throw new R("Object already scheduled for deletion");
 									me(this);
 									var e = this.m;
 									--e.count.value, e.count.value === 0 && (e.D ? e.K.O(e.D) : e.v.o.O(e.u)), this.m.ga || (this.m.D = void 0, this.m.u = void 0);
@@ -8270,45 +8270,45 @@ var Le = t((() => {
 									return !this.m.u;
 								},
 								deleteLater: function() {
-									if (this.m.u || Ce(this), this.m.la && !this.m.ga) throw new R("Object already scheduled for deletion");
-									return we.push(this), this.m.la = !0, this;
+									if (this.m.u || Se(this), this.m.la && !this.m.ga) throw new R("Object already scheduled for deletion");
+									return Ce.push(this), this.m.la = !0, this;
 								}
 							});
 							let t = Symbol.dispose;
 							t && (e[t] = e.delete);
-						})(), Object.assign(Re.prototype, {
+						})(), Object.assign(Le.prototype, {
 							vc(e) {
 								return this.Db && (e = this.Db(e)), e;
 							},
 							ob(e) {
 								this.O?.(e);
 							},
-							J: ye,
+							J: ve,
 							s: function(e) {
 								function t() {
-									return this.Ga ? Le(this.o.N, {
+									return this.Ga ? Ie(this.o.N, {
 										v: this.Oc,
 										u: n,
 										K: this,
 										D: e
-									}) : Le(this.o.N, {
+									}) : Ie(this.o.N, {
 										v: this,
 										u: e
 									});
 								}
 								var n = this.vc(e);
 								if (!n) return this.ob(e), null;
-								var r = Ie(this.o, n);
+								var r = Fe(this.o, n);
 								if (r !== void 0) return r.m.count.value === 0 ? (r.m.u = n, r.m.D = e, r.clone()) : (r = r.clone(), this.ob(e), r);
-								if (r = this.o.uc(n), r = X[r], !r) return t.call(this);
+								if (r = this.o.uc(n), r = Z[r], !r) return t.call(this);
 								r = this.Fa ? r.jc : r.pointerType;
-								var i = Fe(n, this.o, r.o);
-								return i === null ? t.call(this) : this.Ga ? Le(r.o.N, {
+								var i = Pe(n, this.o, r.o);
+								return i === null ? t.call(this) : this.Ga ? Ie(r.o.N, {
 									v: r,
 									u: i,
 									K: this,
 									D: e
-								}) : Le(r.o.N, {
+								}) : Ie(r.o.N, {
 									v: r,
 									u: i
 								});
@@ -8414,7 +8414,7 @@ var Le = t((() => {
 									if (this === i) throw new R("Pass correct 'this' to __construct");
 									e = o.implement(this, ...e), me(e);
 									var t = e.m;
-									if (e.notifyOnDestruction(), t.ga = !0, Object.defineProperties(this, { m: { value: t } }), ge(this), e = t.u, e = U(r, e), H.hasOwnProperty(e)) throw new R(`Tried to register registered instance: ${e}`);
+									if (e.notifyOnDestruction(), t.ga = !0, Object.defineProperties(this, { m: { value: t } }), q(this), e = t.u, e = U(r, e), H.hasOwnProperty(e)) throw new R(`Tried to register registered instance: ${e}`);
 									H[e] = this;
 								}, i.__destruct = function() {
 									if (this === i) throw new R("Pass correct 'this' to __destruct");
@@ -8425,10 +8425,10 @@ var Le = t((() => {
 								}, e.prototype = Object.create(i), Object.assign(e.prototype, n), pe(e);
 							},
 							_embind_finalize_value_object: (e) => {
-								var t = _e[e];
-								delete _e[e];
+								var t = ge[e];
+								delete ge[e];
 								var n = t.cb, r = t.O, i = t.qb, a = i.map((e) => e.yc).concat(i.map((e) => e.Sj));
-								J([e], a, (e) => {
+								Y([e], a, (e) => {
 									var a = {}, o, s;
 									for ([o, s] of i.entries()) {
 										let t = e[o], n = s.wc, r = s.xc, c = e[o + i.length], l = s.Rj, u = s.Tj;
@@ -8436,7 +8436,7 @@ var Le = t((() => {
 											read: (e) => t.s(n(r, e)),
 											write: (e, t) => {
 												var n = [];
-												l(u, e, c.B(n, t)), ve(n);
+												l(u, e, c.B(n, t)), _e(n);
 											},
 											optional: t.optional
 										};
@@ -8454,14 +8454,14 @@ var Le = t((() => {
 											for (i in a) a[i].write(o, t[i]);
 											return e !== null && e.push(r, o), o;
 										},
-										J: ye,
+										J: ve,
 										H: r
 									}];
 								});
 							},
 							_embind_register_bigint: () => {},
 							_embind_register_bool: (e, t, n, r) => {
-								t = V(t), Y(e, {
+								t = V(t), X(e, {
 									name: t,
 									s: function(e) {
 										return !!e;
@@ -8476,17 +8476,17 @@ var Le = t((() => {
 								});
 							},
 							_embind_register_class: (e, t, n, r, i, a, o, s, c, l, u, d, f) => {
-								u = V(u), a = Ue(i, a), s &&= Ue(o, s), l &&= Ue(c, l), f = Ue(d, f);
-								var p = Oe(u);
-								De(p, function() {
-									Ge(`Cannot construct ${u} due to unbound types`, [r]);
-								}), J([
+								u = V(u), a = He(i, a), s &&= He(o, s), l &&= He(c, l), f = He(d, f);
+								var p = De(u);
+								Ee(p, function() {
+									We(`Cannot construct ${u} due to unbound types`, [r]);
+								}), Y([
 									e,
 									t,
 									n
 								], r ? [r] : [], (t) => {
 									if (t = t[0], r) var n = t.o, i = n.N;
-									else i = Te.prototype;
+									else i = we.prototype;
 									t = ue(u, function(...e) {
 										if (Object.getPrototypeOf(this) !== o) throw new R(`Use 'new' to construct ${u}`);
 										if (c.W === void 0) throw new R(`${u} has no accessible constructor`);
@@ -8496,15 +8496,15 @@ var Le = t((() => {
 									});
 									var o = Object.create(i, { constructor: { value: t } });
 									t.prototype = o;
-									var c = new ke(u, t, o, f, n, a, s, l);
+									var c = new Oe(u, t, o, f, n, a, s, l);
 									if (c.C) {
 										var d;
 										(d = c.C).va ?? (d.va = []), c.C.va.push(c);
 									}
-									return n = new Re(u, c, !0, !1, !1), d = new Re(u + "*", c, !1, !1, !1), i = new Re(u + " const*", c, !1, !0, !1), X[e] = {
+									return n = new Le(u, c, !0, !1, !1), d = new Le(u + "*", c, !1, !1, !1), i = new Le(u + " const*", c, !1, !0, !1), Z[e] = {
 										pointerType: d,
 										jc: i
-									}, ze(p, t), [
+									}, Re(p, t), [
 										n,
 										d,
 										i
@@ -8512,36 +8512,36 @@ var Le = t((() => {
 								});
 							},
 							_embind_register_class_class_function: (e, t, n, r, i, a, o) => {
-								var s = Je(n, r);
-								t = V(t), t = Ye(t), a = Ue(i, a), J([], [e], (e) => {
+								var s = qe(n, r);
+								t = V(t), t = Je(t), a = He(i, a), Y([], [e], (e) => {
 									function r() {
-										Ge(`Cannot call ${i} due to unbound types`, s);
+										We(`Cannot call ${i} due to unbound types`, s);
 									}
 									e = e[0];
 									var i = `${e.name}.${t}`;
 									t.startsWith("@@") && (t = Symbol[t.substring(2)]);
 									var c = e.o.constructor;
-									return c[t] === void 0 ? (r.S = n - 1, c[t] = r) : (Ee(c, t, i), c[t].A[n - 1] = r), J([], s, (r) => {
-										if (r = qe(i, [r[0], null].concat(r.slice(1)), null, a, o), c[t].A === void 0 ? (r.S = n - 1, c[t] = r) : c[t].A[n - 1] = r, e.o.va) for (let n of e.o.va) n.constructor.hasOwnProperty(t) || (n.constructor[t] = r);
+									return c[t] === void 0 ? (r.S = n - 1, c[t] = r) : (Te(c, t, i), c[t].A[n - 1] = r), Y([], s, (r) => {
+										if (r = Ke(i, [r[0], null].concat(r.slice(1)), null, a, o), c[t].A === void 0 ? (r.S = n - 1, c[t] = r) : c[t].A[n - 1] = r, e.o.va) for (let n of e.o.va) n.constructor.hasOwnProperty(t) || (n.constructor[t] = r);
 										return [];
 									}), [];
 								});
 							},
 							_embind_register_class_class_property: (e, t, n, r, i, a, o, s) => {
-								t = V(t), a = Ue(i, a), J([], [e], (e) => {
+								t = V(t), a = He(i, a), Y([], [e], (e) => {
 									e = e[0];
 									var i = `${e.name}.${t}`, c = {
 										get() {
-											Ge(`Cannot access ${i} due to unbound types`, [n]);
+											We(`Cannot access ${i} due to unbound types`, [n]);
 										},
 										enumerable: !0,
 										configurable: !0
 									};
 									return c.set = s ? () => {
-										Ge(`Cannot access ${i} due to unbound types`, [n]);
+										We(`Cannot access ${i} due to unbound types`, [n]);
 									} : () => {
 										throw new R(`${i} is a read-only property`);
-									}, Object.defineProperty(e.o.constructor, t, c), J([], [n], (n) => {
+									}, Object.defineProperty(e.o.constructor, t, c), Y([], [n], (n) => {
 										n = n[0];
 										var i = {
 											get() {
@@ -8549,75 +8549,75 @@ var Le = t((() => {
 											},
 											enumerable: !0
 										};
-										return s && (s = Ue(o, s), i.set = (e) => {
+										return s && (s = He(o, s), i.set = (e) => {
 											var t = [];
-											s(r, n.B(t, e)), ve(t);
+											s(r, n.B(t, e)), _e(t);
 										}), Object.defineProperty(e.o.constructor, t, i), [];
 									}), [];
 								});
 							},
 							_embind_register_class_constructor: (e, t, n, r, i, a) => {
-								var o = Je(t, n);
-								i = Ue(r, i), J([], [e], (e) => {
+								var o = qe(t, n);
+								i = He(r, i), Y([], [e], (e) => {
 									e = e[0];
 									var n = `constructor ${e.name}`;
 									if (e.o.W === void 0 && (e.o.W = []), e.o.W[t - 1] !== void 0) throw new R(`Cannot register multiple constructors with identical number of parameters (${t - 1}) for class '${e.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);
 									return e.o.W[t - 1] = () => {
-										Ge(`Cannot construct ${e.name} due to unbound types`, o);
-									}, J([], o, (r) => (r.splice(1, 0, null), e.o.W[t - 1] = qe(n, r, null, i, a), [])), [];
+										We(`Cannot construct ${e.name} due to unbound types`, o);
+									}, Y([], o, (r) => (r.splice(1, 0, null), e.o.W[t - 1] = Ke(n, r, null, i, a), [])), [];
 								});
 							},
 							_embind_register_class_function: (e, t, n, r, i, a, o, s) => {
-								var c = Je(n, r);
-								t = V(t), t = Ye(t), a = Ue(i, a), J([], [e], (e) => {
+								var c = qe(n, r);
+								t = V(t), t = Je(t), a = He(i, a), Y([], [e], (e) => {
 									function r() {
-										Ge(`Cannot call ${i} due to unbound types`, c);
+										We(`Cannot call ${i} due to unbound types`, c);
 									}
 									e = e[0];
 									var i = `${e.name}.${t}`;
 									t.startsWith("@@") && (t = Symbol[t.substring(2)]), s && e.o.Ab.push(t);
 									var l = e.o.N, u = l[t];
-									return u === void 0 || u.A === void 0 && u.className !== e.name && u.S === n - 2 ? (r.S = n - 2, r.className = e.name, l[t] = r) : (Ee(l, t, i), l[t].A[n - 2] = r), J([], c, (r) => (r = qe(i, r, e, a, o), l[t].A === void 0 ? (r.S = n - 2, l[t] = r) : l[t].A[n - 2] = r, [])), [];
+									return u === void 0 || u.A === void 0 && u.className !== e.name && u.S === n - 2 ? (r.S = n - 2, r.className = e.name, l[t] = r) : (Te(l, t, i), l[t].A[n - 2] = r), Y([], c, (r) => (r = Ke(i, r, e, a, o), l[t].A === void 0 ? (r.S = n - 2, l[t] = r) : l[t].A[n - 2] = r, [])), [];
 								});
 							},
 							_embind_register_class_property: (e, t, n, r, i, a, o, s, c, l) => {
-								t = V(t), i = Ue(r, i), J([], [e], (e) => {
+								t = V(t), i = He(r, i), Y([], [e], (e) => {
 									e = e[0];
 									var r = `${e.name}.${t}`, u = {
 										get() {
-											Ge(`Cannot access ${r} due to unbound types`, [n, o]);
+											We(`Cannot access ${r} due to unbound types`, [n, o]);
 										},
 										enumerable: !0,
 										configurable: !0
 									};
-									return u.set = c ? () => Ge(`Cannot access ${r} due to unbound types`, [n, o]) : () => {
+									return u.set = c ? () => We(`Cannot access ${r} due to unbound types`, [n, o]) : () => {
 										throw new R(r + " is a read-only property");
-									}, Object.defineProperty(e.o.N, t, u), J([], c ? [n, o] : [n], (n) => {
+									}, Object.defineProperty(e.o.N, t, u), Y([], c ? [n, o] : [n], (n) => {
 										var o = n[0], u = {
 											get() {
-												var t = Xe(this, e, r + " getter");
+												var t = Ye(this, e, r + " getter");
 												return o.s(i(a, t));
 											},
 											enumerable: !0
 										};
 										if (c) {
-											c = Ue(s, c);
+											c = He(s, c);
 											var d = n[1];
 											u.set = function(t) {
-												var n = Xe(this, e, r + " setter"), i = [];
-												c(l, n, d.B(i, t)), ve(i);
+												var n = Ye(this, e, r + " setter"), i = [];
+												c(l, n, d.B(i, t)), _e(i);
 											};
 										}
 										return Object.defineProperty(e.o.N, t, u), [];
 									}), [];
 								});
 							},
-							_embind_register_emval: (e) => Y(e, Qe),
+							_embind_register_emval: (e) => X(e, Ze),
 							_embind_register_enum: (e, t, n, i, a) => {
 								switch (t = V(t), a = a === 0 ? "object" : a === 1 ? "number" : "string", a) {
 									case "object":
 										function s() {}
-										s.values = {}, Y(e, {
+										s.values = {}, X(e, {
 											name: t,
 											constructor: s,
 											valueType: a,
@@ -8625,23 +8625,23 @@ var Le = t((() => {
 												return this.constructor.values[e];
 											},
 											B: (e, t) => t.value,
-											J: $e(t, n, i),
+											J: Qe(t, n, i),
 											H: null
-										}), De(t, s);
+										}), Ee(t, s);
 										break;
 									case "number":
 										var o = {};
-										Y(e, {
+										X(e, {
 											name: t,
 											Ya: o,
 											valueType: a,
 											s: (e) => e,
 											B: (e, t) => t,
-											J: $e(t, n, i),
+											J: Qe(t, n, i),
 											H: null
-										}), De(t, o), delete r[t].S;
+										}), Ee(t, o), delete r[t].S;
 										break;
-									case "string": o = {}, Y(e, {
+									case "string": o = {}, X(e, {
 										name: t,
 										Mb: {},
 										Gb: {},
@@ -8653,9 +8653,9 @@ var Le = t((() => {
 										B: function(e, t) {
 											return this.Mb[t];
 										},
-										J: $e(t, n, i),
+										J: Qe(t, n, i),
 										H: null
-									}), De(t, o), delete r[t].S;
+									}), Ee(t, o), delete r[t].S;
 								}
 							},
 							_embind_register_enum_value: (e, t, n) => {
@@ -8674,19 +8674,19 @@ var Le = t((() => {
 								}
 							},
 							_embind_register_float: (e, t, n) => {
-								t = V(t), Y(e, {
+								t = V(t), X(e, {
 									name: t,
 									s: (e) => e,
 									B: (e, t) => t,
-									J: et(t, n),
+									J: $e(t, n),
 									H: null
 								});
 							},
 							_embind_register_function: (e, t, n, r, i, a) => {
-								var o = Je(t, n);
-								e = V(e), e = Ye(e), i = Ue(r, i), De(e, function() {
-									Ge(`Cannot call ${e} due to unbound types`, o);
-								}, t - 1), J([], o, (n) => (ze(e, qe(e, [n[0], null].concat(n.slice(1)), null, i, a), t - 1), []));
+								var o = qe(t, n);
+								e = V(e), e = Je(e), i = He(r, i), Ee(e, function() {
+									We(`Cannot call ${e} due to unbound types`, o);
+								}, t - 1), Y([], o, (n) => (Re(e, Ke(e, [n[0], null].concat(n.slice(1)), null, i, a), t - 1), []));
 							},
 							_embind_register_integer: (e, t, n, r, i) => {
 								t = V(t);
@@ -8695,11 +8695,11 @@ var Le = t((() => {
 									var o = 32 - 8 * n;
 									a = (e) => e << o >>> o, i = a(i);
 								}
-								Y(e, {
+								X(e, {
 									name: t,
 									s: a,
 									B: (e, t) => t,
-									J: tt(t, n, r !== 0),
+									J: et(t, n, r !== 0),
 									H: null
 								});
 							},
@@ -8717,14 +8717,14 @@ var Le = t((() => {
 									Float32Array,
 									Float64Array
 								][t];
-								n = V(n), Y(e, {
+								n = V(n), X(e, {
 									name: n,
 									s: r,
 									J: r
 								}, { Cc: !0 });
 							},
 							_embind_register_std_string: (e, t) => {
-								t = V(t), Y(e, {
+								t = V(t), X(e, {
 									name: t,
 									s(e) {
 										var t = (t = e + 4) ? le(C, t, D[e >> 2], !0) : "";
@@ -8734,19 +8734,19 @@ var Le = t((() => {
 										t instanceof ArrayBuffer && (t = new Uint8Array(t));
 										var n = typeof t == "string";
 										if (!(n || ArrayBuffer.isView(t) && t.BYTES_PER_ELEMENT == 1)) throw new R("Cannot pass non-string to std::string");
-										var r = n ? rt(t) : t.length, i = en(4 + r + 1), a = i + 4;
-										return D[i >> 2] = r, n ? nt(t, a, r + 1) : C.set(t, a), e !== null && e.push($t, i), i;
+										var r = n ? nt(t) : t.length, i = en(4 + r + 1), a = i + 4;
+										return D[i >> 2] = r, n ? tt(t, a, r + 1) : C.set(t, a), e !== null && e.push($t, i), i;
 									},
-									J: ye,
+									J: ve,
 									H(e) {
 										$t(e);
 									}
 								});
 							},
 							_embind_register_std_wstring: (e, t, n) => {
-								if (n = V(n), t === 2) var r = at, i = ot, a = st;
-								else r = ct, i = lt, a = ut;
-								Y(e, {
+								if (n = V(n), t === 2) var r = it, i = at, a = ot;
+								else r = st, i = ct, a = lt;
+								X(e, {
 									name: n,
 									s: (e) => {
 										var n = r(e + 4, D[e >> 2] * t, !0);
@@ -8757,33 +8757,33 @@ var Le = t((() => {
 										var o = a(r), s = en(4 + o + t);
 										return D[s >> 2] = o / t, i(r, s + 4, o + t), e !== null && e.push($t, s), s;
 									},
-									J: ye,
+									J: ve,
 									H(e) {
 										$t(e);
 									}
 								});
 							},
 							_embind_register_value_object: (e, t, n, r, i, a) => {
-								_e[e] = {
+								ge[e] = {
 									name: V(t),
-									cb: Ue(n, r),
-									O: Ue(i, a),
+									cb: He(n, r),
+									O: He(i, a),
 									qb: []
 								};
 							},
 							_embind_register_value_object_field: (e, t, n, r, i, a, o, s, c, l) => {
-								_e[e].qb.push({
+								ge[e].qb.push({
 									rc: V(t),
 									yc: n,
-									wc: Ue(r, i),
+									wc: He(r, i),
 									xc: a,
 									Sj: o,
-									Rj: Ue(s, c),
+									Rj: He(s, c),
 									Tj: l
 								});
 							},
 							_embind_register_void: (e, t) => {
-								t = V(t), Y(e, {
+								t = V(t), X(e, {
 									Ec: !0,
 									name: t,
 									s: () => {},
@@ -8794,10 +8794,10 @@ var Le = t((() => {
 								throw Infinity;
 							},
 							_emval_create_invoker: (e, t, n) => {
-								var [r, ...i] = pt(e, t), a = r.B.bind(r), o = i.map((e) => e.J.bind(e));
+								var [r, ...i] = ft(e, t), a = r.B.bind(r), o = i.map((e) => e.J.bind(e));
 								e--;
 								var s = Array(e);
-								return t = `methodCaller<(${i.map((e) => e.name)}) => ${r.name}>`, ft(ue(t, (t, r, i, c) => {
+								return t = `methodCaller<(${i.map((e) => e.name)}) => ${r.name}>`, dt(ue(t, (t, r, i, c) => {
 									for (var l = 0, u = 0; u < e; ++u) s[u] = o[u](c + l), l += 8;
 									switch (n) {
 										case 0:
@@ -8809,22 +8809,22 @@ var Le = t((() => {
 										case 3:
 											d = s[0];
 											break;
-										case 1: d = z(t)[ht(r)](...s);
+										case 1: d = z(t)[mt(r)](...s);
 									}
 									return t = [], d = a(t, d), t.length && (D[i >> 2] = pe(t)), d;
 								}));
 							},
-							_emval_decref: Ze,
+							_emval_decref: Xe,
 							_emval_get_property: (e, t) => (e = z(e), t = z(t), pe(e[t])),
 							_emval_incref: (e) => {
 								9 < e && (fe[e + 1] += 1);
 							},
-							_emval_invoke: (e, t, n, r, i) => dt[e](t, n, r, i),
+							_emval_invoke: (e, t, n, r, i) => ut[e](t, n, r, i),
 							_emval_new_array: () => pe([]),
-							_emval_new_cstring: (e) => pe(ht(e)),
+							_emval_new_cstring: (e) => pe(mt(e)),
 							_emval_new_object: () => pe({}),
 							_emval_run_destructors: (e) => {
-								ve(z(e)), Ze(e);
+								_e(z(e)), Xe(e);
 							},
 							_emval_set_property: (e, t, n) => {
 								e = z(e), t = z(t), n = z(n), e[t] = n;
@@ -8833,7 +8833,7 @@ var Le = t((() => {
 								e = /* @__PURE__ */ new Date(1e3 * (t + 2097152 >>> 0 < 4194305 - !!e ? (e >>> 0) + 4294967296 * t : NaN)), E[n >> 2] = e.getUTCSeconds(), E[n + 4 >> 2] = e.getUTCMinutes(), E[n + 8 >> 2] = e.getUTCHours(), E[n + 12 >> 2] = e.getUTCDate(), E[n + 16 >> 2] = e.getUTCMonth(), E[n + 20 >> 2] = e.getUTCFullYear() - 1900, E[n + 24 >> 2] = e.getUTCDay(), E[n + 28 >> 2] = (e.getTime() - Date.UTC(e.getUTCFullYear(), 0, 1, 0, 0, 0, 0)) / 864e5 | 0;
 							},
 							_localtime_js: function(e, t, n) {
-								e = /* @__PURE__ */ new Date(1e3 * (t + 2097152 >>> 0 < 4194305 - !!e ? (e >>> 0) + 4294967296 * t : NaN)), E[n >> 2] = e.getSeconds(), E[n + 4 >> 2] = e.getMinutes(), E[n + 8 >> 2] = e.getHours(), E[n + 12 >> 2] = e.getDate(), E[n + 16 >> 2] = e.getMonth(), E[n + 20 >> 2] = e.getFullYear() - 1900, E[n + 24 >> 2] = e.getDay(), t = e.getFullYear(), E[n + 28 >> 2] = (t % 4 != 0 || t % 100 == 0 && t % 400 != 0 ? _t : gt)[e.getMonth()] + e.getDate() - 1 | 0, E[n + 36 >> 2] = -(60 * e.getTimezoneOffset()), t = new Date(e.getFullYear(), 6, 1).getTimezoneOffset();
+								e = /* @__PURE__ */ new Date(1e3 * (t + 2097152 >>> 0 < 4194305 - !!e ? (e >>> 0) + 4294967296 * t : NaN)), E[n >> 2] = e.getSeconds(), E[n + 4 >> 2] = e.getMinutes(), E[n + 8 >> 2] = e.getHours(), E[n + 12 >> 2] = e.getDate(), E[n + 16 >> 2] = e.getMonth(), E[n + 20 >> 2] = e.getFullYear() - 1900, E[n + 24 >> 2] = e.getDay(), t = e.getFullYear(), E[n + 28 >> 2] = (t % 4 != 0 || t % 100 == 0 && t % 400 != 0 ? gt : ht)[e.getMonth()] + e.getDate() - 1 | 0, E[n + 36 >> 2] = -(60 * e.getTimezoneOffset()), t = new Date(e.getFullYear(), 6, 1).getTimezoneOffset();
 								var r = new Date(e.getFullYear(), 0, 1).getTimezoneOffset();
 								E[n + 32 >> 2] = (t != r && e.getTimezoneOffset() == Math.min(r, t)) | 0;
 							},
@@ -8846,10 +8846,10 @@ var Le = t((() => {
 								i = new Date(i, 6, 1).getTimezoneOffset(), D[e >> 2] = 60 * Math.max(a, i), E[t >> 2] = Number(a != i), t = (e) => {
 									var t = Math.abs(e);
 									return `UTC${0 <= e ? "-" : "+"}${String(Math.floor(t / 60)).padStart(2, "0")}${String(t % 60).padStart(2, "0")}`;
-								}, e = t(a), t = t(i), i < a ? (nt(e, n, 17), nt(t, r, 17)) : (nt(e, r, 17), nt(t, n, 17));
+								}, e = t(a), t = t(i), i < a ? (tt(e, n, 17), tt(t, r, 17)) : (tt(e, r, 17), tt(t, n, 17));
 							},
 							beginPixelLocalStorageWEBGL: function(e, t, n) {
-								(e = Q[e].F.La) && e.beginPixelLocalStorageWEBGL(new Uint32Array(Sn.buffer, 4 * n, t));
+								(e = kt[e].F.La) && e.beginPixelLocalStorageWEBGL(new Uint32Array(Sn.buffer, 4 * n, t));
 							},
 							clock_time_get: function(e, t, n, r) {
 								return 0 <= e && 3 >= e ? (e = e === 0 ? Date.now() : performance.now(), e = Math.round(1e6 * e), I = [e >>> 0, (F = e, 1 <= +Math.abs(F) ? 0 < F ? Math.floor(F / 4294967296) >>> 0 : ~~+Math.ceil((F - +(~~F >>> 0)) / 4294967296) >>> 0 : 0)], E[r >> 2] = I[0], E[r + 4 >> 2] = I[1], 0) : 28;
@@ -8869,12 +8869,12 @@ var Le = t((() => {
 								n && (n.close && n.close(), t.delete(e)), (t = r.imageBlobs) && t.delete(e);
 							},
 							emscripten_asm_const_int: (e, t, n) => {
-								vt.length = 0;
+								_t.length = 0;
 								for (var r; r = C[t++];) {
 									var i = r != 105;
-									i &= r != 112, n += i && n % 8 ? 4 : 0, vt.push(r == 112 ? D[n >> 2] : r == 105 ? E[n >> 2] : k[n >> 3]), n += i ? 8 : 4;
+									i &= r != 112, n += i && n % 8 ? 4 : 0, _t.push(r == 112 ? D[n >> 2] : r == 105 ? E[n >> 2] : k[n >> 3]), n += i ? 8 : 4;
 								}
-								return Qt[e](...vt);
+								return Qt[e](..._t);
 							},
 							emscripten_date_now: () => Date.now(),
 							emscripten_get_now: () => performance.now(),
@@ -8898,14 +8898,14 @@ var Le = t((() => {
 								}
 								return !1;
 							},
-							emscripten_webgl_enable_extension: (e, t) => (e = Q[e], t = t ? le(C, t) : "", t.startsWith("GL_") && (t = t.slice(3)), t == "WEBGL_draw_instanced_base_vertex_base_instance" && yt(Z), t == "WEBGL_multi_draw_instanced_base_vertex_base_instance" && bt(Z), t == "WEBGL_multi_draw" && (Z.Ic = Z.getExtension("WEBGL_multi_draw")), t == "EXT_polygon_offset_clamp" && (Z.qc = Z.getExtension("EXT_polygon_offset_clamp")), t == "EXT_clip_control" && (Z.pc = Z.getExtension("EXT_clip_control")), t == "WEBGL_polygon_mode" && (Z.Xj = Z.getExtension("WEBGL_polygon_mode")), !!e.F.getExtension(t)),
+							emscripten_webgl_enable_extension: (e, t) => (e = kt[e], t = t ? le(C, t) : "", t.startsWith("GL_") && (t = t.slice(3)), t == "WEBGL_draw_instanced_base_vertex_base_instance" && vt(Q), t == "WEBGL_multi_draw_instanced_base_vertex_base_instance" && yt(Q), t == "WEBGL_multi_draw" && (Q.Ic = Q.getExtension("WEBGL_multi_draw")), t == "EXT_polygon_offset_clamp" && (Q.qc = Q.getExtension("EXT_polygon_offset_clamp")), t == "EXT_clip_control" && (Q.pc = Q.getExtension("EXT_clip_control")), t == "WEBGL_polygon_mode" && (Q.Xj = Q.getExtension("WEBGL_polygon_mode")), !!e.F.getExtension(t)),
 							emscripten_webgl_get_current_context: () => Bt ? Bt.handle : 0,
 							emscripten_webgl_make_context_current: (e) => zt(e) ? 0 : -5,
 							enable_WEBGL_provoking_vertex: function(e) {
-								return e = Q[e].F, e.Bb = e.getExtension("WEBGL_provoking_vertex"), !!e.Bb;
+								return e = kt[e].F, e.Bb = e.getExtension("WEBGL_provoking_vertex"), !!e.Bb;
 							},
 							enable_WEBGL_shader_pixel_local_storage_coherent: function(e) {
-								e = Q[e].F;
+								e = kt[e].F;
 								let t = e.getExtension("WEBGL_shader_pixel_local_storage");
 								if (t && t.isCoherent()) {
 									if (t.framebufferTexturePixelLocalStorageWEBGL.length == 5) return e.La = t, !0;
@@ -8914,20 +8914,20 @@ var Le = t((() => {
 								return !1;
 							},
 							endPixelLocalStorageWEBGL: function(e, t, n) {
-								(e = Q[e].F.La) && e.endPixelLocalStorageWEBGL(new Uint32Array(Sn.buffer, 4 * n, t));
+								(e = kt[e].F.La) && e.endPixelLocalStorageWEBGL(new Uint32Array(Sn.buffer, 4 * n, t));
 							},
 							environ_get: (e, t) => {
 								var n = 0, r = 0, i;
 								for (i of Ht()) {
 									var a = t + n;
-									D[e + r >> 2] = a, n += nt(i, a, Infinity) + 1, r += 4;
+									D[e + r >> 2] = a, n += tt(i, a, Infinity) + 1, r += 4;
 								}
 								return 0;
 							},
 							environ_sizes_get: (e, t) => {
 								var n = Ht();
 								D[e >> 2] = n.length, e = 0;
-								for (var r of n) e += rt(r) + 1;
+								for (var r of n) e += nt(r) + 1;
 								return D[t >> 2] = e, 0;
 							},
 							fd_close: () => 52,
@@ -8948,7 +8948,7 @@ var Le = t((() => {
 								return D[r >> 2] = i, 0;
 							},
 							framebufferPixelLocalClearValuefvWEBGL: function(e, t, n, r, i, a) {
-								(e = Q[e].F.La) && e.framebufferPixelLocalClearValuefvWEBGL(t, [
+								(e = kt[e].F.La) && e.framebufferPixelLocalClearValuefvWEBGL(t, [
 									n,
 									r,
 									i,
@@ -8956,231 +8956,231 @@ var Le = t((() => {
 								]);
 							},
 							framebufferTexturePixelLocalStorageWEBGL: function(e, t, n, r, i, a) {
-								(e = Q[e].F.La) && e.framebufferTexturePixelLocalStorageWEBGL(t, Dt[n], r, i, a);
+								(e = kt[e].F.La) && e.framebufferTexturePixelLocalStorageWEBGL(t, Et[n], r, i, a);
 							},
-							glActiveTexture: (e) => Z.activeTexture(e),
+							glActiveTexture: (e) => Q.activeTexture(e),
 							glAttachShader: (e, t) => {
-								Z.attachShader(wt[e], Ot[t]);
+								Q.attachShader(Ct[e], Dt[t]);
 							},
 							glBindAttribLocation: (e, t, n) => {
-								Z.bindAttribLocation(wt[e], t, n ? le(C, n) : "");
+								Q.bindAttribLocation(Ct[e], t, n ? le(C, n) : "");
 							},
 							glBindBuffer: (e, t) => {
-								e == 35051 ? Z.Sa = t : e == 35052 && (Z.da = t), Z.bindBuffer(e, Ct[t]);
+								e == 35051 ? Q.Sa = t : e == 35052 && (Q.da = t), Q.bindBuffer(e, St[t]);
 							},
 							glBindBufferRange: (e, t, n, r, i) => {
-								Z.bindBufferRange(e, t, Ct[n], r, i);
+								Q.bindBufferRange(e, t, St[n], r, i);
 							},
 							glBindFramebuffer: (e, t) => {
-								Z.bindFramebuffer(e, Tt[t]);
+								Q.bindFramebuffer(e, wt[t]);
 							},
 							glBindRenderbuffer: (e, t) => {
-								Z.bindRenderbuffer(e, Et[t]);
+								Q.bindRenderbuffer(e, Tt[t]);
 							},
 							glBindSampler: (e, t) => {
-								Z.bindSampler(e, At[t]);
+								Q.bindSampler(e, At[t]);
 							},
 							glBindTexture: (e, t) => {
-								Z.bindTexture(e, Dt[t]);
+								Q.bindTexture(e, Et[t]);
 							},
 							glBindVertexArray: (e) => {
-								Z.bindVertexArray(kt[e]);
+								Q.bindVertexArray(Ot[e]);
 							},
-							glBlendColor: (e, t, n, r) => Z.blendColor(e, t, n, r),
-							glBlendEquation: (e) => Z.blendEquation(e),
-							glBlendEquationSeparate: (e, t) => Z.blendEquationSeparate(e, t),
-							glBlendFunc: (e, t) => Z.blendFunc(e, t),
-							glBlendFuncSeparate: (e, t, n, r) => Z.blendFuncSeparate(e, t, n, r),
-							glBlitFramebuffer: (e, t, n, r, i, a, o, s, c, l) => Z.blitFramebuffer(e, t, n, r, i, a, o, s, c, l),
+							glBlendColor: (e, t, n, r) => Q.blendColor(e, t, n, r),
+							glBlendEquation: (e) => Q.blendEquation(e),
+							glBlendEquationSeparate: (e, t) => Q.blendEquationSeparate(e, t),
+							glBlendFunc: (e, t) => Q.blendFunc(e, t),
+							glBlendFuncSeparate: (e, t, n, r) => Q.blendFuncSeparate(e, t, n, r),
+							glBlitFramebuffer: (e, t, n, r, i, a, o, s, c, l) => Q.blitFramebuffer(e, t, n, r, i, a, o, s, c, l),
 							glBufferData: (e, t, n, r) => {
-								n && t ? Z.bufferData(e, C, r, n, t) : Z.bufferData(e, t, r);
+								n && t ? Q.bufferData(e, C, r, n, t) : Q.bufferData(e, t, r);
 							},
 							glBufferSubData: (e, t, n, r) => {
-								n && Z.bufferSubData(e, t, C, r, n);
+								n && Q.bufferSubData(e, t, C, r, n);
 							},
-							glCheckFramebufferStatus: (e) => Z.checkFramebufferStatus(e),
-							glClear: (e) => Z.clear(e),
-							glClearBufferfi: (e, t, n, r) => Z.clearBufferfi(e, t, n, r),
+							glCheckFramebufferStatus: (e) => Q.checkFramebufferStatus(e),
+							glClear: (e) => Q.clear(e),
+							glClearBufferfi: (e, t, n, r) => Q.clearBufferfi(e, t, n, r),
 							glClearBufferfv: (e, t, n) => {
-								Z.clearBufferfv(e, t, O, n >> 2);
+								Q.clearBufferfv(e, t, O, n >> 2);
 							},
 							glClearBufferiv: (e, t, n) => {
-								Z.clearBufferiv(e, t, E, n >> 2);
+								Q.clearBufferiv(e, t, E, n >> 2);
 							},
 							glClearBufferuiv: (e, t, n) => {
-								Z.clearBufferuiv(e, t, D, n >> 2);
+								Q.clearBufferuiv(e, t, D, n >> 2);
 							},
-							glClearColor: (e, t, n, r) => Z.clearColor(e, t, n, r),
-							glClearDepthf: (e) => Z.clearDepth(e),
-							glClearStencil: (e) => Z.clearStencil(e),
-							glClientWaitSync: (e, t, n, r) => Z.clientWaitSync(jt[e], t, (n >>> 0) + 4294967296 * r),
+							glClearColor: (e, t, n, r) => Q.clearColor(e, t, n, r),
+							glClearDepthf: (e) => Q.clearDepth(e),
+							glClearStencil: (e) => Q.clearStencil(e),
+							glClientWaitSync: (e, t, n, r) => Q.clientWaitSync(jt[e], t, (n >>> 0) + 4294967296 * r),
 							glColorMask: (e, t, n, r) => {
-								Z.colorMask(!!e, !!t, !!n, !!r);
+								Q.colorMask(!!e, !!t, !!n, !!r);
 							},
 							glCompileShader: (e) => {
-								Z.compileShader(Ot[e]);
+								Q.compileShader(Dt[e]);
 							},
 							glCompressedTexSubImage2D: (e, t, n, r, i, a, o, s, c) => {
-								Z.da || !s ? Z.compressedTexSubImage2D(e, t, n, r, i, a, o, s, c) : Z.compressedTexSubImage2D(e, t, n, r, i, a, o, C, c, s);
+								Q.da || !s ? Q.compressedTexSubImage2D(e, t, n, r, i, a, o, s, c) : Q.compressedTexSubImage2D(e, t, n, r, i, a, o, C, c, s);
 							},
 							glCompressedTexSubImage3D: (e, t, n, r, i, a, o, s, c, l, u) => {
-								Z.da ? Z.compressedTexSubImage3D(e, t, n, r, i, a, o, s, c, l, u) : Z.compressedTexSubImage3D(e, t, n, r, i, a, o, s, c, C, u, l);
+								Q.da ? Q.compressedTexSubImage3D(e, t, n, r, i, a, o, s, c, l, u) : Q.compressedTexSubImage3D(e, t, n, r, i, a, o, s, c, C, u, l);
 							},
 							glCreateProgram: () => {
-								var e = It(wt), t = Z.createProgram();
-								return t.name = e, t.Ja = t.Ha = t.Ia = 0, t.ib = 1, wt[e] = t, e;
+								var e = It(Ct), t = Q.createProgram();
+								return t.name = e, t.Ja = t.Ha = t.Ia = 0, t.ib = 1, Ct[e] = t, e;
 							},
 							glCreateShader: (e) => {
-								var t = It(Ot);
-								return Ot[t] = Z.createShader(e), t;
+								var t = It(Dt);
+								return Dt[t] = Q.createShader(e), t;
 							},
-							glCullFace: (e) => Z.cullFace(e),
+							glCullFace: (e) => Q.cullFace(e),
 							glDeleteBuffers: (e, t) => {
 								for (var n = 0; n < e; n++) {
-									var r = E[t + 4 * n >> 2], i = Ct[r];
-									i && (Z.deleteBuffer(i), i.name = 0, Ct[r] = null, r == Z.Sa && (Z.Sa = 0), r == Z.da && (Z.da = 0));
+									var r = E[t + 4 * n >> 2], i = St[r];
+									i && (Q.deleteBuffer(i), i.name = 0, St[r] = null, r == Q.Sa && (Q.Sa = 0), r == Q.da && (Q.da = 0));
 								}
 							},
 							glDeleteFramebuffers: (e, t) => {
 								for (var n = 0; n < e; ++n) {
-									var r = E[t + 4 * n >> 2], i = Tt[r];
-									i && (Z.deleteFramebuffer(i), i.name = 0, Tt[r] = null);
+									var r = E[t + 4 * n >> 2], i = wt[r];
+									i && (Q.deleteFramebuffer(i), i.name = 0, wt[r] = null);
 								}
 							},
 							glDeleteProgram: (e) => {
 								if (e) {
-									var t = wt[e];
-									t ? (Z.deleteProgram(t), t.name = 0, wt[e] = null) : $ ||= 1281;
+									var t = Ct[e];
+									t ? (Q.deleteProgram(t), t.name = 0, Ct[e] = null) : $ ||= 1281;
 								}
 							},
 							glDeleteRenderbuffers: (e, t) => {
 								for (var n = 0; n < e; n++) {
-									var r = E[t + 4 * n >> 2], i = Et[r];
-									i && (Z.deleteRenderbuffer(i), i.name = 0, Et[r] = null);
+									var r = E[t + 4 * n >> 2], i = Tt[r];
+									i && (Q.deleteRenderbuffer(i), i.name = 0, Tt[r] = null);
 								}
 							},
 							glDeleteSamplers: (e, t) => {
 								for (var n = 0; n < e; n++) {
 									var r = E[t + 4 * n >> 2], i = At[r];
-									i && (Z.deleteSampler(i), i.name = 0, At[r] = null);
+									i && (Q.deleteSampler(i), i.name = 0, At[r] = null);
 								}
 							},
 							glDeleteShader: (e) => {
 								if (e) {
-									var t = Ot[e];
-									t ? (Z.deleteShader(t), Ot[e] = null) : $ ||= 1281;
+									var t = Dt[e];
+									t ? (Q.deleteShader(t), Dt[e] = null) : $ ||= 1281;
 								}
 							},
 							glDeleteSync: (e) => {
 								if (e) {
 									var t = jt[e];
-									t ? (Z.deleteSync(t), t.name = 0, jt[e] = null) : $ ||= 1281;
+									t ? (Q.deleteSync(t), t.name = 0, jt[e] = null) : $ ||= 1281;
 								}
 							},
 							glDeleteTextures: (e, t) => {
 								for (var n = 0; n < e; n++) {
-									var r = E[t + 4 * n >> 2], i = Dt[r];
-									i && (Z.deleteTexture(i), i.name = 0, Dt[r] = null);
+									var r = E[t + 4 * n >> 2], i = Et[r];
+									i && (Q.deleteTexture(i), i.name = 0, Et[r] = null);
 								}
 							},
 							glDeleteVertexArrays: (e, t) => {
 								for (var n = 0; n < e; n++) {
 									var r = E[t + 4 * n >> 2];
-									Z.deleteVertexArray(kt[r]), kt[r] = null;
+									Q.deleteVertexArray(Ot[r]), Ot[r] = null;
 								}
 							},
-							glDepthFunc: (e) => Z.depthFunc(e),
+							glDepthFunc: (e) => Q.depthFunc(e),
 							glDepthMask: (e) => {
-								Z.depthMask(!!e);
+								Q.depthMask(!!e);
 							},
-							glDepthRangef: (e, t) => Z.depthRange(e, t),
-							glDisable: (e) => Z.disable(e),
+							glDepthRangef: (e, t) => Q.depthRange(e, t),
+							glDisable: (e) => Q.disable(e),
 							glDisableVertexAttribArray: (e) => {
-								Z.disableVertexAttribArray(e);
+								Q.disableVertexAttribArray(e);
 							},
 							glDrawArrays: (e, t, n) => {
-								Z.drawArrays(e, t, n);
+								Q.drawArrays(e, t, n);
 							},
 							glDrawArraysInstanced: (e, t, n, r) => {
-								Z.drawArraysInstanced(e, t, n, r);
+								Q.drawArraysInstanced(e, t, n, r);
 							},
 							glDrawBuffers: (e, t) => {
 								for (var n = Gt[e], r = 0; r < e; r++) n[r] = E[t + 4 * r >> 2];
-								Z.drawBuffers(n);
+								Q.drawBuffers(n);
 							},
 							glDrawElements: (e, t, n, r) => {
-								Z.drawElements(e, t, n, r);
+								Q.drawElements(e, t, n, r);
 							},
 							glDrawElementsInstanced: (e, t, n, r, i) => {
-								Z.drawElementsInstanced(e, t, n, r, i);
+								Q.drawElementsInstanced(e, t, n, r, i);
 							},
-							glEnable: (e) => Z.enable(e),
+							glEnable: (e) => Q.enable(e),
 							glEnableVertexAttribArray: (e) => {
-								Z.enableVertexAttribArray(e);
+								Q.enableVertexAttribArray(e);
 							},
-							glFenceSync: (e, t) => (e = Z.fenceSync(e, t)) ? (t = It(jt), e.name = t, jt[t] = e, t) : 0,
-							glFlush: () => Z.flush(),
+							glFenceSync: (e, t) => (e = Q.fenceSync(e, t)) ? (t = It(jt), e.name = t, jt[t] = e, t) : 0,
+							glFlush: () => Q.flush(),
 							glFramebufferRenderbuffer: (e, t, n, r) => {
-								Z.framebufferRenderbuffer(e, t, n, Et[r]);
+								Q.framebufferRenderbuffer(e, t, n, Tt[r]);
 							},
 							glFramebufferTexture2D: (e, t, n, r, i) => {
-								Z.framebufferTexture2D(e, t, n, Dt[r], i);
+								Q.framebufferTexture2D(e, t, n, Et[r], i);
 							},
 							glFramebufferTextureLayer: (e, t, n, r, i) => {
-								Z.framebufferTextureLayer(e, t, Dt[n], r, i);
+								Q.framebufferTextureLayer(e, t, Et[n], r, i);
 							},
-							glFrontFace: (e) => Z.frontFace(e),
+							glFrontFace: (e) => Q.frontFace(e),
 							glGenBuffers: (e, t) => {
-								Lt(e, t, "createBuffer", Ct);
+								Lt(e, t, "createBuffer", St);
 							},
 							glGenFramebuffers: (e, t) => {
-								Lt(e, t, "createFramebuffer", Tt);
+								Lt(e, t, "createFramebuffer", wt);
 							},
 							glGenRenderbuffers: (e, t) => {
-								Lt(e, t, "createRenderbuffer", Et);
+								Lt(e, t, "createRenderbuffer", Tt);
 							},
 							glGenSamplers: (e, t) => {
 								Lt(e, t, "createSampler", At);
 							},
 							glGenTextures: (e, t) => {
-								Lt(e, t, "createTexture", Dt);
+								Lt(e, t, "createTexture", Et);
 							},
 							glGenVertexArrays: (e, t) => {
-								Lt(e, t, "createVertexArray", kt);
+								Lt(e, t, "createVertexArray", Ot);
 							},
-							glGenerateMipmap: (e) => Z.generateMipmap(e),
+							glGenerateMipmap: (e) => Q.generateMipmap(e),
 							glGetFloatv: (e, t) => qt(e, t, 2),
 							glGetFramebufferAttachmentParameteriv: (e, t, n, r) => {
-								e = Z.getFramebufferAttachmentParameter(e, t, n), (e instanceof WebGLRenderbuffer || e instanceof WebGLTexture) && (e = e.name | 0), E[r >> 2] = e;
+								e = Q.getFramebufferAttachmentParameter(e, t, n), (e instanceof WebGLRenderbuffer || e instanceof WebGLTexture) && (e = e.name | 0), E[r >> 2] = e;
 							},
 							glGetIntegerv: (e, t) => qt(e, t, 0),
 							glGetProgramInfoLog: (e, t, n, r) => {
-								e = Z.getProgramInfoLog(wt[e]), e === null && (e = "(unknown error)"), t = 0 < t && r ? nt(e, r, t) : 0, n && (E[n >> 2] = t);
+								e = Q.getProgramInfoLog(Ct[e]), e === null && (e = "(unknown error)"), t = 0 < t && r ? tt(e, r, t) : 0, n && (E[n >> 2] = t);
 							},
 							glGetProgramiv: (e, t, n) => {
 								if (n) {
-									if (e >= St) $ ||= 1281;
-									else if (e = wt[e], t == 35716) e = Z.getProgramInfoLog(e), e === null && (e = "(unknown error)"), E[n >> 2] = e.length + 1;
+									if (e >= xt) $ ||= 1281;
+									else if (e = Ct[e], t == 35716) e = Q.getProgramInfoLog(e), e === null && (e = "(unknown error)"), E[n >> 2] = e.length + 1;
 									else if (t == 35719) {
 										if (!e.Ja) {
-											var r = Z.getProgramParameter(e, 35718);
-											for (t = 0; t < r; ++t) e.Ja = Math.max(e.Ja, Z.getActiveUniform(e, t).name.length + 1);
+											var r = Q.getProgramParameter(e, 35718);
+											for (t = 0; t < r; ++t) e.Ja = Math.max(e.Ja, Q.getActiveUniform(e, t).name.length + 1);
 										}
 										E[n >> 2] = e.Ja;
 									} else if (t == 35722) {
-										if (!e.Ha) for (r = Z.getProgramParameter(e, 35721), t = 0; t < r; ++t) e.Ha = Math.max(e.Ha, Z.getActiveAttrib(e, t).name.length + 1);
+										if (!e.Ha) for (r = Q.getProgramParameter(e, 35721), t = 0; t < r; ++t) e.Ha = Math.max(e.Ha, Q.getActiveAttrib(e, t).name.length + 1);
 										E[n >> 2] = e.Ha;
 									} else if (t == 35381) {
-										if (!e.Ia) for (r = Z.getProgramParameter(e, 35382), t = 0; t < r; ++t) e.Ia = Math.max(e.Ia, Z.getActiveUniformBlockName(e, t).length + 1);
+										if (!e.Ia) for (r = Q.getProgramParameter(e, 35382), t = 0; t < r; ++t) e.Ia = Math.max(e.Ia, Q.getActiveUniformBlockName(e, t).length + 1);
 										E[n >> 2] = e.Ia;
-									} else E[n >> 2] = Z.getProgramParameter(e, t);
+									} else E[n >> 2] = Q.getProgramParameter(e, t);
 								} else $ ||= 1281;
 							},
 							glGetShaderInfoLog: (e, t, n, r) => {
-								e = Z.getShaderInfoLog(Ot[e]), e === null && (e = "(unknown error)"), t = 0 < t && r ? nt(e, r, t) : 0, n && (E[n >> 2] = t);
+								e = Q.getShaderInfoLog(Dt[e]), e === null && (e = "(unknown error)"), t = 0 < t && r ? tt(e, r, t) : 0, n && (E[n >> 2] = t);
 							},
 							glGetShaderiv: (e, t, n) => {
-								n ? t == 35716 ? (e = Z.getShaderInfoLog(Ot[e]), e === null && (e = "(unknown error)"), E[n >> 2] = e ? e.length + 1 : 0) : t == 35720 ? (e = Z.getShaderSource(Ot[e]), E[n >> 2] = e ? e.length + 1 : 0) : E[n >> 2] = Z.getShaderParameter(Ot[e], t) : $ ||= 1281;
+								n ? t == 35716 ? (e = Q.getShaderInfoLog(Dt[e]), e === null && (e = "(unknown error)"), E[n >> 2] = e ? e.length + 1 : 0) : t == 35720 ? (e = Q.getShaderSource(Dt[e]), E[n >> 2] = e ? e.length + 1 : 0) : E[n >> 2] = Q.getShaderParameter(Dt[e], t) : $ ||= 1281;
 							},
 							glGetString: (e) => {
 								var t = Mt[e];
@@ -9193,13 +9193,13 @@ var Le = t((() => {
 										case 7937:
 										case 37445:
 										case 37446:
-											(t = Z.getParameter(e)) || ($ ||= 1280), t = t ? Jt(t) : 0;
+											(t = Q.getParameter(e)) || ($ ||= 1280), t = t ? Jt(t) : 0;
 											break;
 										case 7938:
-											t = Jt(`OpenGL ES 3.0 (${Z.getParameter(7938)})`);
+											t = Jt(`OpenGL ES 3.0 (${Q.getParameter(7938)})`);
 											break;
 										case 35724:
-											t = Z.getParameter(35724);
+											t = Q.getParameter(35724);
 											var n = t.match(/^WebGL GLSL ES ([0-9]\.[0-9][0-9]?)(?:$| .*)/);
 											n !== null && (n[1].length == 3 && (n[1] += "0"), t = `OpenGL ES GLSL ES ${n[1]} (${t})`), t = Jt(t);
 											break;
@@ -9218,15 +9218,15 @@ var Le = t((() => {
 									default: return $ ||= 1280, 0;
 								}
 							},
-							glGetUniformBlockIndex: (e, t) => Z.getUniformBlockIndex(wt[e], t ? le(C, t) : ""),
+							glGetUniformBlockIndex: (e, t) => Q.getUniformBlockIndex(Ct[e], t ? le(C, t) : ""),
 							glGetUniformLocation: (e, t) => {
-								if (t = t ? le(C, t) : "", e = wt[e]) {
+								if (t = t ? le(C, t) : "", e = Ct[e]) {
 									var n = e, r = n.sa, i = n.Lb, a;
 									if (!r) {
 										n.sa = r = {}, n.Kb = {};
-										var o = Z.getProgramParameter(n, 35718);
+										var o = Q.getProgramParameter(n, 35718);
 										for (a = 0; a < o; ++a) {
-											var s = Z.getActiveUniform(n, a), c = s.name;
+											var s = Q.getActiveUniform(n, a), c = s.name;
 											s = s.size;
 											var l = Yt(c);
 											l = 0 < l ? c.slice(0, l) : c;
@@ -9234,59 +9234,59 @@ var Le = t((() => {
 											for (n.ib += s, i[l] = [s, u], c = 0; c < s; ++c) r[u] = c, n.Kb[u++] = l;
 										}
 									}
-									if (n = e.sa, r = 0, i = t, a = Yt(t), 0 < a && (r = parseInt(t.slice(a + 1)) >>> 0, i = t.slice(0, a)), (i = e.Lb[i]) && r < i[0] && (r += i[1], n[r] = n[r] || Z.getUniformLocation(e, t))) return r;
+									if (n = e.sa, r = 0, i = t, a = Yt(t), 0 < a && (r = parseInt(t.slice(a + 1)) >>> 0, i = t.slice(0, a)), (i = e.Lb[i]) && r < i[0] && (r += i[1], n[r] = n[r] || Q.getUniformLocation(e, t))) return r;
 								} else $ ||= 1281;
 								return -1;
 							},
 							glInvalidateFramebuffer: (e, t, n) => {
 								for (var r = Gt[t], i = 0; i < t; i++) r[i] = E[n + 4 * i >> 2];
-								Z.invalidateFramebuffer(e, r);
+								Q.invalidateFramebuffer(e, r);
 							},
 							glLinkProgram: (e) => {
-								e = wt[e], Z.linkProgram(e), e.sa = 0, e.Lb = {};
+								e = Ct[e], Q.linkProgram(e), e.sa = 0, e.Lb = {};
 							},
 							glPixelStorei: (e, t) => {
-								e == 3317 ? Pt = t : e == 3314 && (Ft = t), Z.pixelStorei(e, t);
+								e == 3317 ? Pt = t : e == 3314 && (Ft = t), Q.pixelStorei(e, t);
 							},
-							glPolygonOffset: (e, t) => Z.polygonOffset(e, t),
-							glReadBuffer: (e) => Z.readBuffer(e),
+							glPolygonOffset: (e, t) => Q.polygonOffset(e, t),
+							glReadBuffer: (e) => Q.readBuffer(e),
 							glReadPixels: (e, t, n, r, i, a, o) => {
-								if (Z.Sa) Z.readPixels(e, t, n, r, i, a, o);
+								if (Q.Sa) Q.readPixels(e, t, n, r, i, a, o);
 								else {
 									var s = Xt(a);
-									o >>>= 31 - Math.clz32(s.BYTES_PER_ELEMENT), Z.readPixels(e, t, n, r, i, a, s, o);
+									o >>>= 31 - Math.clz32(s.BYTES_PER_ELEMENT), Q.readPixels(e, t, n, r, i, a, s, o);
 								}
 							},
-							glRenderbufferStorage: (e, t, n, r) => Z.renderbufferStorage(e, t, n, r),
-							glRenderbufferStorageMultisample: (e, t, n, r, i) => Z.renderbufferStorageMultisample(e, t, n, r, i),
+							glRenderbufferStorage: (e, t, n, r) => Q.renderbufferStorage(e, t, n, r),
+							glRenderbufferStorageMultisample: (e, t, n, r, i) => Q.renderbufferStorageMultisample(e, t, n, r, i),
 							glSamplerParameterf: (e, t, n) => {
-								Z.samplerParameterf(At[e], t, n);
+								Q.samplerParameterf(At[e], t, n);
 							},
 							glSamplerParameteri: (e, t, n) => {
-								Z.samplerParameteri(At[e], t, n);
+								Q.samplerParameteri(At[e], t, n);
 							},
-							glScissor: (e, t, n, r) => Z.scissor(e, t, n, r),
+							glScissor: (e, t, n, r) => Q.scissor(e, t, n, r),
 							glShaderSource: (e, t, n, r) => {
 								for (var i = "", a = 0; a < t; ++a) {
 									var o = (o = D[n + 4 * a >> 2]) ? le(C, o, r ? D[r + 4 * a >> 2] : void 0) : "";
 									i += o;
 								}
-								Z.shaderSource(Ot[e], i);
+								Q.shaderSource(Dt[e], i);
 							},
-							glStencilFunc: (e, t, n) => Z.stencilFunc(e, t, n),
-							glStencilFuncSeparate: (e, t, n, r) => Z.stencilFuncSeparate(e, t, n, r),
-							glStencilMask: (e) => Z.stencilMask(e),
-							glStencilMaskSeparate: (e, t) => Z.stencilMaskSeparate(e, t),
-							glStencilOp: (e, t, n) => Z.stencilOp(e, t, n),
-							glStencilOpSeparate: (e, t, n, r) => Z.stencilOpSeparate(e, t, n, r),
-							glTexParameteri: (e, t, n) => Z.texParameteri(e, t, n),
-							glTexStorage2D: (e, t, n, r, i) => Z.texStorage2D(e, t, n, r, i),
-							glTexStorage3D: (e, t, n, r, i, a) => Z.texStorage3D(e, t, n, r, i, a),
+							glStencilFunc: (e, t, n) => Q.stencilFunc(e, t, n),
+							glStencilFuncSeparate: (e, t, n, r) => Q.stencilFuncSeparate(e, t, n, r),
+							glStencilMask: (e) => Q.stencilMask(e),
+							glStencilMaskSeparate: (e, t) => Q.stencilMaskSeparate(e, t),
+							glStencilOp: (e, t, n) => Q.stencilOp(e, t, n),
+							glStencilOpSeparate: (e, t, n, r) => Q.stencilOpSeparate(e, t, n, r),
+							glTexParameteri: (e, t, n) => Q.texParameteri(e, t, n),
+							glTexStorage2D: (e, t, n, r, i) => Q.texStorage2D(e, t, n, r, i),
+							glTexStorage3D: (e, t, n, r, i, a) => Q.texStorage3D(e, t, n, r, i, a),
 							glTexSubImage2D: (e, t, n, r, i, a, o, s, c) => {
-								if (Z.da) Z.texSubImage2D(e, t, n, r, i, a, o, s, c);
+								if (Q.da) Q.texSubImage2D(e, t, n, r, i, a, o, s, c);
 								else if (c) {
 									var l = Xt(s);
-									Z.texSubImage2D(e, t, n, r, i, a, o, s, l, c >>> 31 - Math.clz32(l.BYTES_PER_ELEMENT));
+									Q.texSubImage2D(e, t, n, r, i, a, o, s, l, c >>> 31 - Math.clz32(l.BYTES_PER_ELEMENT));
 								} else {
 									if (c) {
 										l = Xt(s);
@@ -9303,46 +9303,46 @@ var Le = t((() => {
 										}[o - 6402] || 1) * l.BYTES_PER_ELEMENT + Pt - 1 & -Pt);
 										c = l.subarray(c >>> 31 - Math.clz32(l.BYTES_PER_ELEMENT), c + u >>> 31 - Math.clz32(l.BYTES_PER_ELEMENT));
 									} else c = null;
-									Z.texSubImage2D(e, t, n, r, i, a, o, s, c);
+									Q.texSubImage2D(e, t, n, r, i, a, o, s, c);
 								}
 							},
 							glTexSubImage3D: (e, t, n, r, i, a, o, s, c, l, u) => {
-								if (Z.da) Z.texSubImage3D(e, t, n, r, i, a, o, s, c, l, u);
+								if (Q.da) Q.texSubImage3D(e, t, n, r, i, a, o, s, c, l, u);
 								else if (u) {
 									var d = Xt(l);
-									Z.texSubImage3D(e, t, n, r, i, a, o, s, c, l, d, u >>> 31 - Math.clz32(d.BYTES_PER_ELEMENT));
-								} else Z.texSubImage3D(e, t, n, r, i, a, o, s, c, l, null);
+									Q.texSubImage3D(e, t, n, r, i, a, o, s, c, l, d, u >>> 31 - Math.clz32(d.BYTES_PER_ELEMENT));
+								} else Q.texSubImage3D(e, t, n, r, i, a, o, s, c, l, null);
 							},
 							glUniform1i: (e, t) => {
-								var n = Z, r = n.uniform1i, i = Z.lc;
+								var n = Q, r = n.uniform1i, i = Q.lc;
 								if (i) {
 									var a = i.sa[e];
-									typeof a == "number" && (i.sa[e] = a = Z.getUniformLocation(i, i.Kb[e] + (0 < a ? `[${a}]` : ""))), e = a;
+									typeof a == "number" && (i.sa[e] = a = Q.getUniformLocation(i, i.Kb[e] + (0 < a ? `[${a}]` : ""))), e = a;
 								} else $ ||= 1282, e = void 0;
 								r.call(n, e, t);
 							},
 							glUniformBlockBinding: (e, t, n) => {
-								e = wt[e], Z.uniformBlockBinding(e, t, n);
+								e = Ct[e], Q.uniformBlockBinding(e, t, n);
 							},
 							glUseProgram: (e) => {
-								e = wt[e], Z.useProgram(e), Z.lc = e;
+								e = Ct[e], Q.useProgram(e), Q.lc = e;
 							},
 							glVertexAttribDivisor: (e, t) => {
-								Z.vertexAttribDivisor(e, t);
+								Q.vertexAttribDivisor(e, t);
 							},
 							glVertexAttribIPointer: (e, t, n, r, i) => {
-								Z.vertexAttribIPointer(e, t, n, r, i);
+								Q.vertexAttribIPointer(e, t, n, r, i);
 							},
 							glVertexAttribPointer: (e, t, n, r, i, a) => {
-								Z.vertexAttribPointer(e, t, n, !!r, i, a);
+								Q.vertexAttribPointer(e, t, n, !!r, i, a);
 							},
-							glViewport: (e, t, n, r) => Z.viewport(e, t, n, r),
+							glViewport: (e, t, n, r) => Q.viewport(e, t, n, r),
 							invoke_vii: Tn,
 							isWindowsBrowser: function() {
 								return -1 < navigator.platform.indexOf("Win");
 							},
 							provokingVertexWEBGL: function(e, t) {
-								(e = Q[e].F.Bb) && e.provokingVertexWEBGL(t);
+								(e = kt[e].F.Bb) && e.provokingVertexWEBGL(t);
 							},
 							riveWebAttachRunner: function(e) {
 								let t = r.riveScripting;
@@ -9361,7 +9361,7 @@ var Le = t((() => {
 									ab: en,
 									ea: $t,
 									ua: (e) => e ? le(C, e) : "",
-									Pb: (e, t, n) => nt(e, t, n),
+									Pb: (e, t, n) => tt(e, t, n),
 									memory: () => Sn,
 									Qc: (e, t, i) => n(i, (n) => r._rive_web_processor_event(e, t, n)),
 									Za: (e, t) => n(t, (t) => cn(e, t)),
@@ -9440,7 +9440,7 @@ var Le = t((() => {
 							},
 							upload_image: function(e, t) {
 								var n = r.images;
-								n && (t = n.get(t)) && (e = Q[e].F, e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0), e.texImage2D(e.TEXTURE_2D, 0, e.RGBA, e.RGBA, e.UNSIGNED_BYTE, t), e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !1));
+								n && (t = n.get(t)) && (e = kt[e].F, e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !0), e.texImage2D(e.TEXTURE_2D, 0, e.RGBA, e.RGBA, e.UNSIGNED_BYTE, t), e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !1));
 							},
 							wasm_start_image_decode: function(e, t, n) {
 								t = new Uint8Array(Sn.buffer, t, n);
@@ -9468,7 +9468,7 @@ var Le = t((() => {
 						}
 						var En = await async function() {
 							function e(e) {
-								return e = En = e.exports, $t = e.free, en = e.malloc, r._setWebImage = e.setWebImage, tn = e.__getTypeName, nn = r._wasm_image_decode_alloc = e.wasm_image_decode_alloc, rn = r._wasm_image_decode_complete = e.wasm_image_decode_complete, an = r._wasm_image_decode_error = e.wasm_image_decode_error, r._rive_web_vm_module_export = e.rive_web_vm_module_export, r._rive_web_vm_frame_boundary = e.rive_web_vm_frame_boundary, on = r._rive_web_job_output = e.rive_web_job_output, sn = r._rive_web_lane_fail = e.rive_web_lane_fail, cn = r._rive_web_lane_log = e.rive_web_lane_log, ln = r._rive_web_lane_fuel = e.rive_web_lane_fuel, r._rive_web_vm_booting = e.rive_web_vm_booting, r._rive_web_vm_start_fuel = e.rive_web_vm_start_fuel, r._rive_web_vm_start_refusal = e.rive_web_vm_start_refusal, un = r._rive_web_calls = e.rive_web_calls, dn = r._rive_web_worker_wait = e.rive_web_worker_wait, fn = r._rive_web_worker_finished = e.rive_web_worker_finished, pn = r._rive_web_worker_stopping = e.rive_web_worker_stopping, mn = r._ma_device__on_notification_unlocked = e.ma_device__on_notification_unlocked, r._ma_malloc_emscripten = e.ma_malloc_emscripten, r._ma_free_emscripten = e.ma_free_emscripten, hn = r._ma_device_process_pcm_frames_capture__webaudio = e.ma_device_process_pcm_frames_capture__webaudio, gn = r._ma_device_process_pcm_frames_playback__webaudio = e.ma_device_process_pcm_frames_playback__webaudio, _n = e.setThrew, vn = e._emscripten_tempret_set, yn = e._emscripten_stack_restore, bn = e._emscripten_stack_alloc, xn = e.emscripten_stack_get_current, Be.vij = e.dynCall_vij, Be.iij = e.dynCall_iij, Be.ji = e.dynCall_ji, Be.iijii = e.dynCall_iijii, Be.iiiji = e.dynCall_iiiji, Be.iiji = e.dynCall_iiji, Be.jii = e.dynCall_jii, Be.vijj = e.dynCall_vijj, Be.jiji = e.dynCall_jiji, Sn = e.memory, Cn = e.__indirect_function_table, j(), En;
+								return e = En = e.exports, $t = e.free, en = e.malloc, r._setWebImage = e.setWebImage, tn = e.__getTypeName, nn = r._wasm_image_decode_alloc = e.wasm_image_decode_alloc, rn = r._wasm_image_decode_complete = e.wasm_image_decode_complete, an = r._wasm_image_decode_error = e.wasm_image_decode_error, r._rive_web_vm_module_export = e.rive_web_vm_module_export, r._rive_web_vm_frame_boundary = e.rive_web_vm_frame_boundary, on = r._rive_web_job_output = e.rive_web_job_output, sn = r._rive_web_lane_fail = e.rive_web_lane_fail, cn = r._rive_web_lane_log = e.rive_web_lane_log, ln = r._rive_web_lane_fuel = e.rive_web_lane_fuel, r._rive_web_vm_booting = e.rive_web_vm_booting, r._rive_web_vm_start_fuel = e.rive_web_vm_start_fuel, r._rive_web_vm_start_refusal = e.rive_web_vm_start_refusal, un = r._rive_web_calls = e.rive_web_calls, dn = r._rive_web_worker_wait = e.rive_web_worker_wait, fn = r._rive_web_worker_finished = e.rive_web_worker_finished, pn = r._rive_web_worker_stopping = e.rive_web_worker_stopping, mn = r._ma_device__on_notification_unlocked = e.ma_device__on_notification_unlocked, r._ma_malloc_emscripten = e.ma_malloc_emscripten, r._ma_free_emscripten = e.ma_free_emscripten, hn = r._ma_device_process_pcm_frames_capture__webaudio = e.ma_device_process_pcm_frames_capture__webaudio, gn = r._ma_device_process_pcm_frames_playback__webaudio = e.ma_device_process_pcm_frames_playback__webaudio, _n = e.setThrew, vn = e._emscripten_tempret_set, yn = e._emscripten_stack_restore, bn = e._emscripten_stack_alloc, xn = e.emscripten_stack_get_current, ze.vij = e.dynCall_vij, ze.iij = e.dynCall_iij, ze.ji = e.dynCall_ji, ze.iijii = e.dynCall_iijii, ze.iiiji = e.dynCall_iiiji, ze.iiji = e.dynCall_iiji, ze.jii = e.dynCall_jii, ze.vijj = e.dynCall_vijj, ze.jiji = e.dynCall_jiji, Sn = e.memory, Cn = e.__indirect_function_table, j(), En;
 							}
 							var t = {
 								env: wn,
@@ -11641,23 +11641,23 @@ var Le = t((() => {
 				SemanticMode: () => i.SemanticMode,
 				StateMachineInput: () => v,
 				StateMachineInputType: () => _,
-				Testing: () => xe,
+				Testing: () => be,
 				ViewModel: () => z,
 				ViewModelInstance: () => V,
-				ViewModelInstanceArtboard: () => ye,
-				ViewModelInstanceAssetFont: () => ve,
-				ViewModelInstanceAssetImage: () => _e,
+				ViewModelInstanceArtboard: () => ve,
+				ViewModelInstanceAssetFont: () => _e,
+				ViewModelInstanceAssetImage: () => ge,
 				ViewModelInstanceBoolean: () => G,
-				ViewModelInstanceColor: () => ge,
+				ViewModelInstanceColor: () => q,
 				ViewModelInstanceEnum: () => me,
 				ViewModelInstanceList: () => he,
 				ViewModelInstanceNumber: () => W,
 				ViewModelInstanceString: () => U,
 				ViewModelInstanceTrigger: () => K,
 				ViewModelInstanceValue: () => H,
-				decodeAudio: () => J,
-				decodeFont: () => Y,
-				decodeImage: () => Se
+				decodeAudio: () => Y,
+				decodeFont: () => X,
+				decodeImage: () => xe
 			});
 			var e = n(1), t = n(3), i = n(7), a = n(13), o = (function() {
 				var e = function(t, n) {
@@ -11957,7 +11957,7 @@ var Le = t((() => {
 					r === void 0 && (r = []), i === void 0 && (i = []), this.runtime = e, this.artboard = t, this.eventManager = n, this.animations = r, this.stateMachines = i;
 				}
 				return t.prototype.add = function(t, n, r, i) {
-					if (r === void 0 && (r = !0), i === void 0 && (i = !1), t = q(t), t.length === 0) this.animations.forEach(function(e) {
+					if (r === void 0 && (r = !0), i === void 0 && (i = !1), t = J(t), t.length === 0) this.animations.forEach(function(e) {
 						return e.playing = n;
 					}), this.stateMachines.forEach(function(e) {
 						return e.playing = n;
@@ -12067,7 +12067,7 @@ var Le = t((() => {
 					configurable: !0
 				}), t.prototype.stop = function(e) {
 					var t = this;
-					e = q(e);
+					e = J(e);
 					var n = [];
 					if (e.length === 0) n = this.animations.map(function(e) {
 						return e.name;
@@ -12366,8 +12366,8 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 					startingAnimationNames: [],
 					startingStateMachineNames: [t]
 				} : {
-					startingAnimationNames: q(n),
-					startingStateMachineNames: q(r)
+					startingAnimationNames: J(n),
+					startingStateMachineNames: J(r)
 				};
 			}, de = function() {
 				function e(e) {
@@ -12396,7 +12396,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 									3,
 									,
 									4
-								]), t = this, [4, be(this.src)];
+								]), t = this, [4, ye(this.src)];
 								case 2: return t.buffer = l.sent(), [3, 4];
 								case 3: throw n = l.sent(), n instanceof Error ? n : new d(e.fileLoadErrorMessage);
 								case 4:
@@ -12421,7 +12421,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 					return c(this, void 0, void 0, function() {
 						var e;
 						return l(this, function(t) {
-							return this.enablePerfMarks && performance.mark("rive:fetch-riv:start"), e = this.src ? be(this.src) : Promise.resolve(this.buffer), this.enablePerfMarks && this.src && e.then(function() {
+							return this.enablePerfMarks && performance.mark("rive:fetch-riv:start"), e = this.src ? ye(this.src) : Promise.resolve(this.buffer), this.enablePerfMarks && this.src && e.then(function() {
 								performance.mark("rive:fetch-riv:end"), performance.measure("rive:fetch-riv", "rive:fetch-riv:start", "rive:fetch-riv:end");
 							}), [2, e];
 						});
@@ -13046,28 +13046,28 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}, e.prototype.play = function(e, t) {
 					var n = this;
 					F(e, "play");
-					var r = q(e);
+					var r = J(e);
 					this.readyForPlaying ? (this.animator.play(r), this.warnIfLinearAnimationNames(r, "play"), this.syncSemanticsOnStateMachines(), this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.setupRiveListeners(), this.startRendering()) : this.taskQueue.add({ action: function() {
 						return n.play(e, t);
 					} });
 				}, e.prototype.pause = function(e) {
 					var t = this;
 					F(e, "pause");
-					var n = q(e);
+					var n = J(e);
 					this.readyForPlaying ? (this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.animator.pause(n), this.warnIfLinearAnimationNames(n, "pause")) : this.taskQueue.add({ action: function() {
 						return t.pause(e);
 					} });
 				}, e.prototype.scrub = function(e, t) {
 					var n = this;
 					P(j.scrub, "`scrub()` is deprecated and will be removed in a future major version: use a state machine to control playback instead.");
-					var r = q(e);
+					var r = J(e);
 					this.readyForPlaying ? (this.animator.scrub(r, t || 0), this.drawFrame()) : this.taskQueue.add({ action: function() {
 						return n.scrub(e, t);
 					} });
 				}, e.prototype.stop = function(e) {
 					var t = this;
 					F(e, "stop");
-					var n = q(e);
+					var n = J(e);
 					this.readyForPlaying ? (this.warnIfLinearAnimationNames(n, "stop"), this.animator && this.animator.stop(n), this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.cleanupSemantics()) : this.taskQueue.add({ action: function() {
 						return t.stop(e);
 					} });
@@ -13596,7 +13596,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 							if (i = this._runtimeInstance?.boolean(e[t]) ?? null, i !== null) return new G(i, this);
 							break;
 						case B.Color:
-							if (i = this._runtimeInstance?.color(e[t]) ?? null, i !== null) return new ge(i, this);
+							if (i = this._runtimeInstance?.color(e[t]) ?? null, i !== null) return new q(i, this);
 							break;
 						case B.Trigger:
 							if (i = this._runtimeInstance?.trigger(e[t]) ?? null, i !== null) return new K(i, this);
@@ -13608,12 +13608,12 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 							if (i = this._runtimeInstance?.list(e[t]) ?? null, i !== null) return new he(i, this);
 							break;
 						case B.Image:
-							if (i = this._runtimeInstance?.image(e[t]) ?? null, i !== null) return new _e(i, this);
+							if (i = this._runtimeInstance?.image(e[t]) ?? null, i !== null) return new ge(i, this);
 							break;
 						case B.Font:
-							if (i = this._runtimeInstance?.font(e[t]) ?? null, i !== null) return new ve(i, this);
+							if (i = this._runtimeInstance?.font(e[t]) ?? null, i !== null) return new _e(i, this);
 							break;
-						case B.Artboard: if (i = this._runtimeInstance?.artboard(e[t]) ?? null, i !== null) return new ye(i, this);
+						case B.Artboard: if (i = this._runtimeInstance?.artboard(e[t]) ?? null, i !== null) return new ve(i, this);
 					}
 					return null;
 				}, e.prototype.internalViewModelInstance = function(t) {
@@ -13851,7 +13851,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}, t.prototype.internalHandleCallback = function(e) {
 					e();
 				}, t;
-			}(H), ge = function(e) {
+			}(H), q = function(e) {
 				o(t, e);
 				function t(t, n) {
 					return e.call(this, t, n) || this;
@@ -13878,7 +13878,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}, t.prototype.internalHandleCallback = function(e) {
 					e(this.value);
 				}, t;
-			}(H), _e = function(e) {
+			}(H), ge = function(e) {
 				o(t, e);
 				function t(t, n) {
 					return e.call(this, t, n) || this;
@@ -13892,7 +13892,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}), t.prototype.internalHandleCallback = function(e) {
 					e();
 				}, t;
-			}(H), ve = function(e) {
+			}(H), _e = function(e) {
 				o(t, e);
 				function t(t, n) {
 					return e.call(this, t, n) || this;
@@ -13906,7 +13906,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}), t.prototype.internalHandleCallback = function(e) {
 					e();
 				}, t;
-			}(H), ye = function(e) {
+			}(H), ve = function(e) {
 				o(t, e);
 				function t(t, n) {
 					return e.call(this, t, n) || this;
@@ -13921,7 +13921,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}), t.prototype.internalHandleCallback = function(e) {
 					e();
 				}, t;
-			}(H), be = function(e) {
+			}(H), ye = function(e) {
 				return c(void 0, void 0, void 0, function() {
 					var t, n, r;
 					return l(this, function(i) {
@@ -13934,12 +13934,12 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 						}
 					});
 				});
-			}, q = function(e) {
+			}, J = function(e) {
 				return typeof e == "string" ? [e] : e instanceof Array ? e : [];
-			}, xe = {
+			}, be = {
 				EventManager: L,
 				TaskQueueManager: re
-			}, J = function(e) {
+			}, Y = function(e) {
 				return c(void 0, void 0, void 0, function() {
 					var n, r, i;
 					return l(this, function(o) {
@@ -13953,7 +13953,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 						}
 					});
 				});
-			}, Se = function(e) {
+			}, xe = function(e) {
 				return c(void 0, void 0, void 0, function() {
 					var n, r, i;
 					return l(this, function(o) {
@@ -13967,7 +13967,7 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 						}
 					});
 				});
-			}, Y = function(e) {
+			}, X = function(e) {
 				return c(void 0, void 0, void 0, function() {
 					var n, r, i;
 					return l(this, function(o) {
@@ -13985,14 +13985,14 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 		})(), r;
 	})());
 }));
-X(), He();
-var We = Ue(), Ge = "2.49.4", Ke = import.meta.url;
-function qe(e) {
-	return new URL(`${e}?v=${Ge}`, Ke).href;
+Z(), Ve();
+var Ue = He(), We = "2.49.4", Ge = import.meta.url;
+function Ke(e) {
+	return new URL(`${e}?v=${We}`, Ge).href;
 }
-We.RuntimeLoader.setWasmUrl(qe("rive.wasm")), We.RuntimeLoader.setWasmFallbackUrl(qe("rive_fallback.wasm"));
+Ue.RuntimeLoader.setWasmUrl(Ke("rive.wasm")), Ue.RuntimeLoader.setWasmFallbackUrl(Ke("rive_fallback.wasm"));
 // src/fonts/scripts.ts
-var Je = {
+var qe = {
 	arabic: "ofl/notosansarabic/NotoSansArabic[wdth,wght].ttf",
 	hebrew: "ofl/notosanshebrew/NotoSansHebrew[wdth,wght].ttf",
 	devanagari: "ofl/notosansdevanagari/NotoSansDevanagari[wdth,wght].ttf",
@@ -14015,7 +14015,7 @@ var Je = {
 	tc: "ofl/notosanstc/NotoSansTC[wght].ttf",
 	jp: "ofl/notosansjp/NotoSansJP[wght].ttf",
 	kr: "ofl/notosanskr/NotoSansKR[wght].ttf"
-}, Ye = Object.keys(Je), Xe = [
+}, Je = Object.keys(qe), Ye = [
 	["arabic", [
 		[1536, 1791],
 		[1872, 1919],
@@ -14046,75 +14046,75 @@ var Je = {
 		[12592, 12687],
 		[44032, 55215]
 	]]
-], Ze = [
+], Xe = [
 	[13312, 19903],
 	[19968, 40959],
 	[63744, 64255]
-], Qe = /^zh-(hant|tw|hk|mo)\b/i, $e = (e, t) => t.some(([t, n]) => e >= t && e <= n);
-function et(e, t) {
+], Ze = /^zh-(hant|tw|hk|mo)\b/i, Qe = (e, t) => t.some(([t, n]) => e >= t && e <= n);
+function $e(e, t) {
 	let n = /* @__PURE__ */ new Set(), r = !1;
 	for (let t of e) {
 		let e = t.codePointAt(0);
 		if (!(e < 1328)) {
-			if ($e(e, Ze)) r = !0;
-			else for (let [t, r] of Xe) if ($e(e, r)) {
+			if (Qe(e, Xe)) r = !0;
+			else for (let [t, r] of Ye) if (Qe(e, r)) {
 				n.add(t);
 				break;
 			}
 		}
 	}
-	return r && n.add(tt(t, n.has("jp"))), Ye.filter((e) => n.has(e));
+	return r && n.add(et(t, n.has("jp"))), Je.filter((e) => n.has(e));
 }
-function tt(e, t) {
+function et(e, t) {
 	let n = e.toLowerCase();
-	return t || n.startsWith("ja") ? "jp" : Qe.test(n) ? "tc" : n.startsWith("ko") ? "kr" : "sc";
+	return t || n.startsWith("ja") ? "jp" : Ze.test(n) ? "tc" : n.startsWith("ko") ? "kr" : "sc";
 }
 // src/fonts/font-loader.ts
-var nt = "https://cdn.jsdelivr.net/gh/google/fonts@5bb28733cec313b63fbd415b574b5ae35c8aa8b8/", rt = qe("fonts/Roboto.ttf");
-function it(e) {
-	return nt + Je[e].split("/").map(encodeURIComponent).join("/").replace(/%2C/g, ",");
+var tt = "https://cdn.jsdelivr.net/gh/google/fonts@5bb28733cec313b63fbd415b574b5ae35c8aa8b8/", nt = Ke("fonts/Roboto.ttf");
+function rt(e) {
+	return tt + qe[e].split("/").map(encodeURIComponent).join("/").replace(/%2C/g, ",");
 }
-var at = /* @__PURE__ */ new Map(), ot = /* @__PURE__ */ new Set(), st = /* @__PURE__ */ new Map(), ct = !1;
-function lt(e) {
-	let t = at.get(e);
-	return t || (t = ut(e).catch((t) => {
-		at.delete(e), ot.has(e) || (ot.add(e), console.warn(`ha-rive-cards: could not load font ${e}`, t));
-	}), at.set(e, t)), t;
+var it = /* @__PURE__ */ new Map(), at = /* @__PURE__ */ new Set(), ot = /* @__PURE__ */ new Map(), st = !1;
+function ct(e) {
+	let t = it.get(e);
+	return t || (t = lt(e).catch((t) => {
+		it.delete(e), at.has(e) || (at.add(e), console.warn(`ha-rive-cards: could not load font ${e}`, t));
+	}), it.set(e, t)), t;
 }
-async function ut(e) {
+async function lt(e) {
 	let t = await fetch(e);
 	if (!t.ok) throw Error(`HTTP ${t.status}`);
-	return (0, We.decodeFont)(new Uint8Array(await t.arrayBuffer()));
+	return (0, Ue.decodeFont)(new Uint8Array(await t.arrayBuffer()));
 }
-async function dt(e, t) {
-	let n = et(e.join(" "), t).filter((e) => !st.has(e));
+async function ut(e, t) {
+	let n = $e(e.join(" "), t).filter((e) => !ot.has(e));
 	if (n.length === 0) return;
-	ft();
-	let r = await Promise.all(n.map((e) => lt(it(e))));
+	dt();
+	let r = await Promise.all(n.map((e) => ct(rt(e))));
 	n.forEach((e, t) => {
 		let n = r[t];
-		n && st.set(e, n);
+		n && ot.set(e, n);
 	});
 }
-function ft() {
-	ct || (ct = !0, We.RiveFont.setFallbackFontCallback(() => {
-		let e = [...st.values()];
+function dt() {
+	st || (st = !0, Ue.RiveFont.setFallbackFontCallback(() => {
+		let e = [...ot.values()];
 		return e.length ? e : null;
 	}));
 }
 // \0@oxc-project+runtime@0.156.0/helpers/esm/decorate.js
-function pt(e, t, n, r) {
+function ft(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
-var mt = t((() => {}));
+var pt = t((() => {}));
 // src/cards/base-rive-card.ts
-mt();
-var ht = class extends Y {
+pt();
+var mt = class extends X {
 	constructor(...e) {
-		super(...e), this.riveReady = !1;
+		super(...e), this.riveReady = !1, this.canvasVisible = !0;
 	}
 	setConfig(e) {
 		if (!e || typeof e != "object") throw Error("Invalid configuration");
@@ -14148,7 +14148,7 @@ var ht = class extends Y {
 		return "contain";
 	}
 	fontAssets() {
-		return { Roboto: rt };
+		return { Roboto: nt };
 	}
 	get viewModel() {
 		return this.riveReady && this.rive?.viewModelInstance || void 0;
@@ -14178,15 +14178,15 @@ var ht = class extends Y {
 	}
 	setBooleanInput(e, t) {
 		let n = this.findInput(e);
-		n?.type === We.StateMachineInputType.Boolean && n.value !== t && (n.value = t);
+		n?.type === Ue.StateMachineInputType.Boolean && n.value !== t && (n.value = t);
 	}
 	setNumberInput(e, t) {
 		let n = this.findInput(e);
-		n?.type === We.StateMachineInputType.Number && n.value !== t && (n.value = t);
+		n?.type === Ue.StateMachineInputType.Number && n.value !== t && (n.value = t);
 	}
 	fireTrigger(e) {
 		let t = this.findInput(e);
-		t?.type === We.StateMachineInputType.Trigger && t.fire();
+		t?.type === Ue.StateMachineInputType.Trigger && t.fire();
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.hasUpdated && !this.rive && this.createRive();
@@ -14224,25 +14224,27 @@ var ht = class extends Y {
 		let e = this.canvas, t = this.config;
 		if (!e || !t || !this.isConnected) return;
 		this.loadError = void 0;
-		let n = t.src || this.defaultSrc(), r = this.fontAssets(), i = new We.Rive({
+		let n = t.src || this.defaultSrc(), r = this.fontAssets(), i = new Ue.Rive({
 			canvas: e,
 			src: n,
 			artboard: t.artboard,
 			stateMachine: t.state_machine ?? this.defaultStateMachine(),
 			autoplay: !0,
 			autoBind: !0,
-			layout: new We.Layout({
+			layout: new Ue.Layout({
 				fit: t.fit ?? this.defaultFit(),
-				alignment: We.Alignment.Center
+				alignment: Ue.Alignment.Center
 			}),
 			assetLoader: (e) => {
 				let t = e.isFont ? r[e.name] : void 0;
-				return t ? (lt(t).then((t) => {
+				return t ? (ct(t).then((t) => {
 					t && this.rive === i && e.setFont(t);
 				}), !0) : !1;
 			},
 			onLoad: () => {
-				this.rive === i && (this.riveReady = !0, i.resizeDrawingSurfaceToCanvas(), this.pushHass());
+				this.rive === i && (this.riveReady = !0, i.resizeDrawingSurfaceToCanvas(), this.pushHass(), queueMicrotask(() => {
+					this.rive === i && !this.canvasVisible && i.stopRendering();
+				}));
 			},
 			onLoadError: () => {
 				this.rive === i && (this.loadError = `Could not load ${n}`);
@@ -14251,7 +14253,8 @@ var ht = class extends Y {
 		this.rive = i, this.resizeObserver = new ResizeObserver(() => {
 			this.riveReady && this.rive?.resizeDrawingSurfaceToCanvas();
 		}), this.resizeObserver.observe(e), this.visibilityObserver = new IntersectionObserver((e) => {
-			e.some((e) => e.isIntersecting) ? this.rive?.startRendering() : this.rive?.stopRendering();
+			let t = e.some((e) => e.isIntersecting);
+			this.canvasVisible = t, t ? this.rive?.startRendering() : this.rive?.stopRendering();
 		}), this.visibilityObserver.observe(e);
 	}
 	destroyRive() {
@@ -14289,10 +14292,10 @@ var ht = class extends Y {
   `;
 	}
 };
-pt([De({ attribute: !1 })], ht.prototype, "hass", void 0), pt([je()], ht.prototype, "config", void 0), pt([je()], ht.prototype, "loadError", void 0), pt([Ie("canvas")], ht.prototype, "canvas", void 0);
+ft([Ee({ attribute: !1 })], mt.prototype, "hass", void 0), ft([Ae()], mt.prototype, "config", void 0), ft([Ae()], mt.prototype, "loadError", void 0), ft([Fe("canvas")], mt.prototype, "canvas", void 0);
 // src/editors/rive-entity-card-editor.ts
-var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt = t((() => {
-	X(), He(), mt(), _t = [
+var ht = /* @__PURE__ */ r({ RiveEntityCardEditor: () => vt }), gt, _t, vt, yt = t((() => {
+	Z(), Ve(), pt(), gt = [
 		{
 			name: "entity",
 			required: !0,
@@ -14347,7 +14350,7 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 			name: "bindings",
 			selector: { object: {} }
 		}
-	], vt = {
+	], _t = {
 		entity: "Entity",
 		src: "Rive file URL (e.g. /local/rives/light.riv)",
 		artboard: "Artboard (optional)",
@@ -14356,7 +14359,7 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 		height: "Height (e.g. 200px)",
 		tap_action: "Tap action",
 		bindings: "Input bindings (list of { input, type, attribute? })"
-	}, yt = class extends Y {
+	}, vt = class extends X {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -14365,8 +14368,8 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
-        .schema=${_t}
-        .computeLabel=${(e) => vt[e.name] ?? e.name}
+        .schema=${gt}
+        .computeLabel=${(e) => _t[e.name] ?? e.name}
         @value-changed=${this.onValueChanged}
       ></ha-form>
     `;
@@ -14378,8 +14381,8 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 				composed: !0
 			}));
 		}
-	}, pt([De({ attribute: !1 })], yt.prototype, "hass", void 0), pt([je()], yt.prototype, "config", void 0), customElements.get("rive-entity-card-editor") || customElements.define("rive-entity-card-editor", yt);
-})), Z = /* @__PURE__ */ new Set([
+	}, ft([Ee({ attribute: !1 })], vt.prototype, "hass", void 0), ft([Ae()], vt.prototype, "config", void 0), customElements.get("rive-entity-card-editor") || customElements.define("rive-entity-card-editor", vt);
+})), Q = /* @__PURE__ */ new Set([
 	"on",
 	"open",
 	"opening",
@@ -14387,9 +14390,9 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 	"playing",
 	"unlocked",
 	"active"
-]), xt = "rive-entity-card", St = class extends ht {
+]), bt = "rive-entity-card", xt = class extends mt {
 	static async getConfigElement() {
-		return await Promise.resolve().then(() => (bt(), gt)), document.createElement("rive-entity-card-editor");
+		return await Promise.resolve().then(() => (yt(), ht)), document.createElement("rive-entity-card-editor");
 	}
 	static getStubConfig(e) {
 		return {
@@ -14423,10 +14426,10 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 		this.lastState = n.state;
 		for (let e of this.config.bindings ?? []) switch (e.type) {
 			case "boolean":
-				this.setBooleanInput(e.input, Z.has(n.state));
+				this.setBooleanInput(e.input, Q.has(n.state));
 				break;
 			case "number": {
-				let t = Ct(n, e.attribute);
+				let t = St(n, e.attribute);
 				t !== void 0 && this.setNumberInput(e.input, t);
 				break;
 			}
@@ -14437,12 +14440,28 @@ var gt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => yt }), _t, vt, yt, bt =
 		this.hass && this.config && this.config.tap_action !== "none" && this.hass.callService("homeassistant", "toggle", { entity_id: this.config.entity });
 	}
 };
-function Ct(e, t) {
+function St(e, t) {
 	let n = t ? e.attributes[t] : e.state, r = typeof n == "number" ? n : Number.parseFloat(String(n));
 	return Number.isFinite(r) ? r : void 0;
 }
-// src/weather/forecast.ts
-var wt = 1, Tt = class {
+// src/cards/reveal-scheduler.ts
+var Ct = class {
+	constructor(e, t) {
+		this.fire = e, this.waitMs = t;
+	}
+	request(e, t) {
+		this.revealedFor !== e && (t ? this.revealNow(e) : (this.timer === void 0 || this.timerFor !== e) && (this.clearTimer(), this.timerFor = e, this.timer = setTimeout(() => this.revealNow(e), this.waitMs)));
+	}
+	reset() {
+		this.clearTimer(), this.revealedFor = void 0;
+	}
+	revealNow(e) {
+		this.clearTimer(), this.revealedFor = e, this.fire(e);
+	}
+	clearTimer() {
+		this.timer !== void 0 && clearTimeout(this.timer), this.timer = void 0, this.timerFor = void 0;
+	}
+}, wt = 1, Tt = class {
 	constructor(e) {
 		this.onForecast = e, this.generation = 0, this.started = !1;
 	}
@@ -14492,30 +14511,30 @@ var Dt = 5, Ot = "cloudy", kt = {
 	"windy-variant": "windyVariant",
 	exceptional: "exceptional"
 };
-function Q(e) {
+function At(e) {
 	return e && kt[e] || Ot;
 }
-var At = {
+var jt = {
 	name: "",
 	high: "",
 	low: "",
 	condition: Ot,
 	visible: !1
 };
-function jt(e, t, n, r) {
-	let i = e.states[t], a = e.locale.language, o = (n ?? []).slice(0, Dt).map((t) => Mt(t, a, e.config.time_zone));
-	for (; o.length < Dt;) o.push({ ...At });
+function Mt(e, t, n, r) {
+	let i = e.states[t], a = e.locale.language, o = (n ?? []).slice(0, Dt).map((t) => Nt(t, a, e.config.time_zone));
+	for (; o.length < Dt;) o.push({ ...jt });
 	return {
-		condition: Q(i?.state),
-		isNight: Pt(e, i),
+		condition: At(i?.state),
+		isNight: Ft(e, i),
 		conditionLabel: i ? e.formatEntityState(i) : "",
-		location: r ?? It(i, "friendly_name"),
-		temperature: Ft(i) ? e.formatEntityAttributeValue(i, "temperature") : "",
-		highLow: Nt(e, i, n?.[0]),
+		location: r ?? Lt(i, "friendly_name"),
+		temperature: It(i) ? e.formatEntityAttributeValue(i, "temperature") : "",
+		highLow: Pt(e, i, n?.[0]),
 		days: o
 	};
 }
-function Mt(e, t, n) {
+function Nt(e, t, n) {
 	let r = new Intl.NumberFormat(t, { maximumFractionDigits: 1 }), i = (e) => typeof e == "number" ? `${r.format(e)}°` : "", a = new Date(e.datetime);
 	return {
 		name: Number.isNaN(a.getTime()) ? "" : new Intl.DateTimeFormat(t, {
@@ -14524,37 +14543,37 @@ function Mt(e, t, n) {
 		}).format(a),
 		high: i(e.temperature),
 		low: i(e.templow),
-		condition: Q(e.condition),
+		condition: At(e.condition),
 		visible: !0
 	};
 }
-function Nt(e, t, n) {
-	return !t || !n || !Ft(t) ? "" : `${e.formatEntityAttributeValue(t, "temperature", n.temperature)} / ${e.formatEntityAttributeValue(t, "temperature", n.templow)}`;
+function Pt(e, t, n) {
+	return !t || !n || !It(t) ? "" : [n.temperature, n.templow].filter((e) => typeof e == "number").map((n) => e.formatEntityAttributeValue(t, "temperature", n)).join(" / ");
 }
-function Pt(e, t) {
+function Ft(e, t) {
 	let n = e.states["sun.sun"];
 	return n ? n.state === "below_horizon" : t?.state === "clear-night";
 }
-function Ft(e) {
+function It(e) {
 	return typeof e?.attributes.temperature == "number";
 }
-function It(e, t) {
+function Lt(e, t) {
 	let n = e?.attributes[t];
 	return typeof n == "string" ? n : "";
 }
 // src/editors/rive-weather-card-editor.ts
-var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = t((() => {
-	X(), He(), mt(), Rt = [{
+var Rt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Bt }), zt, $, Bt, Vt = t((() => {
+	Z(), Ve(), pt(), zt = [{
 		name: "entity",
 		required: !0,
 		selector: { entity: { domain: "weather" } }
 	}, {
 		name: "name",
 		selector: { text: {} }
-	}], zt = {
+	}], $ = {
 		entity: "Weather entity",
 		name: "Name (optional, replaces the location)"
-	}, $ = class extends Y {
+	}, Bt = class extends X {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -14563,8 +14582,8 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
-        .schema=${Rt}
-        .computeLabel=${(e) => zt[e.name] ?? e.name}
+        .schema=${zt}
+        .computeLabel=${(e) => $[e.name] ?? e.name}
         @value-changed=${this.onValueChanged}
       ></ha-form>
     `;
@@ -14578,15 +14597,17 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
 				composed: !0
 			}));
 		}
-	}, pt([De({ attribute: !1 })], $.prototype, "hass", void 0), pt([je()], $.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", $);
-})), Vt = "rive-weather-card", Ht = 1500, Ut = class extends ht {
+	}, ft([Ee({ attribute: !1 })], Bt.prototype, "hass", void 0), ft([Ae()], Bt.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", Bt);
+})), Ht = "rive-weather-card", Ut = 1500, Wt = class extends mt {
 	constructor(...e) {
 		super(...e), this.forecastReceived = !1, this.forecastSubscription = new Tt((e) => {
 			this.forecast = e, this.forecastReceived = e !== void 0, this.requestSync();
-		}), this.syncGeneration = 0;
+		}), this.syncGeneration = 0, this.reveal = new Ct((e) => {
+			this.rive === e && this.fireVmTrigger("reveal");
+		}, Ut);
 	}
 	static async getConfigElement() {
-		return await Promise.resolve().then(() => (Bt(), Lt)), document.createElement("rive-weather-card-editor");
+		return await Promise.resolve().then(() => (Vt(), Rt)), document.createElement("rive-weather-card-editor");
 	}
 	static getStubConfig(e) {
 		return { entity: Object.keys(e.states).find((e) => e.startsWith("weather.")) ?? "" };
@@ -14603,7 +14624,7 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
 		};
 	}
 	defaultSrc() {
-		return qe("weather.riv");
+		return Ke("weather.riv");
 	}
 	defaultStateMachine() {
 		return "Weather SM";
@@ -14624,7 +14645,7 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
 		super.connectedCallback(), this.forecastSubscription.update(this.hass, this.config?.entity);
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.forecastSubscription.close(), clearTimeout(this.revealTimer), this.revealedFor = void 0;
+		super.disconnectedCallback(), this.forecastSubscription.close(), this.reveal.reset();
 	}
 	updated(e) {
 		super.updated(e), e.has("config") && this.forecastSubscription.update(this.hass, this.config?.entity);
@@ -14638,21 +14659,14 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
 	async sync(e, t) {
 		let n = this.config;
 		if (!n) return;
-		let r = ++this.syncGeneration, i = jt(e, n.entity, this.forecast, n.name);
-		await Promise.all([lt(rt), dt(Wt(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && (this.writeValues(i), this.scheduleReveal(t));
+		let r = ++this.syncGeneration, i = Mt(e, n.entity, this.forecast, n.name);
+		await Promise.all([ct(nt), ut(Gt(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && (this.writeValues(i), this.reveal.request(t, this.forecastReceived || !this.supportsForecast()));
 	}
 	writeValues(e) {
 		this.setVmEnum("condition", e.condition), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmString("highLow", e.highLow), e.days.forEach((e, t) => {
 			let n = `day${t + 1}`;
 			this.setVmString(`${n}/name`, e.name), this.setVmString(`${n}/high`, e.high), this.setVmString(`${n}/low`, e.low), this.setVmEnum(`${n}/condition`, e.condition), this.setVmBoolean(`${n}/visible`, e.visible);
 		});
-	}
-	scheduleReveal(e) {
-		if (this.revealedFor === e) return;
-		let t = () => {
-			clearTimeout(this.revealTimer), this.revealTimer = void 0, this.rive === e && this.revealedFor !== e && (this.revealedFor = e, this.fireVmTrigger("reveal"));
-		};
-		this.forecastReceived || !this.supportsForecast() ? t() : this.revealTimer ??= setTimeout(t, Ht);
 	}
 	supportsForecast() {
 		let e = this.hass?.states[this.config?.entity ?? ""]?.attributes.supported_features;
@@ -14666,7 +14680,7 @@ var Lt = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => $ }), Rt, zt, $, Bt = 
 		}));
 	}
 };
-function Wt(e) {
+function Gt(e) {
 	return [
 		e.conditionLabel,
 		e.location,
@@ -14680,24 +14694,24 @@ function Wt(e) {
 	];
 }
 // src/index.ts
-var Gt = "1.0.0", Kt = [{
-	tag: Vt,
-	element: Ut,
+var Kt = "1.0.0", qt = [{
+	tag: Ht,
+	element: Wt,
 	name: "Rive Weather Card",
 	description: "Animated weather and 5-day forecast drawn with Rive.",
 	preview: !0
 }, {
-	tag: xt,
-	element: St,
+	tag: bt,
+	element: xt,
 	name: "Rive Entity Card",
 	description: "Animate an entity with a Rive state machine.",
 	preview: !1
 }];
 window.customCards = window.customCards ?? [];
-for (let { tag: e, element: t, ...n } of Kt) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
+for (let { tag: e, element: t, ...n } of qt) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
 	type: e,
 	...n
 });
-console.info(`%c HA-RIVE-CARDS %c v${Gt} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
+console.info(`%c HA-RIVE-CARDS %c v${Kt} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
 
 //# sourceMappingURL=ha-rive-cards.js.map

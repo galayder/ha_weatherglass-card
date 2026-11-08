@@ -114,9 +114,12 @@ function toDayValues(item: ForecastItem, language: string, timeZone: string): Da
 
 function highLow(hass: HomeAssistant, entity: HassEntity | undefined, today: ForecastItem | undefined): string {
   if (!entity || !today || !hasTemperature(entity)) return "";
-  const high = hass.formatEntityAttributeValue(entity, "temperature", today.temperature);
-  const low = hass.formatEntityAttributeValue(entity, "temperature", today.templow);
-  return `${high} / ${low}`;
+  // HA formats an undefined value as the entity's current temperature, so only
+  // pass numbers; a missing high or low is left out rather than faked.
+  return [today.temperature, today.templow]
+    .filter((n): n is number => typeof n === "number")
+    .map((n) => hass.formatEntityAttributeValue(entity, "temperature", n))
+    .join(" / ");
 }
 
 function isNight(hass: HomeAssistant, entity: HassEntity | undefined): boolean {

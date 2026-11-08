@@ -113,3 +113,12 @@ test("missing entity does not throw", () => {
 test("no forecast yet hides all days", () => {
   expect(buildWeatherValues(hass, "weather.forecast_home", undefined).days.every((d) => !d.visible)).toBe(true);
 });
+
+// Final review #2: HA formats an undefined value as the entity's current temperature,
+// so a missing high/low must not be passed to the formatter.
+test("missing forecast low or high is not replaced by the current temperature", () => {
+  // current 3.9; forecast high 12, no low
+  expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00", temperature: 12 }]).highLow).toBe("12 °C");
+  expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00", templow: -1 }]).highLow).toBe("-1 °C");
+  expect(buildWeatherValues(hass, "weather.forecast_home", [{ datetime: "2026-11-08T11:00:00+00:00" }]).highLow).toBe("");
+});

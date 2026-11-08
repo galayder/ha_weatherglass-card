@@ -1,5 +1,6 @@
 import type { Rive } from "@rive-app/webgl2";
 import { BaseRiveCard } from "./base-rive-card";
+import { RevealScheduler } from "./reveal-scheduler";
 import { assetUrl } from "../assets";
 import { ensureFallbackFonts, loadFont, ROBOTO_URL } from "../fonts/font-loader";
 import { ForecastSubscription } from "../weather/forecast";
@@ -32,8 +33,10 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.requestSync();
   });
   private syncGeneration = 0;
-  private revealedFor?: Rive;
-  private revealTimer?: ReturnType<typeof setTimeout>;
+  /** Fires `reveal` once per Rive instance: when the forecast is in, or after a short wait. */
+  private readonly reveal = new RevealScheduler<Rive>((rive) => {
+    if (this.rive === rive) this.fireVmTrigger("reveal");
+  }, FORECAST_WAIT_MS);
 
   static async getConfigElement(): Promise<HTMLElement> {
     await import("../editors/rive-weather-card-editor");
@@ -86,8 +89,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.forecastSubscription.close();
-    clearTimeout(this.revealTimer);
-    this.revealedFor = undefined;
+    this.reveal.reset();
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
@@ -116,7 +118,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     if (generation !== this.syncGeneration || this.rive !== rive) return;
 
     this.writeValues(values);
-    this.scheduleReveal(rive);
+    this.reveal.request(rive, this.forecastReceived || !this.supportsForecast());
   }
 
   private writeValues(v: WeatherValues): void {
@@ -134,20 +136,6 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmEnum(`${p}/condition`, day.condition);
       this.setVmBoolean(`${p}/visible`, day.visible);
     });
-  }
-
-  /** Fire `reveal` once per Rive instance, after the forecast arrives or a short wait. */
-  private scheduleReveal(rive: Rive): void {
-    if (this.revealedFor === rive) return;
-    const reveal = () => {
-      clearTimeout(this.revealTimer);
-      this.revealTimer = undefined;
-      if (this.rive !== rive || this.revealedFor === rive) return;
-      this.revealedFor = rive;
-      this.fireVmTrigger("reveal");
-    };
-    if (this.forecastReceived || !this.supportsForecast()) reveal();
-    else this.revealTimer ??= setTimeout(reveal, FORECAST_WAIT_MS);
   }
 
   private supportsForecast(): boolean {
