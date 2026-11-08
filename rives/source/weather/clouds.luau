@@ -96,9 +96,9 @@ local function advance(self: Clouds, seconds: number): boolean
     -- Ease towards the target speed over a few seconds.
     local target = windFactor(self.wind)
     self.speed += (target - self.speed) * math.min(1, dt * 0.6)
-    -- Wrap well before float precision suffers; the drift is slow enough
-    -- that the wrap is never visible.
-    self.drift = (self.drift + dt * self.speed) % 3600
+    -- Wrap once a day: keeps coordinates well inside float precision; the one
+    -- daily jump is lost in the evolving clouds.
+    self.drift = (self.drift + dt * self.speed) % 86400
     return true
 end
 

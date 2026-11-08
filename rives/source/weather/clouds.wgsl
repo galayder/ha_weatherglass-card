@@ -30,20 +30,26 @@ fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
     return vec4(corners[vi], 0.0, 1.0);
 }
 
-fn hash(p: vec2<f32>) -> f32 {
-    let q = fract(p * vec2(123.34, 456.21));
-    let r = q + dot(q, q + 45.32);
-    return fract(r.x * r.y);
+// Integer hash of a lattice point → 0..1. Integer maths is exact and the same
+// on every GPU; the usual fract(p * big) float hash streaked and blocked on
+// mobile GPUs (Adreno), whose float rounding differs from desktop GPUs.
+fn hash(i: vec2<i32>) -> f32 {
+    var h = (u32(i.x) * 0x8da6b343u) ^ (u32(i.y) * 0xd8163841u);
+    h = (h ^ (h >> 15u)) * 0x2c1b3c6du;
+    h = (h ^ (h >> 12u)) * 0x297a2d39u;
+    h = h ^ (h >> 15u);
+    return f32(h >> 8u) * (1.0 / 16777216.0);
 }
 
 fn noise(p: vec2<f32>) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
+    let cell = floor(p);
+    let f = p - cell;
+    let i = vec2<i32>(cell);
     let w = f * f * (3.0 - 2.0 * f);
     let a = hash(i);
-    let b = hash(i + vec2(1.0, 0.0));
-    let c = hash(i + vec2(0.0, 1.0));
-    let d = hash(i + vec2(1.0, 1.0));
+    let b = hash(i + vec2<i32>(1, 0));
+    let c = hash(i + vec2<i32>(0, 1));
+    let d = hash(i + vec2<i32>(1, 1));
     return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
 }
 
