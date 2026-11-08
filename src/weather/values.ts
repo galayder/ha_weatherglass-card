@@ -1,0 +1,135 @@
+import type { HassEntity, HomeAssistant } from "../types";
+
+/** Values of the `Condition` enum in the Rive file, in the same order. */
+export type ConditionValue =
+  | "sunny"
+  | "clearNight"
+  | "partlyCloudy"
+  | "cloudy"
+  | "fog"
+  | "rainy"
+  | "pouring"
+  | "snowy"
+  | "snowyRainy"
+  | "hail"
+  | "lightning"
+  | "lightningRainy"
+  | "windy"
+  | "windyVariant"
+  | "exceptional";
+
+export interface ForecastItem {
+  datetime: string;
+  condition?: string;
+  temperature?: number;
+  templow?: number;
+}
+
+export interface DayValues {
+  name: string;
+  high: string;
+  low: string;
+  condition: ConditionValue;
+  visible: boolean;
+}
+
+export interface WeatherValues {
+  condition: ConditionValue;
+  isNight: boolean;
+  conditionLabel: string;
+  location: string;
+  temperature: string;
+  highLow: string;
+  /** Always five entries; slots without data have `visible: false`. */
+  days: DayValues[];
+}
+
+const FORECAST_DAYS = 5;
+const FALLBACK_CONDITION: ConditionValue = "cloudy";
+
+const CONDITIONS: Record<string, ConditionValue> = {
+  sunny: "sunny",
+  "clear-night": "clearNight",
+  partlycloudy: "partlyCloudy",
+  cloudy: "cloudy",
+  fog: "fog",
+  rainy: "rainy",
+  pouring: "pouring",
+  snowy: "snowy",
+  "snowy-rainy": "snowyRainy",
+  hail: "hail",
+  lightning: "lightning",
+  "lightning-rainy": "lightningRainy",
+  windy: "windy",
+  "windy-variant": "windyVariant",
+  exceptional: "exceptional",
+};
+
+/** Maps an HA weather condition to the Rive `Condition` enum; unknown → cloudy. */
+export function toConditionValue(haCondition: string | undefined): ConditionValue {
+  return (haCondition && CONDITIONS[haCondition]) || FALLBACK_CONDITION;
+}
+
+const EMPTY_DAY: DayValues = { name: "", high: "", low: "", condition: FALLBACK_CONDITION, visible: false };
+
+export function buildWeatherValues(
+  hass: HomeAssistant,
+  entityId: string,
+  forecast: ForecastItem[] | undefined,
+  nameOverride?: string,
+): WeatherValues {
+  const entity = hass.states[entityId];
+  const language = hass.locale.language;
+
+  const days = (forecast ?? [])
+    .slice(0, FORECAST_DAYS)
+    .map((item) => toDayValues(item, language, hass.config.time_zone));
+  while (days.length < FORECAST_DAYS) days.push({ ...EMPTY_DAY });
+
+  return {
+    condition: toConditionValue(entity?.state),
+    isNight: isNight(hass, entity),
+    conditionLabel: entity ? hass.formatEntityState(entity) : "",
+    location: nameOverride ?? stringAttr(entity, "friendly_name"),
+    temperature: hasTemperature(entity) ? hass.formatEntityAttributeValue(entity!, "temperature") : "",
+    highLow: highLow(hass, entity, forecast?.[0]),
+    days,
+  };
+}
+
+function toDayValues(item: ForecastItem, language: string, timeZone: string): DayValues {
+  const degrees = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  const format = (n: number | undefined) => (typeof n === "number" ? `${degrees.format(n)}°` : "");
+  const date = new Date(item.datetime);
+  return {
+    name: Number.isNaN(date.getTime())
+      ? ""
+      : new Intl.DateTimeFormat(language, { weekday: "short", timeZone }).format(date),
+    high: format(item.temperature),
+    low: format(item.templow),
+    condition: toConditionValue(item.condition),
+    visible: true,
+  };
+}
+
+function highLow(hass: HomeAssistant, entity: HassEntity | undefined, today: ForecastItem | undefined): string {
+  if (!entity || !today || !hasTemperature(entity)) return "";
+  const high = hass.formatEntityAttributeValue(entity, "temperature", today.temperature);
+  const low = hass.formatEntityAttributeValue(entity, "temperature", today.templow);
+  return `${high} / ${low}`;
+}
+
+function isNight(hass: HomeAssistant, entity: HassEntity | undefined): boolean {
+  const sun = hass.states["sun.sun"];
+  if (sun) return sun.state === "below_horizon";
+  return entity?.state === "clear-night";
+}
+
+function hasTemperature(entity: HassEntity | undefined): boolean {
+  return typeof entity?.attributes.temperature === "number";
+}
+
+function stringAttr(entity: HassEntity | undefined, name: string): string {
+  const value = entity?.attributes[name];
+  return typeof value === "string" ? value : "";
+}

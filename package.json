@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "rive:validate": "node scripts/validate-riv.mjs rives/compiled",
-    "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs"
+    "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs",
+    "test": "vitest run"
   },
   "keywords": [
     "home-assistant",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0"
   }
 }
