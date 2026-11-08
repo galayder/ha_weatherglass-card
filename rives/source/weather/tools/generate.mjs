@@ -1,12 +1,390 @@
 // Generates scene.rml (run: node tools/generate.mjs > scene.rml). scene.rml is the
 // file Rive builds; edit this generator, not scene.rml, so the five day columns
 // and per-condition art stay consistent.
-const CONDS = ["sunny","clearNight","partlyCloudy","cloudy","fog","rainy","pouring","snowy","snowyRainy","hail","lightning","lightningRainy","windy","windyVariant","exceptional"];
+//
+// Contract with the card (src/cards/rive-weather-card.ts) — do not rename:
+//   Weather VM: condition (enum Condition), isNight, conditionLabel, location,
+//   temperature, highLow, day1..day5 (Day VM), reveal (trigger)
+//   Day VM: name, high, low, condition, visible
+//   FontAsset "Roboto" (referenced, supplied by the card)
+
+const CONDS = [
+  "sunny", "clearNight", "partlyCloudy", "cloudy", "fog", "rainy", "pouring", "snowy",
+  "snowyRainy", "hail", "lightning", "lightningRainy", "windy", "windyVariant", "exceptional",
+];
 const condId = (c) => `0:${801 + CONDS.indexOf(c)}`;
 const WHITE = "FFFFFFFF";
-const text = (id, styleId, name, size, color, path, literal) => `
-<Text name="${name}" id="${id}">
-    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="${name} Layout"/>
+
+// ---- ids -------------------------------------------------------------------
+let nextId = 2000;
+const id = () => `0:${nextId++}`;
+
+// ---- deterministic randomness ---------------------------------------------
+let seed = 42;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const r = (lo, hi) => lo + rand() * (hi - lo);
+const f = (n) => Number(n.toFixed(2));
+
+// ---- condition sets ---------------------------------------------------------
+const SETS = {
+  clear: ["sunny", "clearNight", "partlyCloudy", "windy", "windyVariant"],
+  grey: ["cloudy", "exceptional", "snowy", "snowyRainy", "hail"],
+  storm: ["rainy", "pouring", "lightning", "lightningRainy"],
+  fog: ["fog"],
+  sunny: ["sunny", "partlyCloudy"],
+  lightClouds: ["partlyCloudy", "windy", "windyVariant"],
+  heavyClouds: ["cloudy", "exceptional", "snowy", "snowyRainy", "hail", "fog"],
+  rain: ["rainy", "pouring", "lightningRainy", "snowyRainy"],
+  pour: ["pouring"],
+  snow: ["snowy", "snowyRainy", "hail"],
+  lightning: ["lightning", "lightningRainy"],
+  wind: ["windy", "windyVariant"],
+  // icon parts
+  iSun: ["sunny"],
+  iMoon: ["clearNight"],
+  iSunSmall: ["partlyCloudy"],
+  iCloudFront: ["partlyCloudy"],
+  iCloudLight: ["cloudy", "exceptional", "windyVariant", "fog"],
+  iCloudDark: ["rainy", "pouring", "lightning", "lightningRainy", "snowy", "snowyRainy", "hail"],
+  iRain: ["rainy", "pouring", "lightningRainy", "snowyRainy"],
+  iSnow: ["snowy", "snowyRainy", "hail"],
+  iBolt: ["lightning", "lightningRainy"],
+  iFog: ["fog"],
+  iWind: ["windy", "windyVariant"],
+};
+
+// ---- converters -------------------------------------------------------------
+// Opacity for a set = max(0, 1 - (index - k)^2) summed over its conditions,
+// eased over 0.6 s so a condition change crossfades instead of snapping.
+const converters = [];
+const TO_NUMBER = "0:850";
+const EASE = id();
+converters.push(`<DataConverterInterpolator interpolationType="linear" duration="0.6" name="Crossfade" id="${EASE}"/>`);
+const INVERT = id();
+converters.push(`<DataConverterRangeMapper minInput="0" maxInput="1" minOutput="1" maxOutput="0" name="Invert" id="${INVERT}"/>`);
+
+const group = (name, ids) => {
+  const gid = id();
+  converters.push(`<DataConverterGroup name="${name}" id="${gid}">
+${ids.map((c) => `    <DataConverterGroupItem converterId="${c}"/>`).join("\n")}
+</DataConverterGroup>`);
+  return gid;
+};
+const NIGHT = group("Night Opacity", [TO_NUMBER, EASE]);
+const DAY = group("Day Opacity", [TO_NUMBER, INVERT, EASE]);
+
+const setConverter = {};
+for (const [name, conds] of Object.entries(SETS)) {
+  const fid = id();
+  const terms = conds.map((c) => {
+    const k = CONDS.indexOf(c);
+    return `    <FormulaTokenFunction functionType="1"/>
+    <FormulaTokenValue operationValue="0"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenFunction functionType="6"/>
+    <FormulaTokenInput/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenValue operationValue="${k}"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="2"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>`;
+  });
+  converters.push(`<DataConverterFormula name="Is ${name}" id="${fid}">
+${terms.join("\n    <FormulaTokenOperation operationType=\"0\"/>\n")}
+</DataConverterFormula>`);
+  setConverter[name] = group(`${name} Opacity`, [TO_NUMBER, fid, EASE]);
+}
+
+const WEATHER_COND = "0:600-0:601";
+const IS_NIGHT = "0:600-0:602";
+const bindOpacity = (path, converter) =>
+  `<DataBindContext sourcePathIds="${path}" propertyKey="18" converterId="${converter}"/>`;
+const showFor = (set, path = WEATHER_COND) => bindOpacity(path, setConverter[set]);
+
+// ---- animations ---------------------------------------------------------------
+// Each loop runs on its own state machine layer.
+const anims = []; // { name, frames, loop, keyed: [{objectId, key, frames:[[frame,value]]}] }
+const anim = (name, frames, loop = "loop") => {
+  const a = { name, frames, loop, keyed: [], id: id() };
+  anims.push(a);
+  return a;
+};
+const A = {
+  spin: anim("Sun Spin", 1800),
+  bob: anim("Cloud Bob", 240),
+  glow: anim("Glow Pulse", 360),
+  drift: anim("Cloud Drift", 1440),
+  rain: anim("Rain", 42),
+  pour: anim("Pouring", 30),
+  snow: anim("Snow", 360),
+  flash: anim("Lightning", 360),
+  fog: anim("Fog Drift", 960),
+  wind: anim("Wind", 150),
+  twinkle: anim("Twinkle", 180),
+};
+const key = (a, objectId, prop, frames, ease = true) => a.keyed.push({ objectId, prop, frames, ease });
+const PROP = { x: 13, y: 14, rotation: 15, scaleX: 16, scaleY: 17, opacity: 18 };
+
+const renderKeyFrame = ([frame, value], ease, last) =>
+  ease && !last
+    ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>`
+    : `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="linear"/>`;
+
+const renderAnim = (a) => {
+  const byObject = new Map();
+  for (const k of a.keyed) {
+    if (!byObject.has(k.objectId)) byObject.set(k.objectId, []);
+    byObject.get(k.objectId).push(k);
+  }
+  const objects = [...byObject.entries()].map(([objectId, props]) => `
+        <KeyedObject objectId="${objectId}">${props.map((p) => `
+            <KeyedProperty propertyKey="${PROP[p.prop]}">
+                ${p.frames.map((fr, i) => renderKeyFrame(fr, p.ease, i === p.frames.length - 1)).join("\n                ")}
+            </KeyedProperty>`).join("")}
+        </KeyedObject>`).join("");
+  return `<LinearAnimation loopValue="${a.loop}" duration="${a.frames}" name="${a.name}" id="${a.id}">${objects}
+    </LinearAnimation>`;
+};
+
+// ---- shapes -----------------------------------------------------------------------
+const fill = (color) => `<Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>`;
+const softFill = (color, strength) =>
+  `<Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="${color}" name="C"/><Feather strength="${strength}" name="Feather"/></Fill>`;
+const ellipse = (x, y, w, h = w) => `<Ellipse x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" originX="0.5" originY="0.5" name="E"/>`;
+const rect = (x, y, w, h, radius = 0) =>
+  `<Rectangle x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" originX="0" originY="0" cornerRadiusTL="${radius}" name="R"/>`;
+const shape = (name, body, attrs = "", sid = id()) => `<Shape ${attrs} name="${name}" id="${sid}">${body}</Shape>`;
+const node = (name, body, attrs = "", nid = id()) => `<Node ${attrs} name="${name}" id="${nid}">${body}</Node>`;
+
+/** A soft cloud blob centred on (0,0), about 2.4 × size wide. */
+const cloudBlob = (size) =>
+  ellipse(-size * 0.7, size * 0.1, size * 1.1, size * 0.8) +
+  ellipse(0, -size * 0.15, size * 1.3, size * 1.1) +
+  ellipse(size * 0.75, size * 0.12, size, size * 0.75);
+
+// ---- background scene ------------------------------------------------------------
+const W = 600; // art is laid out for the widest card; narrower cards crop it
+const H = 230;
+
+const skyBox = (name, top, bottom, set) => {
+  const lid = id();
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="${name}" id="${lid}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="${name} Style" id="${sid}"/>
+    ${set ? showFor(set) : ""}
+    <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="${H}" name="G">
+        <GradientStop colorValue="${top}" position="0"/>
+        <GradientStop colorValue="${bottom}" position="1"/>
+    </LinearGradient></Fill>
+</LayoutComponent>`;
+};
+
+const daySky = node("Day Sky", `
+    ${bindOpacity(IS_NIGHT, DAY)}
+    ${skyBox("Sky Clear Day", "FF2F74C8", "FF86B9EC", "clear")}
+    ${skyBox("Sky Grey Day", "FF66778A", "FF9AA6B3", "grey")}
+    ${skyBox("Sky Storm Day", "FF36414E", "FF5A6571", "storm")}
+    ${skyBox("Sky Fog Day", "FF7E8891", "FFB3BAC1", "fog")}`);
+
+const nightSky = node("Night Sky", `
+    ${bindOpacity(IS_NIGHT, NIGHT)}
+    ${skyBox("Sky Clear Night", "FF0A1430", "FF263B66", "clear")}
+    ${skyBox("Sky Grey Night", "FF1C2431", "FF343F4E", "grey")}
+    ${skyBox("Sky Storm Night", "FF11161D", "FF262E38", "storm")}
+    ${skyBox("Sky Fog Night", "FF262C34", "FF414851", "fog")}`);
+
+// Sun glow (day, sunny/partly)
+const glowId = id();
+key(A.glow, glowId, "scaleX", [[0, 0.94], [180, 1.06], [360, 0.94]]);
+key(A.glow, glowId, "scaleY", [[0, 0.94], [180, 1.06], [360, 0.94]]);
+const sunGlow = node("Sun Glow Day", `
+    ${bindOpacity(IS_NIGHT, DAY)}
+    ${node("Sun Glow", `${showFor("sunny")}
+        ${shape("Glow", `${ellipse(0, 0, 300)}
+            <Fill name="Fill"><RadialGradient startX="0" startY="0" endX="150" endY="0" name="G">
+                <GradientStop colorValue="E6FFF8DC" position="0"/>
+                <GradientStop colorValue="66FFE9A8" position="0.3"/>
+                <GradientStop colorValue="00FFFFFF" position="1"/>
+            </RadialGradient></Fill>`, `x="70" y="20"`, glowId)}`)}`);
+
+// Stars + moon glow (night, clear)
+const starsA = id();
+const starsB = id();
+const stars = (sid, n) =>
+  shape("Stars", Array.from({ length: n }, () => ellipse(r(0, W), r(0, 150), r(1.2, 2.4))).join("") + fill("E6FFFFFF"), "", sid);
+key(A.twinkle, starsA, "opacity", [[0, 1], [90, 0.25], [180, 1]]);
+key(A.twinkle, starsB, "opacity", [[0, 0.25], [90, 1], [180, 0.25]]);
+const nightGlow = node("Night Glow", `
+    ${bindOpacity(IS_NIGHT, NIGHT)}
+    ${node("Stars And Moon", `${showFor("clear")}
+        ${stars(starsA, 22)}
+        ${stars(starsB, 22)}
+        ${shape("Moon Glow", `${ellipse(0, 0, 200)}
+            <Fill name="Fill"><RadialGradient startX="0" startY="0" endX="100" endY="0" name="G">
+                <GradientStop colorValue="40DDE7FF" position="0"/>
+                <GradientStop colorValue="00DDE7FF" position="1"/>
+            </RadialGradient></Fill>`, `x="70" y="25"`)}`)}`);
+
+// Clouds
+const cloudLayer = (name, set, color, count, sizeLo, sizeHi, yLo, yHi, feather) => {
+  const inner = id();
+  const blobs = Array.from({ length: count }, (_, i) => {
+    const size = r(sizeLo, sizeHi);
+    const x = (W / count) * (i + 0.5) + r(-30, 30);
+    return shape(`Blob ${i + 1}`, cloudBlob(size) + softFill(color, feather), `x="${f(x)}" y="${f(r(yLo, yHi))}"`);
+  }).join("\n        ");
+  const dx = r(25, 45);
+  key(A.drift, inner, "x", [[0, -dx], [720, dx], [1440, -dx]]);
+  return node(name, `${showFor(set)}
+    ${node(`${name} Drift`, blobs, "", inner)}`);
+};
+
+const lightClouds = cloudLayer("Light Clouds", "lightClouds", "8CFFFFFF", 3, 34, 46, 20, 70, 14);
+const heavyClouds = cloudLayer("Heavy Clouds", "heavyClouds", "80E9EDF2", 6, 44, 62, -5, 60, 20);
+const darkClouds = cloudLayer("Storm Clouds", "storm", "B3222A33", 6, 48, 66, -10, 50, 22);
+
+// Rain: a tile of streaks repeated above itself, moved down one tile per loop.
+const rainLayer = (name, set, a, count, color) => {
+  const inner = id();
+  const streaks = (dy) => Array.from({ length: count }, () => rect(r(0, W + 60), r(0, H) + dy, 1.3, r(10, 16), 0.6)).join("");
+  key(a, inner, "y", [[0, -H], [a.frames, 0]], false);
+  key(a, inner, "x", [[0, 40], [a.frames, 0]], false);
+  return node(name, `${showFor(set)}
+    ${node(`${name} Fall`, shape("Streaks", streaks(0) + streaks(H) + fill(color), `rotation="0.17"`), "", inner)}`);
+};
+const rain = rainLayer("Rain", "rain", A.rain, 40, "66D6E6FF");
+const pour = rainLayer("Heavy Rain", "pour", A.pour, 90, "80C8DBFF");
+
+// Snow
+const snowInner = id();
+const flakes = (dy) => Array.from({ length: 34 }, () => ellipse(r(0, W), r(0, H) + dy, r(2.5, 4.5))).join("");
+key(A.snow, snowInner, "y", [[0, -H], [360, 0]], false);
+key(A.snow, snowInner, "x", [[0, -10], [180, 10], [360, -10]]);
+const snow = node("Snow", `${showFor("snow")}
+    ${node("Snow Fall", shape("Flakes", flakes(0) + flakes(H) + fill("D9FFFFFF")), "", snowInner)}`);
+
+// Fog bands
+const fogInner = id();
+key(A.fog, fogInner, "x", [[0, -40], [480, 40], [960, -40]]);
+const fog = node("Fog", `${showFor("fog")}
+    ${node("Fog Drift", [55, 100, 145, 190].map((y, i) =>
+      shape(`Band ${i + 1}`, rect(-80 + r(-30, 30), y, W + 160, 26, 13) + softFill("59EEF1F4", 16))).join("\n    "), "", fogInner)}`);
+
+// Wind streaks
+const windInner = id();
+key(A.wind, windInner, "x", [[0, -260], [150, W + 60]], false);
+const wind = node("Wind", `${showFor("wind")}
+    ${node("Wind Streaks", shape("Streaks", [40, 85, 120, 160, 200].map((y) => rect(r(0, 160), y, r(60, 110), 2, 1)).join("") + fill("4DFFFFFF")), "", windInner)}`);
+
+// Lightning flash: a full-card white box; outer box is bound, inner box animated.
+const flashInner = id();
+key(A.flash, flashInner, "opacity", [[0, 0], [150, 0], [154, 0.5], [162, 0], [168, 0.3], [180, 0], [360, 0]], false);
+const absBox = (name, body, lid = id()) => {
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="${name}" id="${lid}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="${name} Style" id="${sid}"/>
+    ${body}
+</LayoutComponent>`;
+};
+const lightning = absBox("Lightning", `${showFor("lightning")}
+    ${absBox("Flash", `<Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>`, flashInner)}`);
+
+// Scrim for text contrast on bright skies
+const scrim = absBox("Scrim", `<Fill name="Fill"><LinearGradient startX="0" startY="0" endX="0" endY="${H}" name="G">
+        <GradientStop colorValue="26000000" position="0"/>
+        <GradientStop colorValue="0D000000" position="0.45"/>
+        <GradientStop colorValue="33000000" position="1"/>
+    </LinearGradient></Fill>`);
+
+// The first sibling draws on top, so everything below is listed front to back.
+const scene = absBox("Scene", `
+    <Fill name="Base">${`<SolidColor colorValue="FF4A5868" name="C"/>`}</Fill>
+    ${scrim}
+    ${lightning}
+    ${node("FX", `
+        ${wind}
+        ${snow}
+        ${pour}
+        ${rain}
+        ${fog}
+        ${darkClouds}
+        ${heavyClouds}
+        ${lightClouds}
+        ${nightGlow}
+        ${sunGlow}`)}
+    ${nightSky}
+    ${daySky}`);
+
+// ---- icons --------------------------------------------------------------------------
+// Parts are listed front to back (first draws on top). Drawn in a 48×48 box. `path` is the condition this copy follows; `night`
+// (main icon only) switches sun → moon.
+const SUN = "FFFFD54F";
+const icon = (label, path, night) => {
+  const part = (set, body) => node(`${label} ${set}`, `${showFor(set, path)}${body}`);
+  const dayOnly = (body) => (night ? node(`${label} Day`, `${bindOpacity(IS_NIGHT, DAY)}${body}`) : body);
+  const nightOnly = (body) => (night ? node(`${label} Night`, `${bindOpacity(IS_NIGHT, NIGHT)}${body}`) : "");
+
+  const sun = (x, y, scale) => {
+    const rays = id();
+    key(A.spin, rays, "rotation", [[0, 0], [1800, 6.2831855]], false);
+    return node("Sun", `
+        ${shape("Disc", ellipse(0, 0, 20) + fill(SUN))}
+        ${shape("Rays", `<Star width="34" height="34" points="8" innerRadius="0.62" originX="0.5" originY="0.5" name="Star"/>${fill("E6FFD54F")}`, "", rays)}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
+  };
+  const moon = (x, y, scale) =>
+    node("Moon", `${shape("Moon Shade", ellipse(5, -4, 16) + fill("26000000"))}
+        ${shape("Moon Disc", ellipse(0, 0, 22) + fill("FFF1F0E4"))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
+  const cloud = (x, y, scale, color) => {
+    const bob = id();
+    key(A.bob, bob, "y", [[0, y], [120, y - 1.5], [240, y]]);
+    return node("Cloud", shape("Cloud Shape", cloudBlob(11) + rect(-14, 2, 30, 8, 4) + fill(color)),
+      `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`, bob);
+  };
+  const drops = (color, shapeFn) => [17, 25, 33].map((x, i) => shapeFn(x, 39 + (i % 2) * 3)).join("") + fill(color);
+
+  return `
+    ${part("iCloudFront", cloud(28, 28, 0.85, "FFF4F6F9"))}
+    ${part("iCloudLight", cloud(24, 24, 1, "FFF4F6F9"))}
+    ${part("iCloudDark", cloud(24, 22, 1, "FFC9D1DA"))}
+    ${part("iBolt", shape("Bolt", `<PointsPath isClosed="true" name="Path">
+            <StraightVertex x="27" y="31"/><StraightVertex x="19" y="41"/><StraightVertex x="24" y="41"/>
+            <StraightVertex x="21" y="48"/><StraightVertex x="31" y="37"/><StraightVertex x="26" y="37"/>
+            <StraightVertex x="29" y="31"/></PointsPath>${fill(SUN)}`))}
+    ${part("iRain", shape("Drops", drops("FF8EC5FF", (x, y) => rect(x, y, 2.5, 8, 1.2)), `rotation="0.25"`))}
+    ${part("iSnow", shape("Flakes", drops("FFFFFFFF", (x, y) => ellipse(x + 1, y + 3, 4.5))))}
+    ${part("iFog", shape("Fog Lines", [16, 23, 30, 37].map((y, i) => rect(8 + (i % 2) * 4, y, 32 - (i % 2) * 6, 3, 1.5)).join("") + fill("E6FFFFFF")))}
+    ${part("iWind", shape("Wind Lines", [17, 24, 31].map((y, i) => rect(9, y, [30, 24, 18][i], 3, 1.5)).join("") + fill("E6FFFFFF")))}
+    ${part("iSunSmall", dayOnly(sun(17, 17, 0.72)))}
+    ${part("iSunSmall", nightOnly(moon(17, 17, 0.85)))}
+    ${part("iSun", dayOnly(sun(24, 24, 1)))}
+    ${part("iSun", nightOnly(moon(24, 24, 1.2)))}
+    ${part("iMoon", moon(24, 24, 1.2))}`;
+};
+
+const iconSlot = (label, lid, sid, w, h, path, night) => {
+  const scale = Math.min(w, h) / 48;
+  const x = (w - 48 * scale) / 2;
+  const y = (h - 48 * scale) / 2;
+  return `<LayoutComponent clip="false" width="${w}" height="${h}" styleId="${sid}" name="${label}" id="${lid}">
+    <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${label} Style" id="${sid}"/>
+    ${node(`${label} Art`, icon(label, path, night), `x="${f(x)}" y="${f(y)}" scaleX="${f(scale)}" scaleY="${f(scale)}"`)}
+</LayoutComponent>`;
+};
+
+// ---- text and layout ---------------------------------------------------------------
+// `truncate`: one line, fills the row, ends in "…" when too long (condition, location).
+const text = (tid, styleId, name, size, color, path, literal, truncate = false) => `
+<Text ${truncate ? 'wrapValue="noWrap" overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
+    <LayoutParticipant layoutWidthScaleType="${truncate ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
     <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${styleId}">
         <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
     </TextStylePaint>
@@ -14,50 +392,45 @@ const text = (id, styleId, name, size, color, path, literal) => `
         <DataBindContext sourcePathIds="${path}" propertyKey="268"/>
     </TextValueRun>
 </Text>`;
+
 const days = [
-  ["Sun","3.9°","3.7°","cloudy"],["Mon","7.3°","2.3°","cloudy"],["Tue","7.3°","2.2°","sunny"],
-  ["Wed","7.1°","3.5°","cloudy"],["Thu","7.3°","3.6°","cloudy"],
+  ["Sun", "3.9°", "3.7°", "cloudy"], ["Mon", "7.3°", "2.3°", "cloudy"], ["Tue", "7.3°", "2.2°", "sunny"],
+  ["Wed", "7.1°", "3.5°", "cloudy"], ["Thu", "7.3°", "3.6°", "cloudy"],
 ];
 const dayCol = (i) => {
-  const b = 100 + i * 10, p = `0:600-0:${610 + i}`;
+  const b = 100 + i * 10;
+  const p = `0:600-0:${610 + i}`;
   return `
 <LayoutComponent clip="false" styleId="0:${b + 1}" name="Day ${i}" id="0:${b}">
     <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="topCenter"
         gapVertical="6" layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Day ${i} Style" id="0:${b + 1}"/>
     <DataBindContext sourcePathIds="${p}-0:705" propertyKey="18" converterId="0:850"/>
     ${text(`0:${b + 2}`, `0:${b + 3}`, `Day ${i} Name`, 13, WHITE, `${p}-0:701`, `D${i}NAME`)}
-    <LayoutComponent clip="false" width="26" height="26" styleId="0:${b + 5}" name="Day ${i} Icon" id="0:${b + 4}">
-        <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13" name="Day ${i} Icon Style" id="0:${b + 5}"/>
-        <Fill name="Fill"><SolidColor colorValue="40FFFFFF" name="C"/></Fill>
-    </LayoutComponent>
+    ${iconSlot(`Day ${i} Icon`, `0:${b + 4}`, `0:${b + 5}`, 26, 26, `${p}-0:704`, false)}
     ${text(`0:${b + 6}`, `0:${b + 7}`, `Day ${i} High`, 13, WHITE, `${p}-0:702`, `D${i}HI`)}
     ${text(`0:${b + 8}`, `0:${b + 9}`, `Day ${i} Low`, 13, "BFFFFFFF", `${p}-0:703`, `D${i}LO`)}
 </LayoutComponent>`;
 };
-const out = `<Rive version="1" kind="fragment">
-<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="230" name="Weather" id="0:2">
-    <LayoutComponentStyle name="Artboard Style" id="0:5"/>
 
+const card = `
     <LayoutComponent clip="true" width="400" height="230" styleId="0:21" name="Card" id="0:20">
-        <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="spaceBetweenStart"
-            paddingLeft="16" paddingRight="16" paddingTop="16" paddingBottom="16"
+        <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
-        <Fill name="Background"><SolidColor colorValue="FF4A5868" name="C"/></Fill>
+      <LayoutComponent clip="false" styleId="0:23" name="Content" id="0:22">
+        <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="spaceBetweenStart"
+            paddingLeft="16" paddingRight="16" paddingTop="16" paddingBottom="16"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Content Style" id="0:23"/>
 
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31"/>
-            <LayoutComponent clip="false" width="56" height="44" styleId="0:33" name="Main Icon" id="0:32">
-                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
-                    cornerRadiusTL="22" cornerRadiusTR="22" cornerRadiusBL="22" cornerRadiusBR="22" name="Main Icon Style" id="0:33"/>
-                <Fill name="Fill"><SolidColor colorValue="40FFFFFF" name="C"/></Fill>
-            </LayoutComponent>
+            ${iconSlot("Main Icon", "0:32", "0:33", 56, 44, WEATHER_COND, true)}
             <LayoutComponent clip="false" styleId="0:35" name="Title" id="0:34">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2"
                     layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Title Style" id="0:35"/>
-                ${text("0:40", "0:41", "Condition", 24, WHITE, "0:600-0:603", "CONDITION")}
-                ${text("0:42", "0:43", "Location", 14, "D9FFFFFF", "0:600-0:604", "LOCATION")}
+                ${text("0:40", "0:41", "Condition", 24, WHITE, "0:600-0:603", "CONDITION", true)}
+                ${text("0:42", "0:43", "Location", 14, "D9FFFFFF", "0:600-0:604", "LOCATION", true)}
             </LayoutComponent>
             <LayoutComponent clip="false" styleId="0:37" name="Temperature Block" id="0:36">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerRight" gapVertical="2"
@@ -72,22 +445,36 @@ const out = `<Rive version="1" kind="fragment">
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51"/>
             ${[1, 2, 3, 4, 5].map(dayCol).join("\n")}
         </LayoutComponent>
-    </LayoutComponent>
+      </LayoutComponent>
+        ${scene}
+    </LayoutComponent>`;
+
+// ---- state machine: one layer per looping animation ---------------------------------
+const layers = anims.map((a) => {
+  const stateId = id();
+  return `<StateMachineLayer name="${a.name}" id="${id()}">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="${stateId}"/></EntryState>
+                <AnimationState x="200" animationId="${a.id}" id="${stateId}"/>
+            </StateMachineLayer>`;
+});
+
+const out = `<Rive version="1" kind="fragment">
+<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="230" name="Weather" id="0:2">
+    <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+${card}
 
     <StateMachine name="Weather SM" id="0:7">
-        <StateMachineLayer name="Base" id="0:8">
-            <AnyState x="200" y="-120"/>
-            <ExitState x="400" y="-120"/>
-            <EntryState><StateTransition stateToId="0:12"/></EntryState>
-            <AnimationState x="200" animationId="0:6" id="0:12"/>
-        </StateMachineLayer>
+            ${layers.join("\n            ")}
     </StateMachine>
-    <LinearAnimation loopValue="loop" duration="60" name="Idle" id="0:6"/>
+    ${anims.map(renderAnim).join("\n    ")}
 </Artboard>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
 
-<DataConverterToNumber name="Bool To Opacity" id="0:850"/>
+<DataConverterToNumber name="To Number" id="0:850"/>
+${converters.join("\n")}
 
 <DataEnumCustom name="Condition" id="0:800">
 ${CONDS.map((c, i) => `    <DataEnumValue key="${c}" value="${c}" id="0:${801 + i}"/>`).join("\n")}
