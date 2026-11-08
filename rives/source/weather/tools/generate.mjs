@@ -5,8 +5,9 @@
 // Contract with the card (src/cards/rive-weather-card.ts) — do not rename:
 //   Weather VM: condition (enum Condition), isNight, conditionLabel, location,
 //   temperature, highLow, windSpeed (km/h, -1 unknown), moonPhase (0..1),
+//   showCurrent, showForecast,
 //   day1..day5 (Day VM), reveal (trigger)
-//   Day VM: name, high, low, condition, visible
+//   Day VM: name, high, low, condition, visible, night
 //   FontAsset "Roboto" (referenced, supplied by the card)
 
 const CONDS = [
@@ -73,6 +74,9 @@ ${ids.map((c) => `    <DataConverterGroupItem converterId="${c}"/>`).join("\n")}
 };
 const NIGHT = group("Night Opacity", [TO_NUMBER, EASE]);
 const DAY = group("Day Opacity", [TO_NUMBER, INVERT, EASE]);
+// Boolean "show" → LayoutComponentStyle.displayValue (flex 0, none 1).
+const SHOW_TO_DISPLAY = group("Show To Display", [TO_NUMBER, INVERT]);
+const showBind = (path) => `<DataBindContext sourcePathIds="${path}" propertyKey="596" converterId="${SHOW_TO_DISPLAY}"/>`;
 
 const setConverter = {};
 for (const [name, conds] of Object.entries(SETS)) {
@@ -142,7 +146,7 @@ const CLOUD_DARKNESS = weightedConverter("Cloud Darkness", {
 const T = {
   v: (n) => `<FormulaTokenValue operationValue="${n}"/>`,
   op: (o) => `<FormulaTokenOperation operationType="${{ "+": 0, "-": 1, "*": 2, "/": 3 }[o]}"/>`,
-  fn: (name) => `<FormulaTokenFunction functionType="${{ min: 0, max: 1, sqrt: 5, pow: 6, cos: 9 }[name]}"/>`,
+  fn: (name) => `<FormulaTokenFunction functionType="${{ min: 0, max: 1, sqrt: 5, pow: 6, cos: 9, sin: 10 }[name]}"/>`,
   input: "<FormulaTokenInput/>",
   sep: "<FormulaTokenArgumentSeparator/>",
   open: "<FormulaTokenParenthesisOpen/>",
@@ -169,19 +173,28 @@ const MOON_TERMINATOR_WIDTH = formula("Moon Terminator Width",
 
 const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
+// View-model paths the scene and icons bind to. Both artboards share the
+// scene, so this is switched before each one is built.
+const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608" };
+const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607" };
+let VM = CARD_VM;
 const bindOpacity = (path, converter) =>
   `<DataBindContext sourcePathIds="${path}" propertyKey="18" converterId="${converter}"/>`;
-const showFor = (set, path = WEATHER_COND) => bindOpacity(path, setConverter[set]);
+const showFor = (set, path = VM.cond) => bindOpacity(path, setConverter[set]);
 
 // ---- animations ---------------------------------------------------------------
 // Each loop runs on its own state machine layer.
-const anims = []; // { name, frames, loop, keyed: [{objectId, key, frames:[[frame,value]]}] }
+// Timelines belong to one artboard, so each artboard collects its own set.
+let anims = []; // { name, frames, loop, keyed: [{objectId, key, frames:[[frame,value]]}] }
 const anim = (name, frames, loop = "loop") => {
   const a = { name, frames, loop, keyed: [], id: id() };
   anims.push(a);
   return a;
 };
-const A = {
+let A;
+const resetAnims = () => {
+  anims = [];
+  A = {
   spin: anim("Sun Spin", 1800),
   bob: anim("Cloud Bob", 240),
   glow: anim("Glow Pulse", 360),
@@ -194,7 +207,9 @@ const A = {
   twinkle: anim("Twinkle", 180),
   meteorA: anim("Shooting Star A", 600),
   meteorB: anim("Shooting Star B", 840),
+  };
 };
+resetAnims();
 const key = (a, objectId, prop, frames, ease = true) => a.keyed.push({ objectId, prop, frames, ease });
 const PROP = { x: 13, y: 14, rotation: 15, scaleX: 16, scaleY: 17, opacity: 18 };
 
@@ -239,7 +254,7 @@ const cloudBlob = (size) =>
 
 // ---- background scene ------------------------------------------------------------
 const W = 600; // art is laid out for the widest card; narrower cards crop it
-const H = 230;
+let H = 230; // scene height; the details artboard sets its own
 
 const skyBox = (name, top, bottom, set) => {
   const lid = id();
@@ -257,15 +272,20 @@ const skyBox = (name, top, bottom, set) => {
 </LayoutComponent>`;
 };
 
+// Shader clouds script asset (clouds.luau + clouds.wgsl); one per file.
+const CLOUDS_SCRIPT = id();
+
+/** The animated sky behind an artboard, bound to the current VM paths. */
+function buildScene() {
 const daySky = node("Day Sky", `
-    ${bindOpacity(IS_NIGHT, DAY)}
+    ${bindOpacity(VM.night, DAY)}
     ${skyBox("Sky Clear Day", "FF2F74C8", "FF86B9EC", "clear")}
     ${skyBox("Sky Grey Day", "FF66778A", "FF9AA6B3", "grey")}
     ${skyBox("Sky Storm Day", "FF36414E", "FF5A6571", "storm")}
     ${skyBox("Sky Fog Day", "FF7E8891", "FFB3BAC1", "fog")}`);
 
 const nightSky = node("Night Sky", `
-    ${bindOpacity(IS_NIGHT, NIGHT)}
+    ${bindOpacity(VM.night, NIGHT)}
     ${skyBox("Sky Clear Night", "FF0A1430", "FF263B66", "clear")}
     ${skyBox("Sky Grey Night", "FF1C2431", "FF343F4E", "grey")}
     ${skyBox("Sky Storm Night", "FF11161D", "FF262E38", "storm")}
@@ -276,7 +296,7 @@ const glowId = id();
 key(A.glow, glowId, "scaleX", [[0, 0.94], [180, 1.06], [360, 0.94]]);
 key(A.glow, glowId, "scaleY", [[0, 0.94], [180, 1.06], [360, 0.94]]);
 const sunGlow = node("Sun Glow Day", `
-    ${bindOpacity(IS_NIGHT, DAY)}
+    ${bindOpacity(VM.night, DAY)}
     ${node("Sun Glow", `${showFor("sunny")}
         ${shape("Glow", `${ellipse(0, 0, 300)}
             <Fill name="Fill"><RadialGradient startX="0" startY="0" endX="150" endY="0" name="G">
@@ -312,7 +332,7 @@ const shootingStar = (a, at, x0, y0, angle) => {
 const shootingStars = shootingStar(A.meteorA, 300, 180, 18, 0.42) + shootingStar(A.meteorB, 520, 420, 30, 0.5);
 
 const nightGlow = node("Night Glow", `
-    ${bindOpacity(IS_NIGHT, NIGHT)}
+    ${bindOpacity(VM.night, NIGHT)}
     ${node("Stars And Moon", `${showFor("clear")}
         ${shootingStars}
         ${stars(starsA, 22)}
@@ -380,21 +400,20 @@ const scrim = absBox("Scrim", `<Fill name="Fill"><LinearGradient startX="0" star
     </LinearGradient></Fill>`);
 
 // Shader clouds (clouds.luau + clouds.wgsl), drifting left to right.
-const CLOUDS_SCRIPT = id();
 const scriptInput = (name, path, converter) => `<ScriptInputNumber propertyValue="0" name="${name}">
             <DataBindContext sourcePathIds="${path}" propertyKey="243" converterId="${converter}"/>
         </ScriptInputNumber>`;
 const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}" name="Clouds Shader" id="${id()}">
-        ${scriptInput("coverage", WEATHER_COND, CLOUD_COVERAGE)}
-        ${scriptInput("darkness", WEATHER_COND, CLOUD_DARKNESS)}
-        ${scriptInput("night", IS_NIGHT, NIGHT)}
+        ${scriptInput("coverage", VM.cond, CLOUD_COVERAGE)}
+        ${scriptInput("darkness", VM.cond, CLOUD_DARKNESS)}
+        ${scriptInput("night", VM.night, NIGHT)}
         <ScriptInputNumber propertyValue="-1" name="wind">
-            <DataBindContext sourcePathIds="0:600-0:607" propertyKey="243"/>
+            <DataBindContext sourcePathIds="${VM.wind}" propertyKey="243"/>
         </ScriptInputNumber>
     </ScriptedLayout>`);
 
 // The first sibling draws on top, so everything below is listed front to back.
-const scene = absBox("Scene", `
+return absBox("Scene", `
     <Fill name="Base">${`<SolidColor colorValue="FF4A5868" name="C"/>`}</Fill>
     ${scrim}
     ${lightning}
@@ -410,6 +429,7 @@ const scene = absBox("Scene", `
         ${sunGlow}`)}
     ${nightSky}
     ${daySky}`);
+}
 
 // ---- icons --------------------------------------------------------------------------
 // Parts are listed front to back (first draws on top). Drawn in a 48×48 box. `path` is the condition this copy follows; `night`
@@ -417,11 +437,13 @@ const scene = absBox("Scene", `
 const SUN = "FFFFD54F";
 const MOON_LIT = "FFF1F0E4";
 const MOON_DARK = "FF4A5262";
-const MOON_PHASE = "0:600-0:608";
+// `night`: true → follows the artboard's isNight; a path → that boolean (a
+// forecast slot's own night flag); false → always day.
 const icon = (label, path, night) => {
+  const nightPath = night === true ? VM.night : night;
   const part = (set, body) => node(`${label} ${set}`, `${showFor(set, path)}${body}`);
-  const dayOnly = (body) => (night ? node(`${label} Day`, `${bindOpacity(IS_NIGHT, DAY)}${body}`) : body);
-  const nightOnly = (body) => (night ? node(`${label} Night`, `${bindOpacity(IS_NIGHT, NIGHT)}${body}`) : "");
+  const dayOnly = (body) => (nightPath ? node(`${label} Day`, `${bindOpacity(nightPath, DAY)}${body}`) : body);
+  const nightOnly = (body) => (nightPath ? node(`${label} Night`, `${bindOpacity(nightPath, NIGHT)}${body}`) : "");
 
   const sun = (x, y, scale) => {
     const rays = id();
@@ -441,7 +463,7 @@ const icon = (label, path, night) => {
             <CubicMirroredVertex x="${R}" y="0" rotation="1.5707964" distance="${k}"/>
             <CubicDetachedVertex x="0" y="${R}" inRotation="0" inDistance="${k}" outRotation="-1.5707964" outDistance="0"/>
         </PointsPath>`;
-    const phaseBind = (key, conv) => `<DataBindContext sourcePathIds="${MOON_PHASE}" propertyKey="${key}" converterId="${conv}"/>`;
+    const phaseBind = (key, conv) => `<DataBindContext sourcePathIds="${VM.moon}" propertyKey="${key}" converterId="${conv}"/>`;
     const terminator = (name, color, conv) => shape(name,
       `${phaseBind(18, conv)}<Ellipse width="${2 * R}" height="${2 * R}" originX="0.5" originY="0.5" name="E">${phaseBind(20, MOON_TERMINATOR_WIDTH)}</Ellipse>${fill(color)}`);
     return node("Moon", `
@@ -489,10 +511,11 @@ const iconSlot = (label, lid, sid, w, h, path, night) => {
 };
 
 // ---- text and layout ---------------------------------------------------------------
-// `truncate`: one line, fills the row, ends in "…" when too long (condition, location).
+// `truncate`: true → one line, fills the row, ends in "…" when too long;
+// "nowrap" → one line at its natural width (times, values that must not break).
 const text = (tid, styleId, name, size, color, path, literal, truncate = false) => `
-<Text ${truncate ? 'wrapValue="noWrap" overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
-    <LayoutParticipant layoutWidthScaleType="${truncate ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
+<Text ${truncate ? 'wrapValue="noWrap" ' : ""}${truncate === true ? 'overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
+    <LayoutParticipant layoutWidthScaleType="${truncate === true ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
     <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${styleId}">
         <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
     </TextStylePaint>
@@ -514,7 +537,7 @@ const dayCol = (i) => {
         gapVertical="6" layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Day ${i} Style" id="0:${b + 1}"/>
     <DataBindContext sourcePathIds="${p}-0:705" propertyKey="18" converterId="0:850"/>
     ${text(`0:${b + 2}`, `0:${b + 3}`, `Day ${i} Name`, 13, WHITE, `${p}-0:701`, `D${i}NAME`)}
-    ${iconSlot(`Day ${i} Icon`, `0:${b + 4}`, `0:${b + 5}`, 26, 26, `${p}-0:704`, false)}
+    ${iconSlot(`Day ${i} Icon`, `0:${b + 4}`, `0:${b + 5}`, 26, 26, `${p}-0:704`, `${p}-0:706`)}
     ${text(`0:${b + 6}`, `0:${b + 7}`, `Day ${i} High`, 13, WHITE, `${p}-0:702`, `D${i}HI`)}
     ${text(`0:${b + 8}`, `0:${b + 9}`, `Day ${i} Low`, 13, "BFFFFFFF", `${p}-0:703`, `D${i}LO`)}
 </LayoutComponent>`;
@@ -532,7 +555,7 @@ const card = `
 
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
-                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31"/>
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31">${showBind("0:600-0:609")}</LayoutComponentStyle>
             ${iconSlot("Main Icon", "0:32", "0:33", 64, 64, WEATHER_COND, true)}
             <LayoutComponent clip="false" styleId="0:35" name="Title" id="0:34">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2"
@@ -550,11 +573,11 @@ const card = `
 
         <LayoutComponent clip="false" styleId="0:51" name="Days" id="0:50">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="topCenter"
-                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51"/>
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51">${showBind("0:600-0:610")}</LayoutComponentStyle>
             ${[1, 2, 3, 4, 5].map(dayCol).join("\n")}
         </LayoutComponent>
       </LayoutComponent>
-        ${scene}
+        ${buildScene()}
     </LayoutComponent>`;
 
 // ---- state machine: one layer per looping animation ---------------------------------
@@ -600,7 +623,9 @@ const revealLayer = `<StateMachineLayer name="Reveal" id="${id()}">
                 <AnimationState x="400" y="120" animationId="${reveal.id}" id="${revealState}"/>
             </StateMachineLayer>`;
 
-const layers = [revealLayer, ...anims.map((a) => {
+const cardAnims = anims;
+
+const loopLayers = (list) => list.map((a) => {
   const stateId = id();
   return `<StateMachineLayer name="${a.name}" id="${id()}">
                 <AnyState x="200" y="-120"/>
@@ -608,7 +633,167 @@ const layers = [revealLayer, ...anims.map((a) => {
                 <EntryState><StateTransition stateToId="${stateId}"/></EntryState>
                 <AnimationState x="200" animationId="${a.id}" id="${stateId}"/>
             </StateMachineLayer>`;
-})];
+});
+const layers = [revealLayer, ...loopLayers(cardAnims)];
+
+// =====================================================================================
+// Details artboard: the dialog the card opens on tap. Same live sky, plus an
+// hourly strip and tiles for wind, humidity, pressure, sun and UV.
+// Contract (src/dialogs/rive-weather-details.ts), view model Details (0:1600):
+//   condition, isNight, conditionLabel, location, temperature, windSpeed,
+//   moonPhase, hour1..hour8 (Day VM: name, high, condition, visible),
+//   windLabel, windValue, windDirection, windBearing (deg, -1 unknown),
+//   humidityLabel, humidityValue, humidity (0..100, -1 unknown),
+//   pressureLabel, pressureValue, uvLabel, uvValue,
+//   sunriseLabel, sunrise, sunsetLabel, sunset, sunProgress (0..1, -1 down)
+// =====================================================================================
+resetAnims();
+VM = DETAILS_VM;
+H = 470;
+const D = (n) => `0:1600-0:${n}`;
+const dtext = (name, size, color, path, literal, truncate = false) => text(id(), id(), name, size, color, path, literal, truncate);
+const box = (name, style, body, attrs = "") => {
+  const sid = id();
+  return `<LayoutComponent clip="false" ${attrs} styleId="${sid}" name="${name}" id="${id()}">
+    <LayoutComponentStyle ${style} name="${name} Style" id="${sid}"/>
+    ${body}
+</LayoutComponent>`;
+};
+const slot = (name, w, h, body) =>
+  box(name, `layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"`, node(`${name} Art`, body), `width="${w}" height="${h}"`);
+/** A fixed-size slot pinned to the parent's bottom-right (or bottom-centre) corner. */
+const pinned = (name, w, h, body, { right = 10, bottom = 10, centre = false } = {}) => box(name,
+  `positionTypeValue="absolute" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+   ${centre ? 'positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"' : `positionRight="${right}" positionRightUnitsValue="points"`}
+   positionBottom="${bottom}" positionBottomUnitsValue="points"`,
+  centre ? box(`${name} Centre`, `flexDirectionValue="row" layoutAlignmentType="center" layoutWidthScaleType="fill" layoutHeightScaleType="fill"`, body) : node(`${name} Art`, body),
+  `width="${w}" height="${h}"`);
+const WHITE60 = "99FFFFFF";
+const WHITE75 = "BFFFFFFF";
+
+// Number formulas used only here.
+const HIDE_IF_NEGATIVE = formula("Hide If Negative", clamp01([T.open, T.input, T.op("+"), T.v(0.5), T.close, T.op("*"), T.v(1000)]));
+const WIND_ARROW = group("Wind Arrow Angle", [
+  formula("Bearing To Radians", [T.open, T.input, T.op("+"), T.v(180), T.close, T.op("*"), T.v(0.017453292)]),
+  EASE,
+]);
+const HUMIDITY_RING = group("Humidity Ring", [formula("Humidity Fraction", [T.fn("max"), T.v(0), T.sep, T.input, T.close, T.op("/"), T.v(100)]), EASE]);
+const ARC = { cx: 56, cy: 40, rx: 48, ry: 30 };
+const SUN_X = group("Sun Arc X", [
+  formula("Sun X", [T.v(ARC.cx), T.op("-"), T.v(ARC.rx), T.op("*"), T.fn("cos"), T.v(3.1415927), T.op("*"), T.fn("max"), T.v(0), T.sep, T.input, T.close, T.close]),
+  EASE,
+]);
+const SUN_Y = group("Sun Arc Y", [
+  formula("Sun Y", [T.v(ARC.cy), T.op("-"), T.v(ARC.ry), T.op("*"), T.fn("sin"), T.v(3.1415927), T.op("*"), T.fn("max"), T.v(0), T.sep, T.input, T.close, T.close]),
+  EASE,
+]);
+
+const hourCol = (i) => {
+  const p = D(1610 + i);
+  return box(`Hour ${i}`, `flexDirectionValue="column" layoutAlignmentType="topCenter" gapVertical="6" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+    <DataBindContext sourcePathIds="${p}-0:705" propertyKey="18" converterId="0:850"/>
+    ${dtext(`Hour ${i} Name`, 12, WHITE75, `${p}-0:701`, `H${i}`)}
+    ${iconSlot(`Hour ${i} Icon`, id(), id(), 26, 26, `${p}-0:704`, `${p}-0:706`)}
+    ${dtext(`Hour ${i} Temp`, 14, "FFFFFFFF", `${p}-0:702`, `T${i}`)}`);
+};
+
+// Tiles have fixed percentage widths; rows spread them with space-between,
+// so every tile in a row is the same width whatever it contains.
+const tile = (name, percent, body) => box(name,
+  `flexDirectionValue="column" layoutAlignmentType="topLeft" gapVertical="6" paddingLeft="12" paddingRight="12" paddingTop="10" paddingBottom="10"
+   cornerRadiusTL="14" cornerRadiusTR="14" cornerRadiusBL="14" cornerRadiusBR="14" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+   widthUnitsValue="percent"`,
+  `<Fill name="Glass"><SolidColor colorValue="24FFFFFF" name="C"/></Fill>${body}`,
+  `width="${percent}" height="112"`);
+
+const compassArt = (`
+    ${node("Arrow", `<DataBindContext sourcePathIds="${D(1624)}" propertyKey="18" converterId="${HIDE_IF_NEGATIVE}"/>
+        <DataBindContext sourcePathIds="${D(1624)}" propertyKey="15" converterId="${WIND_ARROW}"/>
+        ${shape("Arrow Head", `<PointsPath isClosed="true" name="P">
+            <StraightVertex x="0" y="-15"/><StraightVertex x="5" y="2"/><StraightVertex x="0" y="-2"/><StraightVertex x="-5" y="2"/>
+        </PointsPath>${fill("FFFFFFFF")}`)}
+        ${shape("Arrow Tail", rect(-1, -2, 2, 13, 1) + fill(WHITE60))}`, `x="19" y="19" scaleX="0.85" scaleY="0.85"`)}
+    ${shape("Ring", `${ellipse(19, 19, 34)}<Stroke thickness="1.5" name="S"><SolidColor colorValue="66FFFFFF" name="C"/></Stroke>`)}
+    ${shape("North", rect(18.25, 1, 1.5, 5, 0.75) + fill(WHITE75))}`);
+const compass = pinned("Compass", 38, 38, compassArt);
+
+const humidityRingArt = (`
+    ${shape("Level", `${ellipse(0, 0, 32)}<Stroke thickness="3.5" cap="round" name="S"><SolidColor colorValue="FF8EC5FF" name="C"/>
+            <TrimPath start="0" end="0" offset="0" name="Trim"><DataBindContext sourcePathIds="${D(1627)}" propertyKey="115" converterId="${HUMIDITY_RING}"/></TrimPath></Stroke>`, `x="19" y="19" rotation="-1.5707964"`)}
+    ${shape("Track", `${ellipse(19, 19, 32)}<Stroke thickness="3.5" name="S"><SolidColor colorValue="2EFFFFFF" name="C"/></Stroke>`)}`);
+const humidityRing = pinned("Humidity Ring", 38, 38, humidityRingArt);
+
+const windTile = tile("Wind Tile", 31.5, `
+    ${compass}
+    ${dtext("Wind Label", 12, WHITE60, D(1621), "WIND", true)}
+    ${dtext("Wind Value", 17, "FFFFFFFF", D(1622), "7 km/h", true)}
+    ${dtext("Wind Direction", 12, WHITE75, D(1623), "WNW", true)}`);
+
+const humidityTile = tile("Humidity Tile", 31.5, `
+    ${humidityRing}
+    ${dtext("Humidity Label", 12, WHITE60, D(1625), "HUMIDITY", true)}
+    ${dtext("Humidity Value", 17, "FFFFFFFF", D(1626), "85 %", true)}`);
+
+const pressureTile = tile("Pressure Tile", 31.5, `
+    ${dtext("Pressure Label", 12, WHITE60, D(1628), "PRESSURE", true)}
+    ${dtext("Pressure Value", 17, "FFFFFFFF", D(1629), "1029 hPa", true)}`);
+
+const uvTile = tile("UV Tile", 31.5, `
+    ${dtext("UV Label", 12, WHITE60, D(1630), "UV INDEX", true)}
+    ${dtext("UV Value", 17, "FFFFFFFF", D(1631), "0", true)}`);
+
+const sunArc = slot("Sun Arc", 112, 44, `
+    ${node("Sun Dot", `<DataBindContext sourcePathIds="${D(1636)}" propertyKey="18" converterId="${HIDE_IF_NEGATIVE}"/>
+        <DataBindContext sourcePathIds="${D(1636)}" propertyKey="13" converterId="${SUN_X}"/>
+        <DataBindContext sourcePathIds="${D(1636)}" propertyKey="14" converterId="${SUN_Y}"/>
+        ${shape("Sun Glow", ellipse(0, 0, 22) + fill("40FFD54F"))}
+        ${shape("Sun Disc", ellipse(0, 0, 11) + fill("FFFFD54F"))}`, `x="${ARC.cx - ARC.rx}" y="${ARC.cy}"`)}
+    ${shape("Arc", `<PointsPath isClosed="false" name="P">
+            <CubicDetachedVertex x="${ARC.cx - ARC.rx}" y="${ARC.cy}" inRotation="1.5707964" inDistance="0" outRotation="-1.5707964" outDistance="${f(ARC.ry * 0.5523)}"/>
+            <CubicMirroredVertex x="${ARC.cx}" y="${ARC.cy - ARC.ry}" rotation="0" distance="${f(ARC.rx * 0.5523)}"/>
+            <CubicDetachedVertex x="${ARC.cx + ARC.rx}" y="${ARC.cy}" inRotation="-1.5707964" inDistance="${f(ARC.ry * 0.5523)}" outRotation="1.5707964" outDistance="0"/>
+        </PointsPath><Stroke thickness="1.5" name="S"><SolidColor colorValue="59FFFFFF" name="C"/></Stroke>`)}
+    ${shape("Horizon", rect(0, ARC.cy, 112, 1, 0) + fill("33FFFFFF"))}`);
+
+const sunTile = tile("Sun Tile", 65.5, `
+    ${box("Sun Row", `flexDirectionValue="row" layoutAlignmentType="spaceBetweenStart" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+        ${box("Sunrise", `flexDirectionValue="column" gapVertical="4" layoutWidthScaleType="hug" layoutHeightScaleType="hug"`, `
+            ${dtext("Sunrise Label", 12, WHITE60, D(1632), "SUNRISE", "nowrap")}
+            ${dtext("Sunrise Value", 16, "FFFFFFFF", D(1633), "07:02", "nowrap")}`)}
+        ${box("Sunset", `flexDirectionValue="column" layoutAlignmentType="topRight" gapVertical="4" layoutWidthScaleType="hug" layoutHeightScaleType="hug"`, `
+            ${dtext("Sunset Label", 12, WHITE60, D(1634), "SUNSET", "nowrap")}
+            ${dtext("Sunset Value", 16, "FFFFFFFF", D(1635), "16:20", "nowrap")}`)}`)}
+    ${box("Sun Arc Row", `flexDirectionValue="row" layoutAlignmentType="topCenter" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, sunArc)}`);
+
+const detailsCardStyle = id();
+const detailsCard = `
+    <LayoutComponent clip="true" width="520" height="470" styleId="${detailsCardStyle}" name="Details Card" id="${id()}">
+        <LayoutComponentStyle flexDirectionValue="column"
+            cornerRadiusTL="16" cornerRadiusTR="16" cornerRadiusBL="16" cornerRadiusBR="16"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Details Card Style" id="${detailsCardStyle}"/>
+      ${box("Details Content", `flexDirectionValue="column" layoutAlignmentType="topLeft" gapVertical="18"
+            paddingLeft="20" paddingRight="20" paddingTop="20" paddingBottom="20" layoutWidthScaleType="fill" layoutHeightScaleType="fill"`, `
+        ${box("Header", `flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="16" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+            ${iconSlot("Details Icon", id(), id(), 80, 80, VM.cond, true)}
+            ${box("Details Title", `flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+                ${dtext("Details Condition", 28, "FFFFFFFF", D(1603), "Cloudy", true)}
+                ${dtext("Details Location", 15, "D9FFFFFF", D(1604), "Home", true)}`)}
+            ${dtext("Details Temperature", 44, "FFFFFFFF", D(1605), "4 °C", "nowrap")}`)}
+        ${box("Hours", `flexDirectionValue="row" layoutAlignmentType="topCenter" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`,
+          [1, 2, 3, 4, 5, 6, 7, 8].map(hourCol).join("\n"))}
+        ${box("Tiles 1", `flexDirectionValue="row" layoutAlignmentType="spaceBetweenStart" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, windTile + humidityTile + pressureTile)}
+        ${box("Tiles 2", `flexDirectionValue="row" layoutAlignmentType="spaceBetweenStart" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, sunTile + uvTile)}`)}
+        ${buildScene()}
+    </LayoutComponent>`;
+const detailsAnims = anims;
+const DETAIL_STRINGS = [
+  ["windLabel", 1621, "Wind speed"], ["windValue", 1622, "7.6 km/h"], ["windDirection", 1623, "WNW"],
+  ["humidityLabel", 1625, "Humidity"], ["humidityValue", 1626, "85 %"],
+  ["pressureLabel", 1628, "Pressure"], ["pressureValue", 1629, "1029 hPa"],
+  ["uvLabel", 1630, "UV index"], ["uvValue", 1631, "0"],
+  ["sunriseLabel", 1632, "Next rising"], ["sunrise", 1633, "7:02 AM"],
+  ["sunsetLabel", 1634, "Next setting"], ["sunset", 1635, "4:20 PM"],
+];
 
 const out = `<Rive version="1" kind="fragment">
 <Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="230" name="Weather" id="0:2">
@@ -618,7 +803,17 @@ ${card}
     <StateMachine name="Weather SM" id="0:7">
             ${layers.join("\n            ")}
     </StateMachine>
-    ${[hidden, reveal, ...anims].map(renderAnim).join("\n    ")}
+    ${[hidden, reveal, ...cardAnims].map(renderAnim).join("\n    ")}
+</Artboard>
+
+<Artboard defaultStateMachineId="0:1502" styleId="0:1501" viewModelId="0:1600" viewModelInstanceId="0:1650" x="600" y="0" width="520" height="470" name="Details" id="0:1500">
+    <LayoutComponentStyle name="Details Artboard Style" id="0:1501"/>
+${detailsCard}
+
+    <StateMachine name="Details SM" id="0:1502">
+            ${loopLayers(detailsAnims).join("\n            ")}
+    </StateMachine>
+    ${detailsAnims.map(renderAnim).join("\n    ")}
 </Artboard>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
@@ -637,12 +832,22 @@ ${CONDS.map((c, i) => `    <DataEnumValue key="${c}" value="${c}" id="0:${801 + 
     <ViewModelPropertyString name="low" id="0:703"/>
     <ViewModelPropertyEnumCustom enumId="0:800" name="condition" id="0:704"/>
     <ViewModelPropertyBoolean name="visible" id="0:705"/>
+    <ViewModelPropertyBoolean name="night" id="0:706"/>
 ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day ${i + 1}" id="0:${711 + i}">
         <ViewModelInstanceString propertyValue="${n}" viewModelPropertyId="0:701"/>
         <ViewModelInstanceString propertyValue="${h}" viewModelPropertyId="0:702"/>
         <ViewModelInstanceString propertyValue="${l}" viewModelPropertyId="0:703"/>
         <ViewModelInstanceEnum propertyValue="${condId(c)}" viewModelPropertyId="0:704"/>
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:705"/>
+        <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:706"/>
+    </ViewModelInstance>`).join("\n")}
+${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" name="Hour ${i}" id="0:${720 + i}">
+        <ViewModelInstanceString propertyValue="${(9 + i) % 24}" viewModelPropertyId="0:701"/>
+        <ViewModelInstanceString propertyValue="${3 + (i % 3)}°" viewModelPropertyId="0:702"/>
+        <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:703"/>
+        <ViewModelInstanceEnum propertyValue="${condId(i % 4 ? "cloudy" : "rainy")}" viewModelPropertyId="0:704"/>
+        <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:705"/>
+        <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:706"/>
     </ViewModelInstance>`).join("\n")}
 </ViewModel>
 
@@ -655,6 +860,8 @@ ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day
     <ViewModelPropertyString name="highLow" id="0:606"/>
     <ViewModelPropertyNumber name="windSpeed" id="0:607"/>
     <ViewModelPropertyNumber name="moonPhase" id="0:608"/>
+    <ViewModelPropertyBoolean name="showCurrent" id="0:609"/>
+    <ViewModelPropertyBoolean name="showForecast" id="0:610"/>
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
@@ -666,8 +873,39 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceString propertyValue="4 °C / 4 °C" viewModelPropertyId="0:606"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:607"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:608"/>
+        <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:609"/>
+        <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:610"/>
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
+    </ViewModelInstance>
+</ViewModel>
+
+<ViewModel defaultInstanceId="0:1650" name="Details" id="0:1600">
+    <ViewModelPropertyEnumCustom enumId="0:800" name="condition" id="0:1601"/>
+    <ViewModelPropertyBoolean name="isNight" id="0:1602"/>
+    <ViewModelPropertyString name="conditionLabel" id="0:1603"/>
+    <ViewModelPropertyString name="location" id="0:1604"/>
+    <ViewModelPropertyString name="temperature" id="0:1605"/>
+    <ViewModelPropertyNumber name="windSpeed" id="0:1606"/>
+    <ViewModelPropertyNumber name="moonPhase" id="0:1607"/>
+${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour${i}" id="0:${1610 + i}"/>`).join("\n")}
+${DETAIL_STRINGS.map(([name, n]) => `    <ViewModelPropertyString name="${name}" id="0:${n}"/>`).join("\n")}
+    <ViewModelPropertyNumber name="windBearing" id="0:1624"/>
+    <ViewModelPropertyNumber name="humidity" id="0:1627"/>
+    <ViewModelPropertyNumber name="sunProgress" id="0:1636"/>
+    <ViewModelInstance exports="true" name="Default" id="0:1650">
+        <ViewModelInstanceEnum propertyValue="${condId("cloudy")}" viewModelPropertyId="0:1601"/>
+        <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:1602"/>
+        <ViewModelInstanceString propertyValue="Cloudy" viewModelPropertyId="0:1603"/>
+        <ViewModelInstanceString propertyValue="Home" viewModelPropertyId="0:1604"/>
+        <ViewModelInstanceString propertyValue="4 °C" viewModelPropertyId="0:1605"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1606"/>
+        <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:1607"/>
+${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${720 + i}" viewModelPropertyId="0:${1610 + i}"/>`).join("\n")}
+${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyValue="${v}" viewModelPropertyId="0:${n}"/>`).join("\n")}
+        <ViewModelInstanceNumber propertyValue="283" viewModelPropertyId="0:1624"/>
+        <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:1627"/>
+        <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1636"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>

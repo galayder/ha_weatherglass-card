@@ -1,7 +1,8 @@
 import type { HassConnection, HomeAssistant } from "../types";
-import type { ForecastItem } from "./values";
+import type { ForecastItem, ForecastType } from "./values";
 
-const DAILY_FORECAST_FEATURE = 1;
+/** WeatherEntityFeature flags per forecast type. */
+const FORECAST_FEATURE: Record<ForecastType, number> = { daily: 1, hourly: 2, twice_daily: 4 };
 
 interface ForecastEvent {
   type: string;
@@ -9,13 +10,14 @@ interface ForecastEvent {
 }
 
 /**
- * Keeps exactly one `weather/subscribe_forecast` (daily) subscription open for
+ * Keeps exactly one `weather/subscribe_forecast` subscription open for
  * the current entity and HA connection. Forecasts are not entity attributes
  * in current HA, so cards must subscribe over the websocket.
  */
 export class ForecastSubscription {
   private connection?: HassConnection;
   private entityId?: string;
+  private forecastType?: ForecastType;
   private unsubscribe?: Promise<(() => Promise<void>) | undefined>;
   /** Bumped on every swap; events and late subscriptions from older generations are dropped. */
   private generation = 0;
@@ -24,14 +26,15 @@ export class ForecastSubscription {
 
   constructor(private readonly onForecast: (items: ForecastItem[] | undefined) => void) {}
 
-  update(hass: HomeAssistant | undefined, entityId: string | undefined): void {
-    const supported = !!hass && !!entityId && supportsDaily(hass, entityId);
+  update(hass: HomeAssistant | undefined, entityId: string | undefined, forecastType: ForecastType = "daily"): void {
+    const supported = !!hass && !!entityId && supports(hass, entityId, forecastType);
     const connection = supported ? hass!.connection : undefined;
     const target = supported ? entityId : undefined;
     if (
       this.started &&
       connection === this.connection &&
       target === this.entityId &&
+      forecastType === this.forecastType &&
       (this.unsubscribe || !supported)
     ) {
       return;
@@ -39,6 +42,7 @@ export class ForecastSubscription {
 
     this.close();
     this.started = true;
+    this.forecastType = forecastType;
     this.onForecast(undefined);
     if (!supported) return;
 
@@ -50,7 +54,7 @@ export class ForecastSubscription {
         (event) => {
           if (generation === this.generation) this.onForecast(event.forecast ?? undefined);
         },
-        { type: "weather/subscribe_forecast", entity_id: target, forecast_type: "daily" },
+        { type: "weather/subscribe_forecast", entity_id: target, forecast_type: forecastType },
       )
       .then((unsub) => {
         if (generation !== this.generation) {
@@ -72,11 +76,13 @@ export class ForecastSubscription {
     this.unsubscribe = undefined;
     this.connection = undefined;
     this.entityId = undefined;
+    this.forecastType = undefined;
     void pending?.then((unsub) => unsub?.()).catch(() => undefined);
   }
 }
 
-function supportsDaily(hass: HomeAssistant, entityId: string): boolean {
+export function supports(hass: HomeAssistant, entityId: string, type: ForecastType): boolean {
   const features = hass.states[entityId]?.attributes.supported_features;
-  return typeof features === "number" && (features & DAILY_FORECAST_FEATURE) === DAILY_FORECAST_FEATURE;
+  const flag = FORECAST_FEATURE[type];
+  return typeof features === "number" && (features & flag) === flag;
 }

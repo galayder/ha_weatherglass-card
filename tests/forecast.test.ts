@@ -137,3 +137,46 @@ test("subscribe rejection is swallowed", async () => {
   expect(onForecast).toHaveBeenCalledWith(undefined);
   warn.mockRestore();
 });
+
+// forecast_type option of HA's Weather forecast card.
+test("subscribes to the requested forecast type", async () => {
+  const fc = fakeConnection();
+  const sub = new ForecastSubscription(vi.fn());
+  sub.update(hassWith(fc.connection, 3), "weather.a", "hourly");
+  await flush();
+  expect(fc.subs[0].msg).toEqual({ type: "weather/subscribe_forecast", entity_id: "weather.a", forecast_type: "hourly" });
+});
+
+test("changing the forecast type resubscribes", async () => {
+  const fc = fakeConnection();
+  const sub = new ForecastSubscription(vi.fn());
+  const hass = hassWith(fc.connection, 7);
+  sub.update(hass, "weather.a", "daily");
+  await flush();
+  sub.update(hass, "weather.a", "twice_daily");
+  await flush();
+  expect(fc.subs[0].unsub).toHaveBeenCalledTimes(1);
+  expect(fc.subs[1].msg.forecast_type).toBe("twice_daily");
+});
+
+test("an unsupported forecast type does not subscribe", async () => {
+  const fc = fakeConnection();
+  const onForecast = vi.fn();
+  const sub = new ForecastSubscription(onForecast);
+  sub.update(hassWith(fc.connection, 1), "weather.a", "hourly"); // daily only
+  await flush();
+  expect(fc.subs).toHaveLength(0);
+  expect(onForecast).toHaveBeenCalledWith(undefined);
+});
+
+test("repeated updates for an unsupported type notify only once", async () => {
+  const fc = fakeConnection();
+  const onForecast = vi.fn();
+  const sub = new ForecastSubscription(onForecast);
+  const hass = hassWith(fc.connection, 1);
+  sub.update(hass, "weather.a", "hourly");
+  sub.update(hass, "weather.a", "hourly");
+  sub.update(hass, "weather.a", "hourly");
+  await flush();
+  expect(onForecast).toHaveBeenCalledTimes(1);
+});

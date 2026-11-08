@@ -29,6 +29,9 @@ export interface HomeAssistant {
   themes: { darkMode: boolean } & Record<string, unknown>;
   formatEntityState(entity: HassEntity, state?: string): string;
   formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
+  /** Localised attribute name, e.g. "Humidity" (HA 2023.9+). */
+  formatEntityAttributeName?(entity: HassEntity, attribute: string): string;
+  localize?(key: string): string;
 }
 
 export interface LovelaceCardConfig {

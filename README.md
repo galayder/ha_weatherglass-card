@@ -27,17 +27,38 @@ type: custom:rive-weather-card
 entity: weather.forecast_home
 ```
 
-| Option   | Required | Description |
-|----------|----------|-------------|
-| `entity` | yes      | A `weather.*` entity. The daily forecast is used when the entity supports it. |
-| `name`   | no       | Text shown instead of the entity's name (the location line). |
-| `src`    | no       | URL of a different `.riv` file with the same view model. Defaults to the bundled one. |
+The same options as Home Assistant's Weather forecast card, all available in the
+visual editor:
 
-The card can also be set up from the dashboard editor: pick **Rive Weather Card** in
-the card picker and choose a weather entity.
+| Option | Default | Description |
+|--------|---------|-------------|
+| `entity` | — | A `weather.*` entity (required). |
+| `name` | entity name | Text shown instead of the location line. |
+| `show_current` | `true` | Show the current weather. |
+| `show_forecast` | `true` | Show the forecast row. |
+| `forecast_type` | `daily` | `daily`, `hourly` or `twice_daily` (as supported by the provider). |
+| `secondary_info_attribute` | — | Attribute shown instead of today's high / low, e.g. `humidity`, `precipitation`. |
+| `round_temperature` | `true` | Whole degrees; `false` shows one decimal. |
+| `tap_action` | `details` | `details` opens the Rive details dialog, `more-info` Home Assistant's dialog, `none` nothing. |
+| `src` | bundled | URL of a different `.riv` with the same view models. |
 
-Day and night follow `sun.sun`. Condition names, temperatures and day names follow
-your Home Assistant language and units.
+Day and night follow `sun.sun`; the moon icons show the current lunar phase; the
+clouds drift with the provider's wind speed. Condition names, temperatures and day
+names follow your Home Assistant language and units.
+
+### Details dialog
+
+Tapping the card opens a larger animated view with the same live sky: an hourly
+forecast (daily when the provider has no hourly one), wind speed and direction,
+humidity, pressure, sunrise and sunset with the sun's position, and UV index.
+"More info" opens Home Assistant's standard dialog. Close with ✕, Esc or a click
+outside.
+
+### Other locations
+
+Each location is its own weather entity. Add one in **Settings → Devices & services
+→ Add integration → Meteorologisk institutt (Met.no)** (or your provider), give it a
+name and coordinates, then pick the new entity in the card.
 
 ## Installation
 

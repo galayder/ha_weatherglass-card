@@ -61,8 +61,17 @@ fn fbm(p: vec2<f32>) -> f32 {
 }
 
 // Cloud density 0..1 for one layer at `p` (points), given coverage.
-fn layer(p: vec2<f32>, scale: f32, coverage: f32) -> f32 {
-    let n = fbm(p * scale * vec2(0.55, 1.0));
+// `evolve` advances the shapes: the noise field is warped by a second, slowly
+// changing field, so clouds swell, merge and tear apart as they drift instead
+// of sliding past as rigid shapes. It runs on the wind-scaled drift, so a
+// windier sky also churns faster, as real clouds do.
+fn layer(p: vec2<f32>, scale: f32, coverage: f32, evolve: f32) -> f32 {
+    let q = p * scale * vec2(0.55, 1.0);
+    let warp = vec2(
+        fbm(q * 0.6 + vec2(evolve * 0.031, evolve * 0.017)),
+        fbm(q * 0.6 + vec2(5.2 - evolve * 0.023, 1.3 + evolve * 0.029)),
+    );
+    let n = fbm(q + (warp - 0.5) * 1.6 + vec2(0.0, evolve * 0.012));
     let threshold = mix(0.78, 0.28, coverage);
     return smoothstep(threshold, threshold + 0.22, n);
 }
@@ -88,13 +97,13 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let farP = p - vec2(t * FAR_SPEED, 0.0);
     let nearP = p - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0);
 
-    let far = layer(farP, 0.010, coverage * 0.85) * fall;
-    let near = layer(nearP, 0.014, coverage) * fall;
+    let far = layer(farP, 0.010, coverage * 0.85, t * 0.7) * fall;
+    let near = layer(nearP, 0.014, coverage, t) * fall;
 
     // Lighting: a cloud is brighter on top, shaded underneath. Compare the
     // density a little above each point with the density here.
     let lift = vec2(0.0, -7.0);
-    let nearAbove = layer(nearP + lift, 0.014, coverage) * fall;
+    let nearAbove = layer(nearP + lift, 0.014, coverage, t) * fall;
     let shade = clamp((near - nearAbove) * 2.2 + 0.35, 0.0, 1.0);
 
     let lit = mix(vec3(1.0, 1.0, 1.0), vec3(0.93, 0.95, 0.98), night);

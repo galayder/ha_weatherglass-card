@@ -3,26 +3,45 @@ import { BaseRiveCard } from "./base-rive-card";
 import { RevealScheduler } from "./reveal-scheduler";
 import { assetUrl } from "../assets";
 import { ensureFallbackFonts, loadFont, ROBOTO_URL } from "../fonts/font-loader";
-import { ForecastSubscription } from "../weather/forecast";
-import { buildWeatherValues, type ForecastItem, type WeatherValues } from "../weather/values";
+import { ForecastSubscription, supports } from "../weather/forecast";
+import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherValues } from "../weather/values";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
+import type { RiveWeatherDetails } from "../dialogs/rive-weather-details";
 
+export type WeatherTapAction = "details" | "more-info" | "none";
+
+/** Same options as HA's Weather forecast card, plus `tap_action`. */
 export interface RiveWeatherCardConfig extends BaseRiveCardConfig {
   entity: string;
   /** Replaces the location text (the entity's friendly name). */
   name?: string;
+  show_current?: boolean;
+  show_forecast?: boolean;
+  forecast_type?: ForecastType;
+  /** Attribute shown instead of today's high / low, e.g. "humidity". */
+  secondary_info_attribute?: string;
+  /** Whole degrees (default) or one decimal. */
+  round_temperature?: boolean;
+  /** "details": the Rive details dialog (default); "more-info": HA's dialog. */
+  tap_action?: WeatherTapAction;
 }
 
 export const RIVE_WEATHER_CARD_TAG = "rive-weather-card";
 
+const FORECAST_TYPES: ForecastType[] = ["daily", "hourly", "twice_daily"];
+const TAP_ACTIONS: WeatherTapAction[] = ["details", "more-info", "none"];
+
 /** How long to hold the text fade-in while waiting for the first forecast. */
 const FORECAST_WAIT_MS = 1500;
 
+/** Canvas heights (px) for each combination of shown sections. */
+const HEIGHT = { both: 230, current: 104, forecast: 140 };
+
 /**
- * HA's Weather forecast card layout (current + 5-day daily forecast) drawn in
- * Rive (rives/source/weather). The card computes localised strings, makes
- * sure fonts for them are loaded, writes them into the `Weather` view model,
- * then fires `reveal` once per Rive instance to play the text fade-in.
+ * HA's Weather forecast card layout (current + forecast) drawn in Rive
+ * (rives/source/weather). The card computes localised strings, makes sure
+ * fonts for them are loaded, writes them into the `Weather` view model, then
+ * fires `reveal` once per Rive instance to play the text fade-in.
  */
 export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   private forecast?: ForecastItem[];
@@ -33,6 +52,8 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.requestSync();
   });
   private syncGeneration = 0;
+  /** The open details dialog, kept supplied with fresh `hass`. */
+  private detailsDialog?: RiveWeatherDetails;
   /** Fires `reveal` once per Rive instance: when the forecast is in, or after a short wait. */
   private readonly reveal = new RevealScheduler<Rive>((rive) => {
     if (this.rive === rive) this.fireVmTrigger("reveal");
@@ -48,11 +69,12 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   }
 
   override getCardSize(): number {
-    return 4;
+    return Math.max(1, Math.round(this.canvasHeight() / 56));
   }
 
   override getGridOptions(): Record<string, number> {
-    return { columns: 12, rows: 4, min_columns: 6, min_rows: 3 };
+    const rows = Math.max(2, Math.ceil(this.canvasHeight() / 56));
+    return { columns: 12, rows, min_columns: 6, min_rows: rows };
   }
 
   protected override defaultSrc(): string {
@@ -73,12 +95,33 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   }
 
   protected override defaultHeight(): string {
-    return "230px";
+    return `${this.canvasHeight()}px`;
+  }
+
+  private canvasHeight(): number {
+    const current = this.config?.show_current !== false;
+    const forecast = this.config?.show_forecast !== false;
+    if (current && !forecast) return HEIGHT.current;
+    if (!current && forecast) return HEIGHT.forecast;
+    return HEIGHT.both;
+  }
+
+  private forecastType(): ForecastType {
+    return this.config?.forecast_type ?? "daily";
   }
 
   protected validateConfig(config: RiveWeatherCardConfig): void {
     if (!config.entity || !config.entity.startsWith("weather.")) {
       throw new Error("You must set 'entity' to a weather entity, e.g. weather.home");
+    }
+    if (config.forecast_type && !FORECAST_TYPES.includes(config.forecast_type)) {
+      throw new Error(`'forecast_type' must be one of: ${FORECAST_TYPES.join(", ")}`);
+    }
+    if (config.tap_action && !TAP_ACTIONS.includes(config.tap_action)) {
+      throw new Error(`'tap_action' must be one of: ${TAP_ACTIONS.join(", ")}`);
+    }
+    if (config.show_current === false && config.show_forecast === false) {
+      throw new Error("'show_current' and 'show_forecast' can't both be false");
     }
   }
 
@@ -86,9 +129,16 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     return this.config ? [this.config.entity, "sun.sun"] : [];
   }
 
+  /** Keep the forecast subscription in step with entity, type and connection; never while detached. */
+  private updateForecastSubscription(): void {
+    if (!this.isConnected) return;
+    // Also needed with the forecast row hidden: today's high / low comes from it.
+    this.forecastSubscription.update(this.hass, this.config?.entity, this.forecastType());
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
-    this.forecastSubscription.update(this.hass, this.config?.entity);
+    this.updateForecastSubscription();
   }
 
   override disconnectedCallback(): void {
@@ -99,31 +149,43 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    if (changed.has("config")) this.forecastSubscription.update(this.hass, this.config?.entity);
+    if (changed.has("config")) this.updateForecastSubscription();
   }
 
   protected override shouldUpdate(changed: Map<PropertyKey, unknown>): boolean {
     // hass changes don't re-render, but the forecast subscription follows the connection.
-    if (changed.has("hass")) this.forecastSubscription.update(this.hass, this.config?.entity);
+    if (changed.has("hass")) {
+      this.updateForecastSubscription();
+      if (this.detailsDialog?.isConnected) this.detailsDialog.hass = this.hass;
+      else this.detailsDialog = undefined;
+    }
     return super.shouldUpdate(changed);
   }
 
   protected syncToRive(hass: HomeAssistant, rive: Rive): void {
-    void this.sync(hass, rive);
+    this.sync(hass, rive).catch((err: unknown) => console.warn("ha-rive-cards: weather sync failed", err));
   }
 
   private async sync(hass: HomeAssistant, rive: Rive): Promise<void> {
     const config = this.config;
     if (!config) return;
     const generation = ++this.syncGeneration;
-    const values = buildWeatherValues(hass, config.entity, this.forecast, config.name);
+    const values = buildWeatherValues(hass, config.entity, this.forecast, {
+      name: config.name,
+      forecastType: this.forecastType(),
+      roundTemperature: config.round_temperature,
+      secondaryAttribute: config.secondary_info_attribute,
+    });
 
     // Fonts first, so text never appears in a fallback-less half state.
     await Promise.all([loadFont(ROBOTO_URL), ensureFallbackFonts(textsOf(values), hass.locale.language)]);
     if (generation !== this.syncGeneration || this.rive !== rive) return;
 
     this.writeValues(values);
-    this.reveal.request(rive, this.forecastReceived || !this.supportsForecast());
+    this.setVmBoolean("showCurrent", config.show_current !== false);
+    this.setVmBoolean("showForecast", config.show_forecast !== false);
+    const waitForForecast = config.show_forecast !== false && this.supportsForecast();
+    this.reveal.request(rive, this.forecastReceived || !waitForForecast);
   }
 
   private writeValues(v: WeatherValues): void {
@@ -142,15 +204,27 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmString(`${p}/low`, day.low);
       this.setVmEnum(`${p}/condition`, day.condition);
       this.setVmBoolean(`${p}/visible`, day.visible);
+      this.setVmBoolean(`${p}/night`, day.night);
     });
   }
 
   private supportsForecast(): boolean {
-    const features = this.hass?.states[this.config?.entity ?? ""]?.attributes.supported_features;
-    return typeof features === "number" && (features & 1) === 1;
+    return !!this.hass && !!this.config && supports(this.hass, this.config.entity, this.forecastType());
   }
 
   protected override handleTap(): void {
+    if (!this.config) return;
+    const action = this.config.tap_action ?? "details";
+    if (action === "none") return;
+    if (action === "details") {
+      void this.openDetails();
+      return;
+    }
+    this.openMoreInfo();
+  }
+
+  /** HA's standard more-info dialog for the weather entity. */
+  openMoreInfo(): void {
     if (!this.config) return;
     this.dispatchEvent(
       new CustomEvent("hass-more-info", {
@@ -159,6 +233,13 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
         composed: true,
       }),
     );
+  }
+
+  private async openDetails(): Promise<void> {
+    if (!this.config || !this.hass) return;
+    if (this.detailsDialog?.isConnected) return;
+    const { openWeatherDetails } = await import("../dialogs/rive-weather-details");
+    this.detailsDialog = openWeatherDetails(this, this.hass, this.config);
   }
 }
 

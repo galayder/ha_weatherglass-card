@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import "../rive-runtime"; // must run before any Rive instance is created
 import {
@@ -340,7 +340,7 @@ export abstract class BaseRiveCard<
     if (changed) this.pushHass();
   }
 
-  static override styles = css`
+  static override styles: CSSResultGroup = css`
     :host {
       display: block;
     }

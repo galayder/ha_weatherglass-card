@@ -21,7 +21,7 @@ function fakeHass(input: StateInput, language = "en"): HomeAssistant {
       const s = state ?? e.state;
       return s.charAt(0).toUpperCase() + s.slice(1);
     },
-    formatEntityAttributeValue: (e, _attr, v) => `${v ?? e.attributes.temperature} °C`,
+    formatEntityAttributeValue: (e, attr, v) => `${v ?? e.attributes[attr]}${attr === "temperature" ? " °C" : attr === "humidity" ? " %" : ""}`,
   };
 }
 
@@ -64,9 +64,9 @@ test("forecast days are localised and padded to five", () => {
     { datetime: "2026-11-09T11:00:00+00:00", condition: "sunny", temperature: 7.3, templow: -2 },
   ]);
   expect(v.days).toHaveLength(5);
-  expect(v.days[0]).toEqual({ name: "Sun", high: "4°", low: "4°", condition: "cloudy", visible: true });
-  expect(v.days[1]).toEqual({ name: "Mon", high: "7°", low: "-2°", condition: "sunny", visible: true });
-  expect(v.days[2]).toEqual({ name: "", high: "", low: "", condition: "cloudy", visible: false });
+  expect(v.days[0]).toEqual({ name: "Sun", high: "4°", low: "4°", condition: "cloudy", visible: true, night: false });
+  expect(v.days[1]).toEqual({ name: "Mon", high: "7°", low: "-2°", condition: "sunny", visible: true, night: false });
+  expect(v.days[2]).toEqual({ name: "", high: "", low: "", condition: "cloudy", visible: false, night: false });
 });
 
 test("day names follow the HA language", () => {
@@ -81,7 +81,7 @@ test("day names follow the HA language", () => {
 });
 
 test("name override replaces location", () => {
-  expect(buildWeatherValues(hass, "weather.forecast_home", [], "Київ 東京").location).toBe("Київ 東京");
+  expect(buildWeatherValues(hass, "weather.forecast_home", [], { name: "Київ 東京" }).location).toBe("Київ 東京");
 });
 
 test("isNight is false without sun.sun unless clear-night", () => {
@@ -157,8 +157,71 @@ test("unknown wind speed is -1", () => {
 
 test("moon phase is mirrored in the southern hemisphere", () => {
   const now = new Date("2024-01-18T03:53:00Z"); // first quarter
-  const north = buildWeatherValues(withAttrs({}, 50), "weather.forecast_home", undefined, undefined, now).moonPhase;
-  const south = buildWeatherValues(withAttrs({}, -33), "weather.forecast_home", undefined, undefined, now).moonPhase;
+  const north = buildWeatherValues(withAttrs({}, 50), "weather.forecast_home", undefined, { now }).moonPhase;
+  const south = buildWeatherValues(withAttrs({}, -33), "weather.forecast_home", undefined, { now }).moonPhase;
   expect(north).toBeCloseTo(0.25, 1);
   expect(south).toBeCloseTo(0.75, 1);
+});
+
+// Options of HA's Weather forecast card.
+test("round_temperature off keeps one decimal", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [
+    { datetime: "2026-11-08T11:00:00+00:00", temperature: 3.94, templow: -0.4 },
+  ], { roundTemperature: false });
+  expect(v.temperature).toBe("3.9 °C");
+  expect(v.highLow).toBe("3.9 °C / -0.4 °C");
+  expect(v.days[0]).toMatchObject({ high: "3.9°", low: "-0.4°" });
+});
+
+test("hourly forecast shows hours instead of weekdays", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [
+    { datetime: "2026-11-08T12:00:00+00:00", temperature: 4 },
+  ], { forecastType: "hourly" });
+  expect(v.days[0].name).toBe(new Intl.DateTimeFormat("en", { hour: "numeric", timeZone: "Europe/Kiev" }).format(new Date("2026-11-08T12:00:00+00:00")));
+  expect(v.days[0].low).toBe("");
+});
+
+test("hourly forecast does not use the first hour as today's high/low", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [
+    { datetime: "2026-11-08T12:00:00+00:00", temperature: 9, templow: 1 },
+  ], { forecastType: "hourly" });
+  expect(v.highLow).toBe("");
+});
+
+test("secondary info attribute replaces the high/low line", () => {
+  const h = fakeHass({ "weather.forecast_home": { state: "cloudy", attributes: { temperature: 4, humidity: 85 } } });
+  const v = buildWeatherValues(h, "weather.forecast_home", [
+    { datetime: "2026-11-08T11:00:00+00:00", temperature: 7, templow: 2 },
+  ], { secondaryAttribute: "humidity" });
+  expect(v.highLow).toBe("85 %");
+});
+
+test("missing secondary attribute shows nothing rather than a stray unit", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [], { secondaryAttribute: "ozone" });
+  expect(v.highLow).toBe("");
+});
+
+// Forecast slots know whether they are at night, so their icons show the moon.
+test("twice daily slots use is_daytime", () => {
+  const v = buildWeatherValues(hass, "weather.forecast_home", [
+    { datetime: "2026-11-09T06:00:00+00:00", condition: "partlycloudy", temperature: 7, is_daytime: true },
+    { datetime: "2026-11-09T18:00:00+00:00", condition: "partlycloudy", temperature: 2, is_daytime: false },
+  ], { forecastType: "twice_daily" });
+  expect(v.days.slice(0, 2).map((d) => d.night)).toEqual([false, true]);
+});
+
+test("hourly slots are night between sunset and sunrise", () => {
+  const h = fakeHass({
+    "weather.forecast_home": { state: "partlycloudy", attributes: { temperature: 3 } },
+    "sun.sun": { state: "below_horizon", attributes: { next_rising: "2026-11-10T05:02:00+00:00", next_setting: "2026-11-10T14:19:00+00:00" } },
+  });
+  const at = (iso: string) => ({ datetime: iso, condition: "partlycloudy", temperature: 3 });
+  const v = buildWeatherValues(h, "weather.forecast_home", [
+    at("2026-11-09T23:00:00+00:00"), // night
+    at("2026-11-10T04:00:00+00:00"), // night (before sunrise)
+    at("2026-11-10T09:00:00+00:00"), // day
+    at("2026-11-10T15:00:00+00:00"), // night (after sunset)
+    at("2026-11-11T10:00:00+00:00"), // day, next day
+  ], { forecastType: "hourly" });
+  expect(v.days.map((d) => d.night)).toEqual([true, true, false, true, false]);
 });

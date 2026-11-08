@@ -24,6 +24,8 @@ export interface ForecastItem {
   condition?: string;
   temperature?: number;
   templow?: number;
+  /** Only in twice-daily forecasts. */
+  is_daytime?: boolean;
 }
 
 export interface DayValues {
@@ -32,6 +34,8 @@ export interface DayValues {
   low: string;
   condition: ConditionValue;
   visible: boolean;
+  /** The slot is at night: its icon shows the moon instead of the sun. */
+  night: boolean;
 }
 
 export interface WeatherValues {
@@ -75,46 +79,103 @@ export function toConditionValue(haCondition: string | undefined): ConditionValu
   return (haCondition && CONDITIONS[haCondition]) || FALLBACK_CONDITION;
 }
 
-const EMPTY_DAY: DayValues = { name: "", high: "", low: "", condition: FALLBACK_CONDITION, visible: false };
+const EMPTY_DAY: DayValues = { name: "", high: "", low: "", condition: FALLBACK_CONDITION, visible: false, night: false };
+
+export type ForecastType = "daily" | "hourly" | "twice_daily";
+
+/** The options of HA's Weather forecast card that change what is shown. */
+export interface WeatherOptions {
+  /** Replaces the location text (the entity's friendly name). */
+  name?: string;
+  forecastType?: ForecastType;
+  /** Whole degrees when true (default), one decimal when false. */
+  roundTemperature?: boolean;
+  /** Attribute shown instead of today's high / low, e.g. "humidity". */
+  secondaryAttribute?: string;
+  now?: Date;
+}
 
 export function buildWeatherValues(
   hass: HomeAssistant,
   entityId: string,
   forecast: ForecastItem[] | undefined,
-  nameOverride?: string,
-  now: Date = new Date(),
+  options: WeatherOptions = {},
 ): WeatherValues {
   const entity = hass.states[entityId];
-  const language = hass.locale.language;
+  const type = options.forecastType ?? "daily";
+  const round = options.roundTemperature ?? true;
+  const degrees = (n: number) => (round ? Math.round(n) || 0 : Math.round(n * 10) / 10 || 0);
 
-  const days = (forecast ?? [])
-    .slice(0, FORECAST_DAYS)
-    .map((item) => toDayValues(item, language, hass.config.time_zone));
-  while (days.length < FORECAST_DAYS) days.push({ ...EMPTY_DAY });
+  const days = forecastSlots(hass, forecast, FORECAST_DAYS, type, round);
 
   return {
     condition: toConditionValue(entity?.state),
     isNight: isNight(hass, entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
-    location: nameOverride ?? stringAttr(entity, "friendly_name"),
+    location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
-      ? hass.formatEntityAttributeValue(entity!, "temperature", wholeDegrees(entity!.attributes.temperature as number))
+      ? hass.formatEntityAttributeValue(entity!, "temperature", degrees(entity!.attributes.temperature as number))
       : "",
-    highLow: highLow(hass, entity, forecast?.[0]),
+    highLow: options.secondaryAttribute
+      ? secondaryInfo(hass, entity, options.secondaryAttribute)
+      : type === "hourly"
+        ? ""
+        : highLow(hass, entity, forecast?.[0], degrees),
     windSpeed: windKmh(entity),
-    moonPhase: hemispherePhase(moonPhase(now), hass.config.latitude),
+    moonPhase: hemispherePhase(moonPhase(options.now ?? new Date()), hass.config.latitude),
     days,
   };
 }
 
-function toDayValues(item: ForecastItem, language: string, timeZone: string): DayValues {
-  const degrees = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
-  const format = (n: number | undefined) => (typeof n === "number" ? `${degrees.format(wholeDegrees(n))}°` : "");
+/** `count` forecast slots; slots without data are hidden (`visible: false`). */
+export function forecastSlots(
+  hass: HomeAssistant,
+  forecast: ForecastItem[] | undefined,
+  count: number,
+  type: ForecastType,
+  round = true,
+): DayValues[] {
+  const degrees = (n: number) => (round ? Math.round(n) || 0 : Math.round(n * 10) / 10 || 0);
+  const isNightAt = type === "hourly" ? nightTest(hass) : undefined;
+  const slots = (forecast ?? []).slice(0, count).map((item) => ({
+    ...toDayValues(item, hass.locale.language, hass.config.time_zone, type, degrees, round),
+    night: type === "twice_daily" ? item.is_daytime === false : (isNightAt?.(new Date(item.datetime)) ?? false),
+  }));
+  while (slots.length < count) slots.push({ ...EMPTY_DAY });
+  return slots;
+}
+
+const DAY_MS = 86_400_000;
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+/**
+ * Night test for a moment, from sun.sun's next setting and rising. Sunsets and
+ * sunrises repeat roughly daily, so a moment is at night when its time since
+ * sunset (mod 24 h) is shorter than the night (sunrise - sunset, mod 24 h).
+ */
+function nightTest(hass: HomeAssistant): ((at: Date) => boolean) | undefined {
+  const sun = hass.states["sun.sun"];
+  const rising = Date.parse(String(sun?.attributes.next_rising ?? ""));
+  const setting = Date.parse(String(sun?.attributes.next_setting ?? ""));
+  if (Number.isNaN(rising) || Number.isNaN(setting)) return undefined;
+  const nightLength = mod(rising - setting, DAY_MS);
+  return (at) => mod(at.getTime() - setting, DAY_MS) < nightLength;
+}
+
+function toDayValues(
+  item: ForecastItem,
+  language: string,
+  timeZone: string,
+  type: ForecastType,
+  degrees: (n: number) => number,
+  round: boolean,
+): Omit<DayValues, "night"> {
+  const numbers = new Intl.NumberFormat(language, { maximumFractionDigits: round ? 0 : 1 });
+  const format = (n: number | undefined) => (typeof n === "number" ? `${numbers.format(degrees(n))}°` : "");
   const date = new Date(item.datetime);
+  const label: Intl.DateTimeFormatOptions = type === "hourly" ? { hour: "numeric", timeZone } : { weekday: "short", timeZone };
   return {
-    name: Number.isNaN(date.getTime())
-      ? ""
-      : new Intl.DateTimeFormat(language, { weekday: "short", timeZone }).format(date),
+    name: Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(language, label).format(date),
     high: format(item.temperature),
     low: format(item.templow),
     condition: toConditionValue(item.condition),
@@ -122,14 +183,26 @@ function toDayValues(item: ForecastItem, language: string, timeZone: string): Da
   };
 }
 
-function highLow(hass: HomeAssistant, entity: HassEntity | undefined, today: ForecastItem | undefined): string {
+function highLow(
+  hass: HomeAssistant,
+  entity: HassEntity | undefined,
+  today: ForecastItem | undefined,
+  degrees: (n: number) => number,
+): string {
   if (!entity || !today || !hasTemperature(entity)) return "";
   // HA formats an undefined value as the entity's current temperature, so only
   // pass numbers; a missing high or low is left out rather than faked.
   return [today.temperature, today.templow]
     .filter((n): n is number => typeof n === "number")
-    .map((n) => hass.formatEntityAttributeValue(entity, "temperature", wholeDegrees(n)))
+    .map((n) => hass.formatEntityAttributeValue(entity, "temperature", degrees(n)))
     .join(" / ");
+}
+
+/** The chosen attribute, formatted by HA (value and unit), or "" when the entity lacks it. */
+function secondaryInfo(hass: HomeAssistant, entity: HassEntity | undefined, attribute: string): string {
+  const value = entity?.attributes[attribute];
+  if (!entity || value === undefined || value === null) return "";
+  return hass.formatEntityAttributeValue(entity, attribute);
 }
 
 const WIND_TO_KMH: Record<string, number> = {
@@ -150,11 +223,6 @@ function windKmh(entity: HassEntity | undefined): number {
 /** In the southern hemisphere the moon is seen upside down: waxing is lit on the left. */
 function hemispherePhase(phase: number, latitude: number | undefined): number {
   return latitude !== undefined && latitude < 0 ? (1 - phase) % 1 : phase;
-}
-
-/** Temperatures are shown in whole degrees; `|| 0` turns -0 into 0. */
-function wholeDegrees(n: number): number {
-  return Math.round(n) || 0;
 }
 
 function isNight(hass: HomeAssistant, entity: HassEntity | undefined): boolean {
