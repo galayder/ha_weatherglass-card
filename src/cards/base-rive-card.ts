@@ -7,9 +7,13 @@ import {
   Layout,
   Rive,
   StateMachineInputType,
+  type FileAsset,
+  type FontAsset,
   type StateMachineInput,
+  type ViewModelInstance,
 } from "@rive-app/webgl2";
-import type { BaseRiveCardConfig, HomeAssistant } from "../types";
+import { loadFont, ROBOTO_URL } from "../fonts/font-loader";
+import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 
 /**
  * Shared behaviour for every Rive card:
@@ -34,6 +38,7 @@ export abstract class BaseRiveCard<
   protected rive?: Rive;
   private riveReady = false;
   private resizeObserver?: ResizeObserver;
+  private visibilityObserver?: IntersectionObserver;
 
   // ---- Home Assistant card API ---------------------------------------------
 
@@ -41,7 +46,10 @@ export abstract class BaseRiveCard<
     if (!config || typeof config !== "object") {
       throw new Error("Invalid configuration");
     }
-    if (!config.src || typeof config.src !== "string") {
+    if (config.src !== undefined && typeof config.src !== "string") {
+      throw new Error("'src' must be the URL of a .riv file");
+    }
+    if (!config.src && !this.defaultSrc()) {
       throw new Error("You must set 'src' to the URL of a .riv file");
     }
     this.validateConfig(config);
@@ -75,14 +83,64 @@ export abstract class BaseRiveCard<
   /** Called when the canvas is clicked. */
   protected handleTap(): void {}
 
-  // ---- Helpers for subclasses ---------------------------------------------
+  /** The .riv used when config has no `src`. Cards that ship their own file override this. */
+  protected defaultSrc(): string | undefined {
+    return undefined;
+  }
 
+  /** Fit used when config has no `fit`. */
+  protected defaultFit(): RiveFitName {
+    return "contain";
+  }
+
+  /** Font assets the card supplies to Rive at load time: asset name → TTF/OTF URL. */
+  protected fontAssets(): Record<string, string> {
+    return { Roboto: ROBOTO_URL };
+  }
+
+  // ---- Data binding helpers (view models) ----------------------------------
+  // Paths use "/" for nested view models, e.g. "day3/high". Missing
+  // properties are ignored, so a .riv without a property doesn't break a card.
+
+  /** The view model instance bound to the artboard (`autoBind`), once loaded. */
+  protected get viewModel(): ViewModelInstance | undefined {
+    return (this.riveReady && this.rive?.viewModelInstance) || undefined;
+  }
+
+  protected setVmString(path: string, value: string): void {
+    const prop = this.viewModel?.string(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected setVmNumber(path: string, value: number): void {
+    const prop = this.viewModel?.number(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected setVmBoolean(path: string, value: boolean): void {
+    const prop = this.viewModel?.boolean(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected setVmEnum(path: string, value: string): void {
+    const prop = this.viewModel?.enum(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected fireVmTrigger(path: string): void {
+    this.viewModel?.trigger(path)?.trigger();
+  }
+
+  // ---- State machine input helpers (legacy) --------------------------------
+
+  /** @deprecated State machine inputs are deprecated in Rive; use the setVm* data binding helpers. */
   protected findInput(name: string): StateMachineInput | undefined {
     const machine = this.config?.state_machine;
     if (!this.rive || !machine) return undefined;
     return this.rive.stateMachineInputs(machine)?.find((i) => i.name === name);
   }
 
+  /** @deprecated Use setVmBoolean (data binding). */
   protected setBooleanInput(name: string, value: boolean): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Boolean && input.value !== value) {
@@ -90,6 +148,7 @@ export abstract class BaseRiveCard<
     }
   }
 
+  /** @deprecated Use setVmNumber (data binding). */
   protected setNumberInput(name: string, value: number): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Number && input.value !== value) {
@@ -97,6 +156,7 @@ export abstract class BaseRiveCard<
     }
   }
 
+  /** @deprecated Use fireVmTrigger (data binding). */
   protected fireTrigger(name: string): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Trigger) input.fire();
@@ -171,16 +231,27 @@ export abstract class BaseRiveCard<
     if (!canvas || !config || !this.isConnected) return;
 
     this.loadError = undefined;
+    const src = config.src || this.defaultSrc()!;
+    const fonts = this.fontAssets();
     const rive = new Rive({
       canvas,
-      src: config.src,
+      src,
       artboard: config.artboard,
       stateMachine: config.state_machine,
       autoplay: true,
+      autoBind: true,
       layout: new Layout({
-        fit: (config.fit as Fit | undefined) ?? Fit.Contain,
+        fit: (config.fit ?? this.defaultFit()) as Fit,
         alignment: Alignment.Center,
       }),
+      assetLoader: (asset: FileAsset) => {
+        const url = asset.isFont ? fonts[asset.name] : undefined;
+        if (!url) return false;
+        void loadFont(url).then((font) => {
+          if (font && this.rive === rive) (asset as FontAsset).setFont(font);
+        });
+        return true;
+      },
       onLoad: () => {
         if (this.rive !== rive) return;
         this.riveReady = true;
@@ -189,7 +260,7 @@ export abstract class BaseRiveCard<
       },
       onLoadError: () => {
         if (this.rive !== rive) return;
-        this.loadError = `Could not load ${config.src}`;
+        this.loadError = `Could not load ${src}`;
       },
     });
     this.rive = rive;
@@ -198,11 +269,21 @@ export abstract class BaseRiveCard<
       if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas();
     });
     this.resizeObserver.observe(canvas);
+
+    // Don't spend frames on a card that's scrolled out of view.
+    this.visibilityObserver = new IntersectionObserver((entries) => {
+      const visible = entries.some((e) => e.isIntersecting);
+      if (visible) this.rive?.startRendering();
+      else this.rive?.stopRendering();
+    });
+    this.visibilityObserver.observe(canvas);
   }
 
   private destroyRive(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    this.visibilityObserver?.disconnect();
+    this.visibilityObserver = undefined;
     this.riveReady = false;
     if (this.rive) {
       this.rive.cleanup();
