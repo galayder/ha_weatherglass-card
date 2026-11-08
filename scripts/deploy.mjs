@@ -35,7 +35,7 @@ if (!files.some((f) => f.endsWith(BUNDLE))) throw new Error("dist/ is empty; run
 
 console.log(`Copying ${files.length} files to ${target}:${REMOTE_DIR}`);
 execFileSync("ssh", [...sshArgs, target, `mkdir -p '${REMOTE_DIR}'`], { stdio: "inherit" });
-execFileSync("scp", ["-P", SSH_PORT, ...sshArgs.slice(2), "-q", ...files, `${target}:${REMOTE_DIR}/`], {
+execFileSync("scp", ["-r", "-P", SSH_PORT, ...sshArgs.slice(2), "-q", ...files, `${target}:${REMOTE_DIR}/`], {
   stdio: "inherit",
 });
 

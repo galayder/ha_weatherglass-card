@@ -89,6 +89,24 @@ export abstract class BaseRiveCard<
   }
 
   /** Fit used when config has no `fit`. */
+  /**
+   * State machine played when config has no `state_machine`. Data binding only
+   * runs inside a playing state machine, so cards that ship their own .riv set this.
+   */
+  protected defaultStateMachine(): string | undefined {
+    return undefined;
+  }
+
+  /** Canvas height used when config has no `height`. */
+  protected defaultHeight(): string {
+    return "200px";
+  }
+
+  /** Re-run syncToRive now (e.g. when data arrives from outside hass, like a forecast). */
+  protected requestSync(): void {
+    this.pushHass();
+  }
+
   protected defaultFit(): RiveFitName {
     return "contain";
   }
@@ -135,7 +153,7 @@ export abstract class BaseRiveCard<
 
   /** @deprecated State machine inputs are deprecated in Rive; use the setVm* data binding helpers. */
   protected findInput(name: string): StateMachineInput | undefined {
-    const machine = this.config?.state_machine;
+    const machine = this.config?.state_machine ?? this.defaultStateMachine();
     if (!this.rive || !machine) return undefined;
     return this.rive.stateMachineInputs(machine)?.find((i) => i.name === name);
   }
@@ -199,7 +217,7 @@ export abstract class BaseRiveCard<
 
   protected override render(): TemplateResult {
     if (!this.config) return html``;
-    const height = this.config.height ?? "200px";
+    const height = this.config.height ?? this.defaultHeight();
     return html`
       <ha-card>
         <div class="stage" style="height: ${height}">
@@ -237,7 +255,7 @@ export abstract class BaseRiveCard<
       canvas,
       src,
       artboard: config.artboard,
-      stateMachine: config.state_machine,
+      stateMachine: config.state_machine ?? this.defaultStateMachine(),
       autoplay: true,
       autoBind: true,
       layout: new Layout({

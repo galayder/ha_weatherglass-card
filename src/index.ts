@@ -1,9 +1,17 @@
 import { RIVE_ENTITY_CARD_TAG, RiveEntityCard } from "./cards/rive-entity-card";
+import { RIVE_WEATHER_CARD_TAG, RiveWeatherCard } from "./cards/rive-weather-card";
 import type { CustomCardEntry } from "./types";
 
 const VERSION = "1.0.0";
 
 const cards: Array<{ tag: string; element: CustomElementConstructor } & Omit<CustomCardEntry, "type">> = [
+  {
+    tag: RIVE_WEATHER_CARD_TAG,
+    element: RiveWeatherCard,
+    name: "Rive Weather Card",
+    description: "Animated weather and 5-day forecast drawn with Rive.",
+    preview: true,
+  },
   {
     tag: RIVE_ENTITY_CARD_TAG,
     element: RiveEntityCard,
