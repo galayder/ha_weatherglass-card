@@ -9,10 +9,20 @@
 // Reads HA_URL and HA_TOKEN from .env.local. Without them it opens the
 // previewer with the file's built-in sample data.
 import { spawn } from "node:child_process";
-import { resolve } from "node:path";
-import { createServer } from "vite";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(import.meta.dirname, "..");
+// Vite 8 (used below to load the card's TypeScript) needs Node 20.19+.
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 20 || (major === 20 && minor < 19)) {
+  console.error(`rive:preview needs Node 20.19 or newer (you have ${process.version}). Run \`nvm use\` first.`);
+  process.exit(1);
+}
+const { createServer } = await import("vite");
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+loadEnvFile(resolve(ROOT, ".env.local"));
 const PROJECT = resolve(ROOT, "rives/source/weather");
 const args = process.argv.slice(2);
 const details = args.includes("--details");
@@ -181,4 +191,13 @@ async function connect(url, token) {
       }),
     close: () => ws.close(),
   };
+}
+
+/** Minimal KEY=value reader for .env.local (no dependency on Node's --env-file flags). */
+function loadEnvFile(path) {
+  if (!existsSync(path)) return;
+  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (match && process.env[match[1]] === undefined) process.env[match[1]] = match[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
 }
