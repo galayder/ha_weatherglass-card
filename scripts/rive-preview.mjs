@@ -1,0 +1,184 @@
+// Opens the weather animation in the Rive previewer with live data from Home
+// Assistant (weather entity, sun, forecasts, language), computed by the card's
+// own code so the preview matches the real card.
+//
+//   npm run rive:preview                       # the card, first weather.* entity
+//   npm run rive:preview -- --details          # the details dialog artboard
+//   npm run rive:preview -- weather.other      # another weather entity
+//
+// Reads HA_URL and HA_TOKEN from .env.local. Without them it opens the
+// previewer with the file's built-in sample data.
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+import { createServer } from "vite";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const PROJECT = resolve(ROOT, "rives/source/weather");
+const args = process.argv.slice(2);
+const details = args.includes("--details");
+const wantedEntity = args.find((a) => a.startsWith("weather."));
+
+const data = await liveData().catch((err) => {
+  console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
+  return [];
+});
+
+const riveArgs = [".", ...(details ? ["--artboard=Details"] : []), ...data.map((d) => `--data=${d}`)];
+if (process.env.PREVIEW_DRY_RUN) {
+  // For checks: print the previewer arguments instead of opening the window.
+  console.log(JSON.stringify(riveArgs));
+  process.exit(0);
+}
+// The card's text fades in when the card fires `reveal`. Setting it with
+// --data at launch leaves the fade stuck, so fire it once after the scene has
+// started, through the previewer's command input, as the card does on HA.
+// Your own typing is passed through afterwards (e.g. `data condition=rainy`).
+const child = spawn("rive", riveArgs, { cwd: PROJECT, stdio: ["pipe", "inherit", "inherit"] });
+child.on("exit", (code) => process.exit(code ?? 0));
+if (!details) setTimeout(() => child.stdin.write("data reveal=1\n"), 1500);
+process.stdin.pipe(child.stdin);
+
+// -----------------------------------------------------------------------------
+
+async function liveData() {
+  const { HA_URL, HA_TOKEN } = process.env;
+  if (!HA_URL || !HA_TOKEN) throw new Error("HA_URL / HA_TOKEN not set in .env.local");
+  const ha = await connect(HA_URL, HA_TOKEN);
+  try {
+    const states = Object.fromEntries((await ha.call({ type: "get_states" })).map((s) => [s.entity_id, s]));
+    const config = await ha.call({ type: "get_config" });
+    const entityId = wantedEntity ?? Object.keys(states).find((id) => id.startsWith("weather."));
+    if (!entityId || !states[entityId]) throw new Error(`no weather entity${wantedEntity ? ` ${wantedEntity}` : ""}`);
+    const language = config.language ?? "en";
+    const { resources } = await ha.call({
+      type: "frontend/get_translations",
+      language,
+      category: "entity_component",
+      integration: ["weather", "sun"],
+    });
+    const daily = await ha.firstForecast(entityId, "daily");
+    const hourly = details ? await ha.firstForecast(entityId, "hourly") : undefined;
+    const hass = fakeHass(states, config, language, resources);
+
+    // Load the card's TypeScript modules through Vite.
+    const vite = await createServer({ root: ROOT, logLevel: "error", server: { middlewareMode: true }, appType: "custom" });
+    try {
+      if (details) {
+        const { buildDetailsValues } = await vite.ssrLoadModule("/src/weather/details.ts");
+        return detailsData(buildDetailsValues(hass, entityId, hourly ?? daily));
+      }
+      const { buildWeatherValues } = await vite.ssrLoadModule("/src/weather/values.ts");
+      return cardData(buildWeatherValues(hass, entityId, daily));
+    } finally {
+      await vite.close();
+    }
+  } finally {
+    ha.close();
+  }
+}
+
+function cardData(v) {
+  return [
+    `condition=${v.condition}`, `isNight=${v.isNight}`, `conditionLabel=${v.conditionLabel}`,
+    `location=${v.location}`, `temperature=${v.temperature}`, `highLow=${v.highLow}`,
+    `windSpeed=${v.windSpeed}`, `moonPhase=${v.moonPhase}`, "showCurrent=true", "showForecast=true",
+    ...slots("day", v.days),
+  ];
+}
+
+function detailsData(v) {
+  return [
+    `condition=${v.condition}`, `isNight=${v.isNight}`, `conditionLabel=${v.conditionLabel}`,
+    `location=${v.location}`, `temperature=${v.temperature}`, `windSpeed=${v.windSpeed}`, `moonPhase=${v.moonPhase}`,
+    ...slots("hour", v.hours),
+    `windLabel=${v.wind.label}`, `windValue=${v.wind.value}`, `windDirection=${v.wind.direction}`, `windBearing=${v.wind.bearing}`,
+    `humidityLabel=${v.humidity.label}`, `humidityValue=${v.humidity.value}`, `humidity=${v.humidity.level}`,
+    `pressureLabel=${v.pressure.label}`, `pressureValue=${v.pressure.value}`,
+    `uvLabel=${v.uv.label}`, `uvValue=${v.uv.value}`,
+    `sunriseLabel=${v.sun.sunriseLabel}`, `sunrise=${v.sun.sunrise}`,
+    `sunsetLabel=${v.sun.sunsetLabel}`, `sunset=${v.sun.sunset}`, `sunProgress=${v.sun.progress}`,
+  ];
+}
+
+function slots(prefix, list) {
+  return list.flatMap((d, i) => {
+    const p = `${prefix}${i + 1}`;
+    return [`${p}/name=${d.name}`, `${p}/high=${d.high}`, `${p}/low=${d.low}`, `${p}/condition=${d.condition}`,
+      `${p}/visible=${d.visible}`, `${p}/night=${d.night}`];
+  });
+}
+
+/** Just enough of the frontend's `hass` for the card's value builders. */
+function fakeHass(states, config, language, resources) {
+  const t = (key) => resources[key];
+  const units = { temperature: "temperature_unit", pressure: "pressure_unit", wind_speed: "wind_speed_unit",
+    visibility: "visibility_unit", precipitation: "precipitation_unit", dew_point: "temperature_unit", apparent_temperature: "temperature_unit" };
+  const percent = new Set(["humidity", "cloud_coverage"]);
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  return {
+    states,
+    locale: { language },
+    config: { time_zone: config.time_zone, latitude: config.latitude },
+    language,
+    themes: { darkMode: true },
+    connection: { subscribeMessage: async () => async () => undefined },
+    callService: async () => undefined,
+    formatEntityState: (e, state = e.state) => {
+      const domain = e.entity_id.split(".")[0];
+      return t(`component.${domain}.entity_component._.state.${state}`) ?? state;
+    },
+    formatEntityAttributeValue: (e, attribute, value = e.attributes[attribute]) => {
+      const text = typeof value === "number" ? number.format(value) : String(value);
+      if (percent.has(attribute)) return `${text}%`;
+      const unit = units[attribute] ? e.attributes[units[attribute]] : undefined;
+      return unit ? `${text} ${unit}` : text;
+    },
+    formatEntityAttributeName: (e, attribute) => {
+      const domain = e.entity_id.split(".")[0];
+      // Same fallback as the frontend: "next_rising" → "Next rising".
+      return t(`component.${domain}.entity_component._.state_attributes.${attribute}.name`)
+        ?? attribute.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+    },
+  };
+}
+
+async function connect(url, token) {
+  const ws = new WebSocket(`${url.replace(/^http/, "ws")}/api/websocket`);
+  let id = 0;
+  const pending = new Map();
+  const events = new Map();
+  await new Promise((resolveAuth, reject) => {
+    ws.addEventListener("error", () => reject(new Error(`cannot connect to ${url}`)));
+    ws.addEventListener("message", (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === "auth_required") ws.send(JSON.stringify({ type: "auth", access_token: token }));
+      else if (m.type === "auth_ok") resolveAuth();
+      else if (m.type === "auth_invalid") reject(new Error("HA rejected HA_TOKEN"));
+      else if (m.type === "result" && pending.has(m.id)) {
+        const p = pending.get(m.id);
+        pending.delete(m.id);
+        m.success ? p.ok(m.result) : p.fail(new Error(m.error?.message ?? "call failed"));
+      } else if (m.type === "event" && events.has(m.id)) events.get(m.id)(m.event);
+    });
+  });
+  const send = (msg) => {
+    const msgId = ++id;
+    ws.send(JSON.stringify({ id: msgId, ...msg }));
+    return msgId;
+  };
+  return {
+    call: (msg) => new Promise((ok, fail) => pending.set(send(msg), { ok, fail })),
+    /** First forecast event for an entity, or undefined if none arrives within 5 s. */
+    firstForecast: (entity_id, forecast_type) =>
+      new Promise((ok) => {
+        const timer = setTimeout(() => ok(undefined), 5000);
+        const msgId = send({ type: "weather/subscribe_forecast", entity_id, forecast_type });
+        pending.set(msgId, { ok: () => undefined, fail: () => (clearTimeout(timer), ok(undefined)) });
+        events.set(msgId, (event) => {
+          clearTimeout(timer);
+          ok(event.forecast ?? undefined);
+        });
+      }),
+    close: () => ws.close(),
+  };
+}

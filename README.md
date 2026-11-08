@@ -117,15 +117,15 @@ Requires Node 24 (`nvm use`) and, for the animation, the
 | `npm test` | Unit tests (Vitest) |
 | `npm run rive:build` | Regenerate and publish `rives/source/weather` → `rives/compiled/weather.riv` |
 | `npm run rive:validate` | Check `.riv` headers in `rives/compiled/` |
-| `npm run rive:preview` | Open the weather animation in the Rive previewer with its text revealed |
+| `npm run rive:preview` | Open the weather animation in the Rive previewer with live data from Home Assistant (`-- --details` for the dialog, `-- weather.other` for another entity) |
 | `npm run deploy` | Build, copy `dist/` to Home Assistant over SSH and register the resource (needs `.env.local`) |
 
 The weather animation is generated: edit `rives/source/weather/tools/generate.mjs`,
-not `scene.rml`. Preview it with `npm run rive:preview`: the card's text stays
-invisible until the `reveal` trigger fires (the card fires it on Home Assistant),
-so a plain `rive .` shows the scene without text. Type `data reveal=1` in the
-previewer's terminal to replay the fade-in, or `data condition=rainy`,
-`data isNight=true` to try other weather. The Details artboard has no fade-in.
+not `scene.rml`. Preview it with `npm run rive:preview`: it reads your current
+weather from Home Assistant (`.env.local`), computes the values with the card's own
+code and opens the previewer with them, then fires `reveal` so the text fades in.
+Type `data condition=rainy`, `data isNight=true` or `data reveal=1` in that terminal
+to try other states. Without `.env.local` it shows the file's sample data.
 
 `.env.local` (never committed):
 

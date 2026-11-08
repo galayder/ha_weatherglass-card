@@ -12,7 +12,7 @@
     "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs",
     "test": "vitest run",
     "rive:build": "node scripts/build-rive.mjs",
-    "rive:preview": "cd rives/source/weather && rive . --data=reveal=1"
+    "rive:preview": "node --env-file-if-exists=.env.local scripts/rive-preview.mjs"
   },
   "keywords": [
     "home-assistant",
