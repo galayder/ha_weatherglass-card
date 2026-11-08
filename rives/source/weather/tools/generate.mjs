@@ -450,7 +450,49 @@ const card = `
     </LayoutComponent>`;
 
 // ---- state machine: one layer per looping animation ---------------------------------
-const layers = anims.map((a) => {
+// ---- reveal: texts stay transparent until the card fires `reveal` ---------------------
+// Staggered top to bottom, 250 ms each, 60 ms apart; finished in under 1 s.
+// Opacity only: layout owns text positions, so keying y would fight it.
+const REVEAL_ORDER = [
+  ["0:40"], ["0:42"], ["0:44"], ["0:46"],
+  ...[1, 2, 3, 4, 5].map((i) => [2, 6, 8].map((o) => `0:${100 + i * 10 + o}`)),
+];
+const hidden = { name: "Text Hidden", frames: 1, loop: "oneShot", keyed: [], id: id() };
+const reveal = { name: "Text Reveal", frames: 0, loop: "oneShot", keyed: [], id: id() };
+REVEAL_ORDER.forEach((ids, step) => {
+  const start = step * 4; // 4 frames ≈ 67 ms
+  for (const tid of ids) {
+    key(hidden, tid, "opacity", [[0, 0]], false);
+    key(reveal, tid, "opacity", [[0, 0], [start, 0], [start + 15, 1]]);
+  }
+  reveal.frames = Math.max(reveal.frames, start + 15);
+});
+const hiddenState = id(); // initial: hidden, waits for the trigger
+const restartState = id(); // trigger lands here, hides texts, moves straight on
+const revealState = id();
+const revealLayer = `<StateMachineLayer name="Reveal" id="${id()}">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="${restartState}">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:600-0:620" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="${hiddenState}"/></EntryState>
+                <AnimationState x="200" y="0" animationId="${hidden.id}" id="${hiddenState}"/>
+                <AnimationState x="400" y="0" animationId="${hidden.id}" id="${restartState}">
+                    <StateTransition stateToId="${revealState}"/>
+                </AnimationState>
+                <AnimationState x="400" y="120" animationId="${reveal.id}" id="${revealState}"/>
+            </StateMachineLayer>`;
+
+const layers = [revealLayer, ...anims.map((a) => {
   const stateId = id();
   return `<StateMachineLayer name="${a.name}" id="${id()}">
                 <AnyState x="200" y="-120"/>
@@ -458,7 +500,7 @@ const layers = anims.map((a) => {
                 <EntryState><StateTransition stateToId="${stateId}"/></EntryState>
                 <AnimationState x="200" animationId="${a.id}" id="${stateId}"/>
             </StateMachineLayer>`;
-});
+})];
 
 const out = `<Rive version="1" kind="fragment">
 <Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="230" name="Weather" id="0:2">
@@ -468,7 +510,7 @@ ${card}
     <StateMachine name="Weather SM" id="0:7">
             ${layers.join("\n            ")}
     </StateMachine>
-    ${anims.map(renderAnim).join("\n    ")}
+    ${[hidden, reveal, ...anims].map(renderAnim).join("\n    ")}
 </Artboard>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
@@ -511,6 +553,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceString propertyValue="Home" viewModelPropertyId="0:604"/>
         <ViewModelInstanceString propertyValue="3.9 °C" viewModelPropertyId="0:605"/>
         <ViewModelInstanceString propertyValue="3.9 °C / 3.7 °C" viewModelPropertyId="0:606"/>
+        <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>
 </ViewModel>

@@ -6,32 +6,32 @@ import { defineConfig, type Plugin } from "vite";
 const require = createRequire(import.meta.url);
 
 /**
- * Copies the Rive engine (.wasm) next to the bundle so Home Assistant serves it
- * locally instead of the runtime fetching it from a CDN. See src/rive-runtime.ts.
+ * Copies runtime assets next to the bundle so Home Assistant serves them
+ * itself (see src/assets.ts): the Rive engine (.wasm), the cards' .riv files
+ * and the Roboto font (Rive can't read HA's WOFF2 fonts).
  */
-function riveWasm(): Plugin {
-  const files = ["rive.wasm", "rive_fallback.wasm"];
+function riveAssets(): Plugin {
+  const files: Record<string, string> = {
+    "rive.wasm": require.resolve("@rive-app/webgl2/rive.wasm"),
+    "rive_fallback.wasm": require.resolve("@rive-app/webgl2/rive_fallback.wasm"),
+    "weather.riv": resolve(import.meta.dirname, "rives/compiled/weather.riv"),
+    "fonts/Roboto.ttf": resolve(import.meta.dirname, "rives/source/weather/fonts/Roboto.ttf"),
+  };
   return {
-    name: "rive-wasm",
+    name: "rive-assets",
     buildStart() {
-      for (const file of files) {
-        this.addWatchFile(require.resolve(`@rive-app/webgl2/${file}`));
-      }
+      for (const source of Object.values(files)) this.addWatchFile(source);
     },
     generateBundle() {
-      for (const file of files) {
-        this.emitFile({
-          type: "asset",
-          fileName: file,
-          source: readFileSync(require.resolve(`@rive-app/webgl2/${file}`)),
-        });
+      for (const [fileName, source] of Object.entries(files)) {
+        this.emitFile({ type: "asset", fileName, source: readFileSync(source) });
       }
     },
   };
 }
 
 export default defineConfig({
-  plugins: [riveWasm()],
+  plugins: [riveAssets()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

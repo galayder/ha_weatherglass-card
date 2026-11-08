@@ -13986,25 +13986,42 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 	})());
 }));
 Z(), Ve();
-var Ue = He(), We = "2.49.4", Ge = import.meta.url, Ke = (e) => new URL(`${e}?v=${We}`, Ge).href;
+var Ue = He(), We = "2.49.4", Ge = import.meta.url;
+function Ke(e) {
+	return new URL(`${e}?v=${We}`, Ge).href;
+}
 Ue.RuntimeLoader.setWasmUrl(Ke("rive.wasm")), Ue.RuntimeLoader.setWasmFallbackUrl(Ke("rive_fallback.wasm"));
+// src/fonts/font-loader.ts
+var qe = Ke("fonts/Roboto.ttf"), Je = /* @__PURE__ */ new Map(), Ye = /* @__PURE__ */ new Set();
+function Xe(e) {
+	let t = Je.get(e);
+	return t || (t = Ze(e).catch((t) => {
+		Je.delete(e), Ye.has(e) || (Ye.add(e), console.warn(`ha-rive-cards: could not load font ${e}`, t));
+	}), Je.set(e, t)), t;
+}
+async function Ze(e) {
+	let t = await fetch(e);
+	if (!t.ok) throw Error(`HTTP ${t.status}`);
+	return (0, Ue.decodeFont)(new Uint8Array(await t.arrayBuffer()));
+}
 // \0@oxc-project+runtime@0.156.0/helpers/esm/decorate.js
-function qe(e, t, n, r) {
+function Qe(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
-var Je = t((() => {}));
+var $e = t((() => {}));
 // src/cards/base-rive-card.ts
-Je();
-var Ye = class extends X {
+$e();
+var et = class extends X {
 	constructor(...e) {
 		super(...e), this.riveReady = !1;
 	}
 	setConfig(e) {
 		if (!e || typeof e != "object") throw Error("Invalid configuration");
-		if (!e.src || typeof e.src != "string") throw Error("You must set 'src' to the URL of a .riv file");
+		if (e.src !== void 0 && typeof e.src != "string") throw Error("'src' must be the URL of a .riv file");
+		if (!e.src && !this.defaultSrc()) throw Error("You must set 'src' to the URL of a .riv file");
 		this.validateConfig(e), this.config = { ...e };
 	}
 	getCardSize() {
@@ -14021,6 +14038,35 @@ var Ye = class extends X {
 		return H;
 	}
 	handleTap() {}
+	defaultSrc() {}
+	defaultFit() {
+		return "contain";
+	}
+	fontAssets() {
+		return { Roboto: qe };
+	}
+	get viewModel() {
+		return this.riveReady && this.rive?.viewModelInstance || void 0;
+	}
+	setVmString(e, t) {
+		let n = this.viewModel?.string(e);
+		n && n.value !== t && (n.value = t);
+	}
+	setVmNumber(e, t) {
+		let n = this.viewModel?.number(e);
+		n && n.value !== t && (n.value = t);
+	}
+	setVmBoolean(e, t) {
+		let n = this.viewModel?.boolean(e);
+		n && n.value !== t && (n.value = t);
+	}
+	setVmEnum(e, t) {
+		let n = this.viewModel?.enum(e);
+		n && n.value !== t && (n.value = t);
+	}
+	fireVmTrigger(e) {
+		this.viewModel?.trigger(e)?.trigger();
+	}
 	findInput(e) {
 		let t = this.config?.state_machine;
 		if (this.rive && t) return this.rive.stateMachineInputs(t)?.find((t) => t.name === e);
@@ -14073,29 +14119,38 @@ var Ye = class extends X {
 		let e = this.canvas, t = this.config;
 		if (!e || !t || !this.isConnected) return;
 		this.loadError = void 0;
-		let n = new Ue.Rive({
+		let n = t.src || this.defaultSrc(), r = this.fontAssets(), i = new Ue.Rive({
 			canvas: e,
-			src: t.src,
+			src: n,
 			artboard: t.artboard,
 			stateMachine: t.state_machine,
 			autoplay: !0,
+			autoBind: !0,
 			layout: new Ue.Layout({
-				fit: t.fit ?? Ue.Fit.Contain,
+				fit: t.fit ?? this.defaultFit(),
 				alignment: Ue.Alignment.Center
 			}),
+			assetLoader: (e) => {
+				let t = e.isFont ? r[e.name] : void 0;
+				return t ? (Xe(t).then((t) => {
+					t && this.rive === i && e.setFont(t);
+				}), !0) : !1;
+			},
 			onLoad: () => {
-				this.rive === n && (this.riveReady = !0, n.resizeDrawingSurfaceToCanvas(), this.pushHass());
+				this.rive === i && (this.riveReady = !0, i.resizeDrawingSurfaceToCanvas(), this.pushHass());
 			},
 			onLoadError: () => {
-				this.rive === n && (this.loadError = `Could not load ${t.src}`);
+				this.rive === i && (this.loadError = `Could not load ${n}`);
 			}
 		});
-		this.rive = n, this.resizeObserver = new ResizeObserver(() => {
+		this.rive = i, this.resizeObserver = new ResizeObserver(() => {
 			this.riveReady && this.rive?.resizeDrawingSurfaceToCanvas();
-		}), this.resizeObserver.observe(e);
+		}), this.resizeObserver.observe(e), this.visibilityObserver = new IntersectionObserver((e) => {
+			e.some((e) => e.isIntersecting) ? this.rive?.startRendering() : this.rive?.stopRendering();
+		}), this.visibilityObserver.observe(e);
 	}
 	destroyRive() {
-		this.resizeObserver?.disconnect(), this.resizeObserver = void 0, this.riveReady = !1, this.rive &&= (this.rive.cleanup(), void 0);
+		this.resizeObserver?.disconnect(), this.resizeObserver = void 0, this.visibilityObserver?.disconnect(), this.visibilityObserver = void 0, this.riveReady = !1, this.rive &&= (this.rive.cleanup(), void 0);
 	}
 	pushHass() {
 		this.hass && this.rive && this.riveReady && this.syncToRive(this.hass, this.rive);
@@ -14129,10 +14184,10 @@ var Ye = class extends X {
   `;
 	}
 };
-qe([Ee({ attribute: !1 })], Ye.prototype, "hass", void 0), qe([Ae()], Ye.prototype, "config", void 0), qe([Ae()], Ye.prototype, "loadError", void 0), qe([Fe("canvas")], Ye.prototype, "canvas", void 0);
+Qe([Ee({ attribute: !1 })], et.prototype, "hass", void 0), Qe([Ae()], et.prototype, "config", void 0), Qe([Ae()], et.prototype, "loadError", void 0), Qe([Fe("canvas")], et.prototype, "canvas", void 0);
 // src/editors/rive-entity-card-editor.ts
-var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et = t((() => {
-	Z(), Ve(), Je(), Ze = [
+var tt = /* @__PURE__ */ r({ RiveEntityCardEditor: () => it }), nt, rt, it, at = t((() => {
+	Z(), Ve(), $e(), nt = [
 		{
 			name: "entity",
 			required: !0,
@@ -14187,7 +14242,7 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 			name: "bindings",
 			selector: { object: {} }
 		}
-	], Qe = {
+	], rt = {
 		entity: "Entity",
 		src: "Rive file URL (e.g. /local/rives/light.riv)",
 		artboard: "Artboard (optional)",
@@ -14196,7 +14251,7 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 		height: "Height (e.g. 200px)",
 		tap_action: "Tap action",
 		bindings: "Input bindings (list of { input, type, attribute? })"
-	}, $e = class extends X {
+	}, it = class extends X {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -14205,8 +14260,8 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
-        .schema=${Ze}
-        .computeLabel=${(e) => Qe[e.name] ?? e.name}
+        .schema=${nt}
+        .computeLabel=${(e) => rt[e.name] ?? e.name}
         @value-changed=${this.onValueChanged}
       ></ha-form>
     `;
@@ -14218,8 +14273,8 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 				composed: !0
 			}));
 		}
-	}, qe([Ee({ attribute: !1 })], $e.prototype, "hass", void 0), qe([Ae()], $e.prototype, "config", void 0), customElements.get("rive-entity-card-editor") || customElements.define("rive-entity-card-editor", $e);
-})), tt = /* @__PURE__ */ new Set([
+	}, Qe([Ee({ attribute: !1 })], it.prototype, "hass", void 0), Qe([Ae()], it.prototype, "config", void 0), customElements.get("rive-entity-card-editor") || customElements.define("rive-entity-card-editor", it);
+})), ot = /* @__PURE__ */ new Set([
 	"on",
 	"open",
 	"opening",
@@ -14227,9 +14282,9 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 	"playing",
 	"unlocked",
 	"active"
-]), nt = "rive-entity-card", rt = class extends Ye {
+]), st = "rive-entity-card", ct = class extends et {
 	static async getConfigElement() {
-		return await Promise.resolve().then(() => (et(), Xe)), document.createElement("rive-entity-card-editor");
+		return await Promise.resolve().then(() => (at(), tt)), document.createElement("rive-entity-card-editor");
 	}
 	static getStubConfig(e) {
 		return {
@@ -14263,10 +14318,10 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 		this.lastState = n.state;
 		for (let e of this.config.bindings ?? []) switch (e.type) {
 			case "boolean":
-				this.setBooleanInput(e.input, tt.has(n.state));
+				this.setBooleanInput(e.input, ot.has(n.state));
 				break;
 			case "number": {
-				let t = it(n, e.attribute);
+				let t = lt(n, e.attribute);
 				t !== void 0 && this.setNumberInput(e.input, t);
 				break;
 			}
@@ -14277,23 +14332,23 @@ var Xe = /* @__PURE__ */ r({ RiveEntityCardEditor: () => $e }), Ze, Qe, $e, et =
 		this.hass && this.config && this.config.tap_action !== "none" && this.hass.callService("homeassistant", "toggle", { entity_id: this.config.entity });
 	}
 };
-function it(e, t) {
+function lt(e, t) {
 	let n = t ? e.attributes[t] : e.state, r = typeof n == "number" ? n : Number.parseFloat(String(n));
 	return Number.isFinite(r) ? r : void 0;
 }
 // src/index.ts
-var at = "1.0.0", ot = [{
-	tag: nt,
-	element: rt,
+var ut = "1.0.0", dt = [{
+	tag: st,
+	element: ct,
 	name: "Rive Entity Card",
 	description: "Animate an entity with a Rive state machine.",
 	preview: !1
 }];
 window.customCards = window.customCards ?? [];
-for (let { tag: e, element: t, ...n } of ot) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
+for (let { tag: e, element: t, ...n } of dt) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
 	type: e,
 	...n
 });
-console.info(`%c HA-RIVE-CARDS %c v${at} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
+console.info(`%c HA-RIVE-CARDS %c v${ut} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
 
 //# sourceMappingURL=ha-rive-cards.js.map
