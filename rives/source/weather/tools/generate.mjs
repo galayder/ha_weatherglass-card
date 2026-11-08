@@ -164,12 +164,25 @@ const distFromFull = [T.fn("sqrt"), T.fn("pow"), T.input, T.op("-"), T.v(0.5), T
 
 // Moon phase (0 new, 0.5 full) → which half is lit, and the terminator ellipse.
 const MOON_R = 11;
-const MOON_RIGHT_LIT = formula("Moon Right Lit", clamp01([T.open, T.v(0.5), T.op("-"), T.input, T.close, T.op("*"), T.v(1000)]));
-const MOON_LEFT_LIT = formula("Moon Left Lit", clamp01([T.open, T.input, T.op("-"), T.v(0.5), T.close, T.op("*"), T.v(1000)]));
+// Within NEW_MOON of new moon the crescent would be thinner than a pixel and
+// render as a broken dotted rim, so the moon is drawn fully dark instead.
+const NEW_MOON = 0.015;
+const MOON_RIGHT_LIT = formula("Moon Right Lit", [
+  ...clamp01([T.open, T.v(0.5), T.op("-"), T.input, T.close, T.op("*"), T.v(1000)]), T.op("*"),
+  ...clamp01([T.open, T.input, T.op("-"), T.v(NEW_MOON), T.close, T.op("*"), T.v(1000)]),
+]);
+const MOON_LEFT_LIT = formula("Moon Left Lit", [
+  ...clamp01([T.open, T.input, T.op("-"), T.v(0.5), T.close, T.op("*"), T.v(1000)]), T.op("*"),
+  ...clamp01([T.open, T.v(1 - NEW_MOON), T.op("-"), T.input, T.close, T.op("*"), T.v(1000)]),
+]);
 const MOON_GIBBOUS = formula("Moon Gibbous", clamp01([T.open, T.v(0.25), T.op("-"), ...distFromFull, T.close, T.op("*"), T.v(1000)]));
 const MOON_CRESCENT = formula("Moon Crescent", clamp01([T.open, ...distFromFull, T.op("-"), T.v(0.25), T.close, T.op("*"), T.v(1000)]));
-const MOON_TERMINATOR_WIDTH = formula("Moon Terminator Width",
-  [T.v(2 * MOON_R), T.op("*"), T.fn("sqrt"), T.fn("pow"), T.fn("cos"), T.v(6.2831853), T.op("*"), T.input, T.close, T.sep, T.v(2), T.close, T.close]);
+// Terminator width = 2R·|cos 2πp|. For the dark (crescent) overlay it is
+// capped at 0.8 so a crescent stays at least ~1.5 px wide on screen; the lit
+// (gibbous) overlay is uncapped so the full moon is a full disc.
+const absCos = [T.fn("sqrt"), T.fn("pow"), T.fn("cos"), T.v(6.2831853), T.op("*"), T.input, T.close, T.sep, T.v(2), T.close, T.close];
+const MOON_LIT_WIDTH = formula("Moon Lit Terminator Width", [T.v(2 * MOON_R), T.op("*"), ...absCos]);
+const MOON_DARK_WIDTH = formula("Moon Dark Terminator Width", [T.v(2 * MOON_R), T.op("*"), T.fn("min"), T.v(0.8), T.sep, ...absCos, T.close]);
 
 const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
@@ -464,11 +477,13 @@ const icon = (label, path, night) => {
             <CubicDetachedVertex x="0" y="${R}" inRotation="0" inDistance="${k}" outRotation="-1.5707964" outDistance="0"/>
         </PointsPath>`;
     const phaseBind = (key, conv) => `<DataBindContext sourcePathIds="${VM.moon}" propertyKey="${key}" converterId="${conv}"/>`;
-    const terminator = (name, color, conv) => shape(name,
-      `${phaseBind(18, conv)}<Ellipse width="${2 * R}" height="${2 * R}" originX="0.5" originY="0.5" name="E">${phaseBind(20, MOON_TERMINATOR_WIDTH)}</Ellipse>${fill(color)}`);
+    // The dark terminator is a hair taller than the lit halves it covers, so
+    // their anti-aliased edges don't leak a light rim.
+    const terminator = (name, color, conv, widthConv, extra = 0) => shape(name,
+      `${phaseBind(18, conv)}<Ellipse width="${2 * R}" height="${2 * R + extra}" originX="0.5" originY="0.5" name="E">${phaseBind(20, widthConv)}</Ellipse>${fill(color)}`);
     return node("Moon", `
-        ${terminator("Lit Terminator", MOON_LIT, MOON_GIBBOUS)}
-        ${terminator("Dark Terminator", MOON_DARK, MOON_CRESCENT)}
+        ${terminator("Lit Terminator", MOON_LIT, MOON_GIBBOUS, MOON_LIT_WIDTH)}
+        ${terminator("Dark Terminator", MOON_DARK, MOON_CRESCENT, MOON_DARK_WIDTH, 1)}
         ${shape("Right Half", `${phaseBind(18, MOON_RIGHT_LIT)}${half}${fill(MOON_LIT)}`)}
         ${shape("Left Half", `${phaseBind(18, MOON_LEFT_LIT)}${half}${fill(MOON_LIT)}`, `scaleX="-1"`)}
         ${shape("Dark Disc", ellipse(0, 0, 2 * R) + fill(MOON_DARK))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
