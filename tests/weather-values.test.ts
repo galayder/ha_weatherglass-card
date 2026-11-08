@@ -132,3 +132,33 @@ test("temperatures are rounded to whole degrees without a negative zero", () => 
   expect(v.days[0].low).toBe("0°");
   expect(v.highLow).toBe("8 °C / 0 °C");
 });
+
+// Cloud speed follows wind; moon icon follows the lunar phase.
+const withAttrs = (attributes: Record<string, unknown>, latitude?: number) => {
+  const h = fakeHass({ "weather.forecast_home": { state: "cloudy", attributes: { temperature: 4, ...attributes } } });
+  if (latitude !== undefined) h.config.latitude = latitude;
+  return h;
+};
+
+test("wind speed is converted to km/h", () => {
+  const kmh = (a: Record<string, unknown>) => buildWeatherValues(withAttrs(a), "weather.forecast_home", undefined).windSpeed;
+  expect(kmh({ wind_speed: 7.2, wind_speed_unit: "km/h" })).toBeCloseTo(7.2);
+  expect(kmh({ wind_speed: 2, wind_speed_unit: "m/s" })).toBeCloseTo(7.2);
+  expect(kmh({ wind_speed: 10, wind_speed_unit: "mph" })).toBeCloseTo(16.09, 1);
+  expect(kmh({ wind_speed: 10, wind_speed_unit: "kn" })).toBeCloseTo(18.52, 1);
+  expect(kmh({ wind_speed: 10, wind_speed_unit: "ft/s" })).toBeCloseTo(10.97, 1);
+});
+
+test("unknown wind speed is -1", () => {
+  const kmh = (a: Record<string, unknown>) => buildWeatherValues(withAttrs(a), "weather.forecast_home", undefined).windSpeed;
+  expect(kmh({})).toBe(-1);
+  expect(kmh({ wind_speed: 5, wind_speed_unit: "furlongs" })).toBe(-1);
+});
+
+test("moon phase is mirrored in the southern hemisphere", () => {
+  const now = new Date("2024-01-18T03:53:00Z"); // first quarter
+  const north = buildWeatherValues(withAttrs({}, 50), "weather.forecast_home", undefined, undefined, now).moonPhase;
+  const south = buildWeatherValues(withAttrs({}, -33), "weather.forecast_home", undefined, undefined, now).moonPhase;
+  expect(north).toBeCloseTo(0.25, 1);
+  expect(south).toBeCloseTo(0.75, 1);
+});

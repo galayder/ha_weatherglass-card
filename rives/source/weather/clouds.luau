@@ -3,11 +3,14 @@
 --
 -- coverage, darkness and night are bound in scene.rml to the weather
 -- condition through eased converters, so a weather change crossfades here too.
+-- wind is the provider's wind speed in km/h (-1 when unknown) and sets how
+-- fast the clouds drift.
 
 type Clouds = {
     coverage: Input<number>,
     darkness: Input<number>,
     night: Input<number>,
+    wind: Input<number>,
 
     canvas: GPUCanvas?,
     pipeline: GPUPipeline?,
@@ -17,7 +20,10 @@ type Clouds = {
     uniforms: buffer,
     size: Vector,
     scale: number,
-    time: number,
+    -- Drift distance so far, in 'seconds at normal speed'; integrating it
+    -- (rather than time × speed) means a wind change never makes clouds jump.
+    drift: number,
+    speed: number,
 }
 
 local UNIFORM_BYTES = 32
@@ -76,10 +82,23 @@ local function resize(self: Clouds, size: Vector, scale: number)
     resizeCanvas(self)
 end
 
+-- Wind (km/h) → drift speed multiplier: calm air still moves a little, a gale
+-- races. Unknown wind keeps the normal speed.
+local function windFactor(wind: number): number
+    if wind < 0 then
+        return 1
+    end
+    return math.clamp(0.35 + wind / 10, 0.35, 4)
+end
+
 local function advance(self: Clouds, seconds: number): boolean
-    -- Wrap well before float precision suffers; the noise has no visible seam
-    -- at this period because the drift is slow.
-    self.time = (self.time + math.min(seconds, 0.1)) % 3600
+    local dt = math.min(seconds, 0.1)
+    -- Ease towards the target speed over a few seconds.
+    local target = windFactor(self.wind)
+    self.speed += (target - self.speed) * math.min(1, dt * 0.6)
+    -- Wrap well before float precision suffers; the drift is slow enough
+    -- that the wrap is never visible.
+    self.drift = (self.drift + dt * self.speed) % 3600
     return true
 end
 
@@ -101,7 +120,7 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 0, canvas.width)
     buffer.writef32(data, 4, canvas.height)
     buffer.writef32(data, 8, s)
-    buffer.writef32(data, 12, self.time)
+    buffer.writef32(data, 12, self.drift)
     buffer.writef32(data, 16, coverage)
     buffer.writef32(data, 20, math.clamp(self.darkness, 0, 1))
     buffer.writef32(data, 24, math.clamp(self.night, 0, 1))
@@ -128,6 +147,7 @@ return function(context: Context): Layout<Clouds>
         coverage = 0,
         darkness = 0,
         night = 0,
+        wind = -1,
         canvas = nil,
         pipeline = nil,
         ubo = nil,
@@ -136,7 +156,8 @@ return function(context: Context): Layout<Clouds>
         uniforms = buffer.create(UNIFORM_BYTES),
         size = Vector.xy(0, 0),
         scale = 1,
-        time = 0,
+        drift = 0,
+        speed = 1,
 
         init = init,
         resize = resize,

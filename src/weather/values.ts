@@ -1,4 +1,5 @@
 import type { HassEntity, HomeAssistant } from "../types";
+import { moonPhase } from "./moon";
 
 /** Values of the `Condition` enum in the Rive file, in the same order. */
 export type ConditionValue =
@@ -40,6 +41,10 @@ export interface WeatherValues {
   location: string;
   temperature: string;
   highLow: string;
+  /** Wind speed in km/h, or -1 when the provider doesn't report it. Drives cloud speed. */
+  windSpeed: number;
+  /** Lunar phase 0..1 (0 new, 0.5 full), mirrored in the southern hemisphere so the lit side is right. */
+  moonPhase: number;
   /** Always five entries; slots without data have `visible: false`. */
   days: DayValues[];
 }
@@ -77,6 +82,7 @@ export function buildWeatherValues(
   entityId: string,
   forecast: ForecastItem[] | undefined,
   nameOverride?: string,
+  now: Date = new Date(),
 ): WeatherValues {
   const entity = hass.states[entityId];
   const language = hass.locale.language;
@@ -95,6 +101,8 @@ export function buildWeatherValues(
       ? hass.formatEntityAttributeValue(entity!, "temperature", wholeDegrees(entity!.attributes.temperature as number))
       : "",
     highLow: highLow(hass, entity, forecast?.[0]),
+    windSpeed: windKmh(entity),
+    moonPhase: hemispherePhase(moonPhase(now), hass.config.latitude),
     days,
   };
 }
@@ -122,6 +130,26 @@ function highLow(hass: HomeAssistant, entity: HassEntity | undefined, today: For
     .filter((n): n is number => typeof n === "number")
     .map((n) => hass.formatEntityAttributeValue(entity, "temperature", wholeDegrees(n)))
     .join(" / ");
+}
+
+const WIND_TO_KMH: Record<string, number> = {
+  "km/h": 1,
+  "m/s": 3.6,
+  mph: 1.609344,
+  kn: 1.852,
+  "ft/s": 1.09728,
+};
+
+function windKmh(entity: HassEntity | undefined): number {
+  const speed = entity?.attributes.wind_speed;
+  const unit = entity?.attributes.wind_speed_unit;
+  const factor = typeof unit === "string" ? WIND_TO_KMH[unit] : undefined;
+  return typeof speed === "number" && factor !== undefined ? speed * factor : -1;
+}
+
+/** In the southern hemisphere the moon is seen upside down: waxing is lit on the left. */
+function hemispherePhase(phase: number, latitude: number | undefined): number {
+  return latitude !== undefined && latitude < 0 ? (1 - phase) % 1 : phase;
 }
 
 /** Temperatures are shown in whole degrees; `|| 0` turns -0 into 0. */

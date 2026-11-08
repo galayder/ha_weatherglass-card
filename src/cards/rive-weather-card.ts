@@ -133,6 +133,8 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmString("location", v.location);
     this.setVmString("temperature", v.temperature);
     this.setVmString("highLow", v.highLow);
+    this.setVmNumber("windSpeed", v.windSpeed);
+    this.setVmNumber("moonPhase", v.moonPhase);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
       this.setVmString(`${p}/name`, day.name);

@@ -4,7 +4,8 @@
 //
 // Contract with the card (src/cards/rive-weather-card.ts) — do not rename:
 //   Weather VM: condition (enum Condition), isNight, conditionLabel, location,
-//   temperature, highLow, day1..day5 (Day VM), reveal (trigger)
+//   temperature, highLow, windSpeed (km/h, -1 unknown), moonPhase (0..1),
+//   day1..day5 (Day VM), reveal (trigger)
 //   Day VM: name, high, low, condition, visible
 //   FontAsset "Roboto" (referenced, supplied by the card)
 
@@ -137,6 +138,35 @@ const CLOUD_DARKNESS = weightedConverter("Cloud Darkness", {
   hail: 0.55, lightning: 0.85, lightningRainy: 0.9, windyVariant: 0.15, exceptional: 0.3,
 });
 
+// Formula tokens, written left to right as infix (see `rive docs data`, Converters).
+const T = {
+  v: (n) => `<FormulaTokenValue operationValue="${n}"/>`,
+  op: (o) => `<FormulaTokenOperation operationType="${{ "+": 0, "-": 1, "*": 2, "/": 3 }[o]}"/>`,
+  fn: (name) => `<FormulaTokenFunction functionType="${{ min: 0, max: 1, sqrt: 5, pow: 6, cos: 9 }[name]}"/>`,
+  input: "<FormulaTokenInput/>",
+  sep: "<FormulaTokenArgumentSeparator/>",
+  open: "<FormulaTokenParenthesisOpen/>",
+  close: "<FormulaTokenParenthesisClose/>",
+};
+const formula = (name, tokens) => {
+  const fid = id();
+  converters.push(`<DataConverterFormula name="${name}" id="${fid}">\n    ${tokens.join("\n    ")}\n</DataConverterFormula>`);
+  return fid;
+};
+// clamp01(x) = min(1, max(0, x)); `inner` are the tokens of x.
+const clamp01 = (inner) => [T.fn("min"), T.v(1), T.sep, T.fn("max"), T.v(0), T.sep, ...inner, T.close, T.close];
+// |input - 0.5| as sqrt((input - 0.5)^2)
+const distFromFull = [T.fn("sqrt"), T.fn("pow"), T.input, T.op("-"), T.v(0.5), T.sep, T.v(2), T.close, T.close];
+
+// Moon phase (0 new, 0.5 full) → which half is lit, and the terminator ellipse.
+const MOON_R = 11;
+const MOON_RIGHT_LIT = formula("Moon Right Lit", clamp01([T.open, T.v(0.5), T.op("-"), T.input, T.close, T.op("*"), T.v(1000)]));
+const MOON_LEFT_LIT = formula("Moon Left Lit", clamp01([T.open, T.input, T.op("-"), T.v(0.5), T.close, T.op("*"), T.v(1000)]));
+const MOON_GIBBOUS = formula("Moon Gibbous", clamp01([T.open, T.v(0.25), T.op("-"), ...distFromFull, T.close, T.op("*"), T.v(1000)]));
+const MOON_CRESCENT = formula("Moon Crescent", clamp01([T.open, ...distFromFull, T.op("-"), T.v(0.25), T.close, T.op("*"), T.v(1000)]));
+const MOON_TERMINATOR_WIDTH = formula("Moon Terminator Width",
+  [T.v(2 * MOON_R), T.op("*"), T.fn("sqrt"), T.fn("pow"), T.fn("cos"), T.v(6.2831853), T.op("*"), T.input, T.close, T.sep, T.v(2), T.close, T.close]);
+
 const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
 const bindOpacity = (path, converter) =>
@@ -162,12 +192,16 @@ const A = {
   fog: anim("Fog Drift", 960),
   wind: anim("Wind", 150),
   twinkle: anim("Twinkle", 180),
+  meteorA: anim("Shooting Star A", 600),
+  meteorB: anim("Shooting Star B", 840),
 };
 const key = (a, objectId, prop, frames, ease = true) => a.keyed.push({ objectId, prop, frames, ease });
 const PROP = { x: 13, y: 14, rotation: 15, scaleX: 16, scaleY: 17, opacity: 18 };
 
-const renderKeyFrame = ([frame, value], ease, last) =>
-  ease && !last
+const renderKeyFrame = ([frame, value, kind], ease, last) =>
+  kind === "hold"
+    ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="hold"/>`
+    : ease && !last
     ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>`
     : `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="linear"/>`;
 
@@ -258,9 +292,29 @@ const stars = (sid, n) =>
   shape("Stars", Array.from({ length: n }, () => ellipse(r(0, W), r(0, 150), r(1.2, 2.4))).join("") + fill("E6FFFFFF"), "", sid);
 key(A.twinkle, starsA, "opacity", [[0, 1], [90, 0.25], [180, 1]]);
 key(A.twinkle, starsB, "opacity", [[0, 0.25], [90, 1], [180, 0.25]]);
+// Shooting stars: a short bright streak now and then, only where stars show.
+// Hold keys keep them invisible between flights (a 1-frame ramp would flash).
+const shootingStar = (a, at, x0, y0, angle) => {
+  const sid = id();
+  const len = 150;
+  const dx = f(Math.cos(angle) * len);
+  const dy = f(Math.sin(angle) * len);
+  const hold = (frame, value) => [frame, value, "hold"];
+  key(a, sid, "opacity", [hold(0, 0), [at, 0], [at + 6, 1], [at + 30, 1], [at + 42, 0], hold(a.frames, 0)], false);
+  key(a, sid, "x", [hold(0, x0), [at, x0], [at + 42, x0 + dx]], false);
+  key(a, sid, "y", [hold(0, y0), [at, y0], [at + 42, y0 + dy]], false);
+  return node("Shooting Star", shape("Streak", `<Rectangle x="-70" y="-0.8" width="70" height="1.6" originX="0" originY="0" cornerRadiusTL="0.8" name="R"/>
+        <Fill name="Fill"><LinearGradient startX="-70" startY="0" endX="0" endY="0" name="G">
+            <GradientStop colorValue="00FFFFFF" position="0"/>
+            <GradientStop colorValue="F2FFFFFF" position="1"/>
+        </LinearGradient></Fill>`, `rotation="${angle}"`), `x="${x0}" y="${y0}" opacity="0"`, sid);
+};
+const shootingStars = shootingStar(A.meteorA, 300, 180, 18, 0.42) + shootingStar(A.meteorB, 520, 420, 30, 0.5);
+
 const nightGlow = node("Night Glow", `
     ${bindOpacity(IS_NIGHT, NIGHT)}
     ${node("Stars And Moon", `${showFor("clear")}
+        ${shootingStars}
         ${stars(starsA, 22)}
         ${stars(starsB, 22)}
         ${shape("Moon Glow", `${ellipse(0, 0, 200)}
@@ -334,6 +388,9 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("coverage", WEATHER_COND, CLOUD_COVERAGE)}
         ${scriptInput("darkness", WEATHER_COND, CLOUD_DARKNESS)}
         ${scriptInput("night", IS_NIGHT, NIGHT)}
+        <ScriptInputNumber propertyValue="-1" name="wind">
+            <DataBindContext sourcePathIds="0:600-0:607" propertyKey="243"/>
+        </ScriptInputNumber>
     </ScriptedLayout>`);
 
 // The first sibling draws on top, so everything below is listed front to back.
@@ -358,6 +415,9 @@ const scene = absBox("Scene", `
 // Parts are listed front to back (first draws on top). Drawn in a 48×48 box. `path` is the condition this copy follows; `night`
 // (main icon only) switches sun → moon.
 const SUN = "FFFFD54F";
+const MOON_LIT = "FFF1F0E4";
+const MOON_DARK = "FF4A5262";
+const MOON_PHASE = "0:600-0:608";
 const icon = (label, path, night) => {
   const part = (set, body) => node(`${label} ${set}`, `${showFor(set, path)}${body}`);
   const dayOnly = (body) => (night ? node(`${label} Day`, `${bindOpacity(IS_NIGHT, DAY)}${body}`) : body);
@@ -370,9 +430,27 @@ const icon = (label, path, night) => {
         ${shape("Disc", ellipse(0, 0, 20) + fill(SUN))}
         ${shape("Rays", `<Star width="34" height="34" points="8" innerRadius="0.62" originX="0.5" originY="0.5" name="Star"/>${fill("E6FFD54F")}`, "", rays)}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
   };
-  const moon = (x, y, scale) =>
-    node("Moon", `${shape("Moon Shade", ellipse(5, -4, 16) + fill("26000000"))}
-        ${shape("Moon Disc", ellipse(0, 0, 22) + fill("FFF1F0E4"))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
+  // The moon follows Weather.moonPhase: two lit half discs over a dark disc,
+  // and a terminator ellipse (|cos 2πp| wide) that is lit when gibbous and
+  // dark when crescent. Listed front to back.
+  const moon = (x, y, scale) => {
+    const R = MOON_R;
+    const k = f(0.5523 * R);
+    const half = `<PointsPath isClosed="true" name="Half">
+            <CubicDetachedVertex x="0" y="${-R}" inRotation="1.5707964" inDistance="0" outRotation="0" outDistance="${k}"/>
+            <CubicMirroredVertex x="${R}" y="0" rotation="1.5707964" distance="${k}"/>
+            <CubicDetachedVertex x="0" y="${R}" inRotation="0" inDistance="${k}" outRotation="-1.5707964" outDistance="0"/>
+        </PointsPath>`;
+    const phaseBind = (key, conv) => `<DataBindContext sourcePathIds="${MOON_PHASE}" propertyKey="${key}" converterId="${conv}"/>`;
+    const terminator = (name, color, conv) => shape(name,
+      `${phaseBind(18, conv)}<Ellipse width="${2 * R}" height="${2 * R}" originX="0.5" originY="0.5" name="E">${phaseBind(20, MOON_TERMINATOR_WIDTH)}</Ellipse>${fill(color)}`);
+    return node("Moon", `
+        ${terminator("Lit Terminator", MOON_LIT, MOON_GIBBOUS)}
+        ${terminator("Dark Terminator", MOON_DARK, MOON_CRESCENT)}
+        ${shape("Right Half", `${phaseBind(18, MOON_RIGHT_LIT)}${half}${fill(MOON_LIT)}`)}
+        ${shape("Left Half", `${phaseBind(18, MOON_LEFT_LIT)}${half}${fill(MOON_LIT)}`, `scaleX="-1"`)}
+        ${shape("Dark Disc", ellipse(0, 0, 2 * R) + fill(MOON_DARK))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
+  };
   const cloud = (x, y, scale, color) => {
     const bob = id();
     key(A.bob, bob, "y", [[0, y], [120, y - 1.5], [240, y]]);
@@ -575,6 +653,8 @@ ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day
     <ViewModelPropertyString name="location" id="0:604"/>
     <ViewModelPropertyString name="temperature" id="0:605"/>
     <ViewModelPropertyString name="highLow" id="0:606"/>
+    <ViewModelPropertyNumber name="windSpeed" id="0:607"/>
+    <ViewModelPropertyNumber name="moonPhase" id="0:608"/>
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
@@ -584,6 +664,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceString propertyValue="Home" viewModelPropertyId="0:604"/>
         <ViewModelInstanceString propertyValue="4 °C" viewModelPropertyId="0:605"/>
         <ViewModelInstanceString propertyValue="4 °C / 4 °C" viewModelPropertyId="0:606"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:607"/>
+        <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:608"/>
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>

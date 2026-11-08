@@ -7,7 +7,8 @@
 // Output is premultiplied alpha over the sky gradient drawn underneath.
 
 struct U {
-    // x, y: render target size in pixels; z: pixels per point; w: time in seconds
+    // x, y: render target size in pixels; z: pixels per point;
+    // w: drift (seconds at normal speed; the script scales it by wind)
     a: vec4<f32>,
     // x: coverage 0..1 (how much of the sky is cloud)
     // y: darkness 0..1 (0 white fair-weather clouds, 1 storm slate)
