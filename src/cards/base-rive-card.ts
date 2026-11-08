@@ -116,6 +116,15 @@ export abstract class BaseRiveCard<
     return false;
   }
 
+  /**
+   * Drawing-buffer pixels per CSS pixel. Twice the screen's density (max 4):
+   * the browser scales the canvas down, which smooths edges everywhere —
+   * Rive turns off the canvas's own MSAA on some GPUs (Chrome on Macs).
+   */
+  protected renderPixelRatio(): number {
+    return Math.min(4, (window.devicePixelRatio || 1) * 2);
+  }
+
   /** Fit used when config has no `fit`. */
   protected defaultFit(): RiveFitName {
     return "contain";
@@ -284,7 +293,7 @@ export abstract class BaseRiveCard<
       onLoad: () => {
         if (this.rive !== rive) return;
         this.riveReady = true;
-        rive.resizeDrawingSurfaceToCanvas();
+        rive.resizeDrawingSurfaceToCanvas(this.renderPixelRatio());
         this.pushHass();
         // Autoplay starts rendering right after onLoad returns, undoing any stop
         // the visibility observer issued while loading; re-apply it afterwards.
@@ -300,7 +309,7 @@ export abstract class BaseRiveCard<
     this.rive = rive;
 
     this.resizeObserver = new ResizeObserver(() => {
-      if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas();
+      if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas(this.renderPixelRatio());
     });
     this.resizeObserver.observe(canvas);
 

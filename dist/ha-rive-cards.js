@@ -14159,6 +14159,9 @@ var yt = t((() => {})), Q, bt, xt = t((() => {
 		usesGpuCanvas() {
 			return !1;
 		}
+		renderPixelRatio() {
+			return Math.min(4, (window.devicePixelRatio || 1) * 2);
+		}
 		defaultFit() {
 			return "contain";
 		}
@@ -14258,7 +14261,7 @@ var yt = t((() => {})), Q, bt, xt = t((() => {
 					}), !0) : !1;
 				},
 				onLoad: () => {
-					this.rive === i && (this.riveReady = !0, i.resizeDrawingSurfaceToCanvas(), this.pushHass(), queueMicrotask(() => {
+					this.rive === i && (this.riveReady = !0, i.resizeDrawingSurfaceToCanvas(this.renderPixelRatio()), this.pushHass(), queueMicrotask(() => {
 						this.rive === i && !this.canvasVisible && i.stopRendering();
 					}));
 				},
@@ -14267,7 +14270,7 @@ var yt = t((() => {})), Q, bt, xt = t((() => {
 				}
 			});
 			this.rive = i, this.resizeObserver = new ResizeObserver(() => {
-				this.riveReady && this.rive?.resizeDrawingSurfaceToCanvas();
+				this.riveReady && this.rive?.resizeDrawingSurfaceToCanvas(this.renderPixelRatio());
 			}), this.resizeObserver.observe(e), this.visibilityObserver = new IntersectionObserver((e) => {
 				let t = e.some((e) => e.isIntersecting);
 				this.canvasVisible = t, t ? this.rive?.startRendering() : this.rive?.stopRendering();
