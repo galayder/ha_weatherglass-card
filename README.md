@@ -117,10 +117,15 @@ Requires Node 24 (`nvm use`) and, for the animation, the
 | `npm test` | Unit tests (Vitest) |
 | `npm run rive:build` | Regenerate and publish `rives/source/weather` → `rives/compiled/weather.riv` |
 | `npm run rive:validate` | Check `.riv` headers in `rives/compiled/` |
+| `npm run rive:preview` | Open the weather animation in the Rive previewer with its text revealed |
 | `npm run deploy` | Build, copy `dist/` to Home Assistant over SSH and register the resource (needs `.env.local`) |
 
 The weather animation is generated: edit `rives/source/weather/tools/generate.mjs`,
-not `scene.rml`. Preview it with `rive rives/source/weather`.
+not `scene.rml`. Preview it with `npm run rive:preview`: the card's text stays
+invisible until the `reveal` trigger fires (the card fires it on Home Assistant),
+so a plain `rive .` shows the scene without text. Type `data reveal=1` in the
+previewer's terminal to replay the fade-in, or `data condition=rainy`,
+`data isNight=true` to try other weather. The Details artboard has no fade-in.
 
 `.env.local` (never committed):
 

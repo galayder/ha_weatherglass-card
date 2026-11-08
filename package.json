@@ -11,7 +11,8 @@
     "rive:validate": "node scripts/validate-riv.mjs rives/compiled",
     "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs",
     "test": "vitest run",
-    "rive:build": "node scripts/build-rive.mjs"
+    "rive:build": "node scripts/build-rive.mjs",
+    "rive:preview": "cd rives/source/weather && rive . --data=reveal=1"
   },
   "keywords": [
     "home-assistant",
