@@ -331,27 +331,27 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
 
     var sky = vec4(0.0);
-    // Sun: an overexposed disc, white-hot right to its edge, which melts into
-    // a tight bloom; around it a wide haze. The glow adds light to the sky
-    // (premultiplied colour above its coverage) rather than painting over it,
-    // so it reads as brightness, not as a pale ball. Near the horizon it grows,
-    // turns gold-orange and is squashed a little by refraction.
+    // Sun: light added to the sky, never painted over it. An overexposed
+    // disc plus a tight bloom and a wide haze, all summed, so brightness only
+    // falls away from the centre — the disc is always the brightest part (an
+    // opaque disc under an additive bloom read as an eclipse on bright
+    // golden-hour skies). Near the horizon it grows, turns gold and is
+    // squashed a little by refraction.
     if (sunVis > 0.001) {
         let radius = mix(24.0, 29.0, lowSun);
         let rel = (p - sunPos) * vec2(1.0, 1.0 + 0.12 * lowSun);
         let dist = length(rel);
         let edge = max(dist - radius, 0.0);
-        let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.94, 0.80), lowSun);
-        let glowCol = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.66, 0.38), lowSun);
+        let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.95, 0.80), lowSun);
+        let glowCol = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.70, 0.42), lowSun);
         let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
         let bloom = exp(-edge / (radius * 0.28)) * mix(0.85, 0.6, lowSun);
         let halo = exp(-edge / (radius * 1.6)) * 0.38 + exp(-dist / 190.0) * 0.14;
-        let glow = clamp(bloom + halo, 0.0, 1.2) * (1.0 - disc);
-        // Light, mostly additive: the glow covers only a third of what it adds.
-        // The disc stays the brightest thing: its colour is lifted by the same
-        // light, so no brighter ring forms around it.
-        let rgb = min(discCol + glowCol * 0.25, vec3(1.0)) * disc + glowCol * glow;
-        let a = clamp(disc + glow * 0.35, 0.0, 1.0);
+        let glow = bloom + halo;
+        // Premultiplied colour above coverage = mostly additive light. The disc
+        // hides most of the sky behind it; the glow only a third.
+        let rgb = discCol * disc + glowCol * glow;
+        let a = clamp(disc * 0.7 + glow * 0.35, 0.0, 1.0);
         sky = vec4(rgb, a) * sunVis;
     }
     // Moon: a lit sphere — maria (darker seas) and faint craters from noise,
@@ -409,8 +409,11 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let farScale = 0.010;
     let farQ = (p - vec2(t * FAR_SPEED, 0.0)) * farScale * vec2(0.75, 1.0);
     let farD = density(warped(farQ, t * 0.7), coverage * 0.85, 4) * fall;
-    let farRgb = mix(shadowCol, sunCol, 0.65) + flashCol * flash * 0.25;
-    let farA = smoothstep(0.0, 0.9, farD) * 0.5;
+    // Cloud right in front of the sun glows with the light coming through it
+    // (and thin cloud lets the disc show), instead of darkening it to a ring.
+    let sunHalo = exp(-length(p - sunPos) / 34.0) * sunVis * (1.0 - darkness * 0.6);
+    let farRgb = mix(mix(shadowCol, sunCol, 0.65), min(sunCol * 1.2, vec3(1.0)), sunHalo) + flashCol * flash * 0.25;
+    let farA = smoothstep(0.0, 0.9, farD) * 0.5 * (1.0 - 0.6 * sunHalo);
 
     // ---- near layer: soft heaps lit towards the sun / moon ----------------------
     let nearScale = 0.012;
@@ -437,7 +440,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let nearLight = exp(-lightDist / 90.0) * lightVis * (1.0 - darkness * 0.7);
         rgb += sunCol * nearLight * (1.0 - d) * 0.45;
         rgb += flashCol * flash * (0.10 + 0.40 * d) * (0.6 + 0.4 * (1.0 - lit));
-        let a = smoothstep(0.0, 0.75, d) * mix(0.93, 0.97, max(darkness, night));
+        rgb = mix(rgb, min(sunCol * 1.2, vec3(1.0)), sunHalo * (1.0 - 0.5 * d));
+        let a = smoothstep(0.0, 0.75, d) * mix(0.93, 0.97, max(darkness, night)) * (1.0 - 0.5 * sunHalo * (1.0 - d));
         near = vec4(min(rgb, vec3(1.0)) * a, a);
     }
 
