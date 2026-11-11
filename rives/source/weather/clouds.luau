@@ -45,14 +45,18 @@ type Clouds = {
     -- flicker within that and keep the same bolt).
     strike: number,
     dark: number,
+    -- The night sky turns slowly about a pole above the card (radians,
+    -- wrapped at a full turn so it never jumps).
+    skyAngle: number,
 }
 
 local UNIFORM_BYTES = 96
 
 -- Clouds are soft, so rendering below device resolution is invisible and
--- cheap; never go under 1 pixel per point.
+-- cheap; never go under 1 pixel per point. Up to 3 keeps the moon's edge and
+-- surface sharp on high-density screens.
 local MIN_SCALE = 1
-local MAX_SCALE = 2
+local MAX_SCALE = 3
 
 local function renderScale(self: Clouds): number
     return math.clamp(self.scale, MIN_SCALE, MAX_SCALE)
@@ -119,6 +123,8 @@ local function windFactor(wind: number): number
 end
 
 local STRIKE_GAP = 0.3
+-- Sky rotation speed, radians per second (a full turn in about 35 minutes).
+local SKY_SPIN = 0.003
 
 -- Wind (km/h) → how far rain drifts sideways per point it falls.
 local function rainSlant(wind: number): number
@@ -137,6 +143,7 @@ local function advance(self: Clouds, seconds: number): boolean
     -- daily jump is lost in the evolving clouds.
     self.drift = (self.drift + dt * self.speed) % 86400
     self.time = (self.time + dt) % 600
+    self.skyAngle = (self.skyAngle + dt * SKY_SPIN) % (2 * math.pi)
     if self.flash < 0.02 then
         self.dark += dt
     else
@@ -182,7 +189,7 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 76, self.time)
     buffer.writef32(data, 80, rainSlant(self.wind))
     buffer.writef32(data, 84, self.strike)
-    buffer.writef32(data, 88, 0)
+    buffer.writef32(data, 88, self.skyAngle)
     buffer.writef32(data, 92, 0)
     ubo:write(data)
 
@@ -232,6 +239,7 @@ return function(context: Context): Layout<Clouds>
         time = 0,
         strike = math.random(0, 9999),
         dark = 1,
+        skyAngle = math.random() * 2 * math.pi,
 
         init = init,
         resize = resize,

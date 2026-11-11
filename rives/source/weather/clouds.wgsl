@@ -31,6 +31,7 @@ struct U {
     e: vec4<f32>,
     // x: how far rain slants sideways per point fallen (from the wind)
     // y: lightning strike number (a new bolt shape and place for each strike)
+    // z: night sky rotation angle (radians)
     f: vec4<f32>,
 };
 
@@ -378,12 +379,20 @@ fn shootingStar(p: vec2<f32>, size: vec2<f32>, time: f32, px: f32) -> f32 {
 
 /// The whole night sky over the sky gradient (premultiplied).
 fn nightSkyLight(p: vec2<f32>, size: vec2<f32>, visible: f32, moonWash: f32, time: f32, px: f32) -> vec4<f32> {
-    let mw = milkyWay(p, size);
+    // The sky dome turns slowly about a celestial pole above the card: stars
+    // and the Milky Way are looked up at rotated coordinates.
+    let pole = vec2(size.x * 0.3, -size.y * 1.4);
+    let angle = u.f.z;
+    let ca = cos(angle);
+    let sa = sin(angle);
+    let rel = p - pole;
+    let sp = pole + vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+    let mw = milkyWay(sp, size);
     var light = vec3(0.0);
-    light += starLayer(p, 15.0, 0.30, 1, time, px);
-    light += starLayer(p + vec2(5.0, 3.0), 11.0, 0.12, 2, time, px) * 0.7;
-    // Many more faint stars inside the Milky Way, dimmed by moonlight.
-    light += starLayer(p + vec2(2.0, 7.0), 7.0, 0.30 * mw.w, 3, time, px) * 0.45 * (1.0 - moonWash * 0.8);
+    light += starLayer(sp, 16.0, 0.18, 1, time, px);
+    light += starLayer(sp + vec2(5.0, 3.0), 12.0, 0.06, 2, time, px) * 0.7;
+    // More faint stars inside the Milky Way, dimmed by moonlight.
+    light += starLayer(sp + vec2(2.0, 7.0), 8.0, 0.15 * mw.w, 3, time, px) * 0.45 * (1.0 - moonWash * 0.8);
     light += vec3(0.85, 0.90, 1.0) * shootingStar(p, size, time, px);
     let a = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
     let stars = vec4(light, a) * visible;
@@ -531,7 +540,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let radius = 23.0;
         let q = (p - moonPos) / radius;
         let r = length(q);
-        let aa = 1.2 / radius + veil * 0.08;
+        // One screen pixel of antialiasing (sharp at any render scale).
+        let aa = 1.0 / (ppp * radius) + veil * 0.08;
         let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
         // Surface normal facing us; sun direction from the phase (0 new: from
         // behind, 0.25 first quarter: from the right, 0.5 full: from the front).
@@ -542,8 +552,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let mu = max(n.z, 0.05);
         let lommel = 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + mu);
         let lit = clamp(lommel, 0.0, 1.0) * smoothstep(-0.02, 0.06, mu0);
-        let seas = smoothstep(0.42, 0.72, fbm(q * 1.25 + vec2(3.1, 7.4), 3));
-        let albedo = 1.0 - seas * 0.16;
+        let seas = smoothstep(0.42, 0.72, fbm(q * 1.25 + vec2(3.1, 7.4), 5));
+        // Finer, faint surface detail that shows at higher resolution.
+        let grain = fbm(q * 7.0 + vec2(9.2, 2.6), 3) - 0.5;
+        let albedo = (1.0 - seas * 0.16) * (1.0 + grain * 0.07 * (1.0 - veil));
         let surface = vec3(0.96, 0.95, 0.91) * albedo;
         let earthshine = vec3(0.10, 0.12, 0.17) * albedo;
         let moonColour = earthshine + (surface - earthshine) * lit;
