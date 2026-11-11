@@ -18,6 +18,9 @@ type Clouds = {
     moonPhase: Input<number>,
     sunPath: Input<number>,
     moonPath: Input<number>,
+    rain: Input<number>,
+    pour: Input<number>,
+    snow: Input<number>,
     wind: Input<number>,
 
     canvas: GPUCanvas?,
@@ -32,9 +35,17 @@ type Clouds = {
     -- (rather than time × speed) means a wind change never makes clouds jump.
     drift: number,
     speed: number,
+    -- Real time for falling rain / snow, wrapped every 10 minutes to keep
+    -- the shader's coordinates precise.
+    time: number,
+    -- Counts lightning strikes, so each one gets its own bolt; a strike is a
+    -- flash after at least STRIKE_GAP seconds of darkness (its re-strikes
+    -- flicker within that and keep the same bolt).
+    strike: number,
+    dark: number,
 }
 
-local UNIFORM_BYTES = 64
+local UNIFORM_BYTES = 96
 
 -- Clouds are soft, so rendering below device resolution is invisible and
 -- cheap; never go under 1 pixel per point.
@@ -90,13 +101,29 @@ local function resize(self: Clouds, size: Vector, scale: number)
     resizeCanvas(self)
 end
 
--- Wind (km/h) → drift speed multiplier: calm air still moves a little, a gale
--- races. Unknown wind keeps the normal speed.
+-- Wind (km/h) → drift speed multiplier, proportional across the whole range:
+-- calm air barely drifts (0.12×), a light breeze is slow (5 km/h ≈ 0.5×),
+-- a fresh breeze is brisk (30 km/h ≈ 2.2×) and a gale races (70+ km/h: 5×).
+-- Unknown wind keeps the normal speed.
+local CALM_SPEED = 0.12
+local SPEED_PER_KMH = 0.07
+local MAX_SPEED = 5
+
 local function windFactor(wind: number): number
     if wind < 0 then
         return 1
     end
-    return math.clamp(0.35 + wind / 10, 0.35, 4)
+    return math.clamp(CALM_SPEED + wind * SPEED_PER_KMH, CALM_SPEED, MAX_SPEED)
+end
+
+local STRIKE_GAP = 0.3
+
+-- Wind (km/h) → how far rain drifts sideways per point it falls.
+local function rainSlant(wind: number): number
+    if wind < 0 then
+        return 0.15
+    end
+    return math.clamp(0.06 + wind * 0.008, 0.06, 0.6)
 end
 
 local function advance(self: Clouds, seconds: number): boolean
@@ -107,6 +134,15 @@ local function advance(self: Clouds, seconds: number): boolean
     -- Wrap once a day: keeps coordinates well inside float precision; the one
     -- daily jump is lost in the evolving clouds.
     self.drift = (self.drift + dt * self.speed) % 86400
+    self.time = (self.time + dt) % 600
+    if self.flash < 0.02 then
+        self.dark += dt
+    else
+        if self.dark > STRIKE_GAP then
+            self.strike = (self.strike + 1) % 10000
+        end
+        self.dark = 0
+    end
     return true
 end
 
@@ -138,6 +174,14 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 52, self.moonPhase)
     buffer.writef32(data, 56, self.sunPath)
     buffer.writef32(data, 60, self.moonPath)
+    buffer.writef32(data, 64, math.clamp(self.rain, 0, 1))
+    buffer.writef32(data, 68, math.clamp(self.pour, 0, 1))
+    buffer.writef32(data, 72, math.clamp(self.snow, 0, 1))
+    buffer.writef32(data, 76, self.time)
+    buffer.writef32(data, 80, rainSlant(self.wind))
+    buffer.writef32(data, 84, self.strike)
+    buffer.writef32(data, 88, 0)
+    buffer.writef32(data, 92, 0)
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -168,6 +212,9 @@ return function(context: Context): Layout<Clouds>
         moonPhase = 0.3,
         sunPath = 0.4,
         moonPath = 1.3,
+        rain = 0,
+        pour = 0,
+        snow = 0,
         wind = -1,
         canvas = nil,
         pipeline = nil,
@@ -179,6 +226,9 @@ return function(context: Context): Layout<Clouds>
         scale = 1,
         drift = 0,
         speed = 1,
+        time = 0,
+        strike = math.random(0, 9999),
+        dark = 1,
 
         init = init,
         resize = resize,

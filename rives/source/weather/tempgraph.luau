@@ -27,7 +27,7 @@ local COLUMNS = 5
 local HANDLE = 0.45
 -- How far the faded ends reach past the first and last column centres.
 local TAIL = 0.4
-local LINE_WIDTH = 1.4
+local LINE_WIDTH = 1.2
 
 local function targets(self: Graph): { number }
     return { self.t1, self.t2, self.t3, self.t4, self.t5 }
@@ -112,8 +112,8 @@ local function draw(self: Graph, renderer: Renderer)
             { position = 1, color = faded(color, 0) },
         })
     end
-    self.glowPaint.gradient = fade(0.18)
-    self.linePaint.gradient = fade(0.6)
+    self.glowPaint.gradient = fade(0.07)
+    self.linePaint.gradient = fade(0.3)
     renderer:drawPath(line, self.glowPaint)
     renderer:drawPath(line, self.linePaint)
 end

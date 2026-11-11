@@ -234,9 +234,6 @@ const resetAnims = () => {
   spin: anim("Sun Spin", 1800),
   bob: anim("Cloud Bob", 240),
   glow: anim("Glow Pulse", 360),
-  rain: anim("Rain", 42),
-  pour: anim("Pouring", 30),
-  snow: anim("Snow", 360),
   flash: anim("Lightning", 420),
   fog: anim("Fog Drift", 960),
   twinkle: anim("Twinkle", 180),
@@ -375,25 +372,7 @@ const nightGlow = node("Night Glow", `
         ${stars(starsA, 22)}
         ${stars(starsB, 22)}`)}`);
 
-// Rain: a tile of streaks repeated above itself, moved down one tile per loop.
-const rainLayer = (name, set, a, count, color) => {
-  const inner = id();
-  const streaks = (dy) => Array.from({ length: count }, () => rect(r(0, W + 60), r(0, H) + dy, 1.3, r(10, 16), 0.6)).join("");
-  key(a, inner, "y", [[0, -H], [a.frames, 0]], false);
-  key(a, inner, "x", [[0, 40], [a.frames, 0]], false);
-  return node(name, `${showFor(set)}
-    ${node(`${name} Fall`, shape("Streaks", streaks(0) + streaks(H) + fill(color), `rotation="0.17"`), "", inner)}`);
-};
-const rain = rainLayer("Rain", "rain", A.rain, 40, "66D6E6FF");
-const pour = rainLayer("Heavy Rain", "pour", A.pour, 90, "80C8DBFF");
-
-// Snow
-const snowInner = id();
-const flakes = (dy) => Array.from({ length: 34 }, () => ellipse(r(0, W), r(0, H) + dy, r(2.5, 4.5))).join("");
-key(A.snow, snowInner, "y", [[0, -H], [360, 0]], false);
-key(A.snow, snowInner, "x", [[0, -10], [180, 10], [360, -10]]);
-const snow = node("Snow", `${showFor("snow")}
-    ${node("Snow Fall", shape("Flakes", flakes(0) + flakes(H) + fill("D9FFFFFF")), "", snowInner)}`);
+// Rain and snow are drawn by the cloud shader (clouds.wgsl), with depth.
 
 // Fog bands
 const fogInner = id();
@@ -402,42 +381,18 @@ const fog = node("Fog", `${showFor("fog")}
     ${node("Fog Drift", [55, 100, 145, 190].map((y, i) =>
       shape(`Band ${i + 1}`, rect(-80 + r(-30, 30), y, W + 160, 26, 13) + softFill("59EEF1F4", 16))).join("\n    "), "", fogInner)}`);
 
-// Lightning: jagged branching bolts that flicker on a strike, the clouds lit
-// from inside (the shader's `flash` input, keyed on the same timeline) and a
-// faint flash of the whole sky. Two strikes per 7 s loop.
-const STRIKES = [{ at: 120, x: 130 }, { at: 300, x: 300 }];
+// Lightning: the bolts themselves are drawn by the cloud shader (a new
+// branching channel for every strike), lit through the clouds; the shader's
+// `flash` input and a faint flash of the whole sky share one timeline here.
+// Each strike flickers like a real one: a faint leader, a bright return
+// stroke, a couple of re-strikes down the same channel, then a fade.
+// Three strikes per 7 s loop, unevenly spaced.
+const STRIKES = [{ at: 90 }, { at: 262 }, { at: 338 }];
 const strikeKeys = (at, peak = 1) => [
-  [0, 0, "hold"], [at, peak, "hold"], [at + 4, peak * 0.2, "hold"], [at + 7, peak, "hold"],
-  [at + 12, peak * 0.55, "hold"], [at + 16, peak * 0.3], [at + 26, 0, "hold"], [420, 0, "hold"],
+  [0, 0, "hold"], [at, peak * 0.3, "hold"], [at + 2, peak, "hold"], [at + 5, peak * 0.08, "hold"],
+  [at + 9, peak * 0.9, "hold"], [at + 12, peak * 0.12, "hold"], [at + 17, peak * 0.7], [at + 21, peak * 0.3],
+  [at + 34, 0, "hold"], [420, 0, "hold"],
 ];
-// Branches lean towards the card's middle.
-const boltPoints = (x0) => {
-  const pts = [[x0, -6]];
-  let x = x0;
-  let y = -6;
-  while (y < 150) {
-    y += r(10, 18);
-    x += r(-9, 9);
-    pts.push([x, y]);
-  }
-  return pts;
-};
-const bolt = (x0) => {
-  const main = boltPoints(x0);
-  const fork = main[Math.floor(main.length * 0.45)];
-  const branch = [fork];
-  let [bx, by] = fork;
-  for (let i = 0; i < 4; i++) { bx += r(6, 14) * (x0 > 200 ? -1 : 1); by += r(8, 14); branch.push([bx, by]); }
-  const path = (pts) => `<PointsPath isClosed="false" name="P">${pts.map(([px, py]) => `<StraightVertex x="${f(px)}" y="${f(py)}"/>`).join("")}</PointsPath>`;
-  const strokes = (w) => `<Stroke thickness="${w * 4}" cap="round" join="round" name="Glow"><SolidColor colorValue="99C9DBFF" name="C"/><Feather strength="6" name="F"/></Stroke>
-        <Stroke thickness="${w}" cap="round" join="round" name="Core"><SolidColor colorValue="FFF6F8FF" name="C"/></Stroke>`;
-  return shape("Bolt Main", path(main) + strokes(2.2)) + shape("Bolt Branch", path(branch) + strokes(1.3));
-};
-const boltNodes = STRIKES.map(({ at, x }) => {
-  const nid = id();
-  key(A.flash, nid, "opacity", strikeKeys(at), false);
-  return node("Bolt", bolt(x), `opacity="0"`, nid);
-}).join("\n        ");
 const skyFlash = id();
 key(A.flash, skyFlash, "opacity", [[0, 0, "hold"], ...STRIKES.flatMap(({ at }) => strikeKeys(at, 0.08).slice(1, -1)), [420, 0, "hold"]], false);
 const cloudFlashInput = id();
@@ -453,7 +408,6 @@ const absBox = (name, body, lid = id()) => {
 </LayoutComponent>`;
 };
 const lightning = absBox("Lightning", `${showFor("lightning")}
-    ${node("Bolts", boltNodes)}
     ${absBox("Sky Flash", `<Fill name="Fill"><SolidColor colorValue="FFE8EEFF" name="C"/></Fill>`, skyFlash)}`);
 
 // Scrim for text contrast on bright skies
@@ -474,6 +428,9 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("morning", VM.tod, MORNING)}
         ${scriptInput("evening", VM.tod, EVENING)}
         ${scriptInput("lightning", VM.cond, setConverter.lightning)}
+        ${scriptInput("rain", VM.cond, setConverter.rain)}
+        ${scriptInput("pour", VM.cond, setConverter.pour)}
+        ${scriptInput("snow", VM.cond, setConverter.snow)}
         <ScriptInputNumber propertyValue="0" name="flash" id="${cloudFlashInput}"/>
         ${scriptInput("sunElevation", VM.sun, EASE)}
         ${scriptInput("sunPath", VM.sunPath, EASE)}
@@ -491,11 +448,7 @@ return absBox("Scene", `
     <Fill name="Base">${`<SolidColor colorValue="FF4A5868" name="C"/>`}</Fill>
     ${scrim}
     ${lightning}
-    ${node("FX Front", `
-        ${snow}
-        ${pour}
-        ${rain}
-        ${fog}`)}
+    ${node("FX Front", fog)}
     ${clouds}
     ${node("FX Back", `
         ${nightGlow}
@@ -854,29 +807,59 @@ const card = `
 
 // ---- state machine: one layer per looping animation ---------------------------------
 // ---- reveal: the card stays empty until it fires `reveal` --------------------------------
-// 1. the background fades in; 2. the top row fades in; 3. the forecast row
-// fades in rising a little; 4. the third-row pills pop up one by one with a
-// small overshoot. Rows are offset with `y`, which layout boxes add on top of
-// their laid-out position. Frames at 60 fps; done in about 1.6 s.
+// The steps overlap, each starting before the last has finished: the
+// background fades in, the top row fades in, the forecast row fades in while
+// rising a little, and the third-row pills spring up one by one. Rows are
+// offset with `y`, which layout boxes add on top of their laid-out position.
+// Frames at 60 fps.
 const TOP_ROW = "0:30";
 const DAYS_ROW = "0:50";
 const PILL_IDS = ["0:680", "0:681", "0:682", "0:683"];
+const FPS = 60;
 const hidden = { name: "Card Hidden", frames: 1, loop: "oneShot", keyed: [], id: id() };
 const reveal = { name: "Card Reveal", frames: 0, loop: "oneShot", keyed: [], id: id() };
-const revealKey = (objectId, prop, from, frames) => {
+const revealKey = (objectId, prop, from, frames, ease = true) => {
   key(hidden, objectId, prop, [[0, from]], false);
-  key(reveal, objectId, prop, frames);
+  key(reveal, objectId, prop, frames, ease);
   reveal.frames = Math.max(reveal.frames, ...frames.map(([frame]) => frame));
 };
 const fadeIn = (objectId, start, length) => revealKey(objectId, "opacity", 0, [[0, 0], [start, 0, "out"], [start + length, 1]]);
-fadeIn(CARD_SCENE, 0, 24);
-fadeIn(TOP_ROW, 16, 20);
-fadeIn(DAYS_ROW, 30, 22);
-revealKey(DAYS_ROW, "y", 12, [[0, 12], [30, 12, "out"], [56, 0]]);
+
+/**
+ * A pill launched upwards from `drop` points below its place by an
+ * underdamped spring: it overshoots, swings back and settles, each swing
+ * smaller. Sampled every other frame (the samples are close enough that
+ * linear steps between them read as a smooth curve) until it is within
+ * 0.1 point of rest. `period` is the swing time in seconds; `damping` the
+ * damping ratio (below 1 bounces).
+ */
+const springKeys = (start, drop, period, damping) => {
+  const w = (2 * Math.PI) / period; // damped angular frequency
+  const decay = (damping * w) / Math.sqrt(1 - damping * damping);
+  const keys = [[0, drop], [start, drop]];
+  for (let frame = 2; ; frame += 2) {
+    const t = frame / FPS;
+    // Starts at rest at +drop: y = drop · e^(-decay t) · (cos wt + decay/w · sin wt)
+    const y = drop * Math.exp(-decay * t) * (Math.cos(w * t) + (decay / w) * Math.sin(w * t));
+    if (Math.exp(-decay * t) * drop < 0.1) {
+      keys.push([start + frame, 0]);
+      return keys;
+    }
+    keys.push([start + frame, f(y)]);
+  }
+};
+
+fadeIn(CARD_SCENE, 0, 26);
+fadeIn(TOP_ROW, 8, 22);
+fadeIn(DAYS_ROW, 18, 24);
+revealKey(DAYS_ROW, "y", 12, [[0, 12], [18, 12, "out"], [46, 0]]);
+// Each pill starts a little later than the gap before, and springs softer and
+// slower than the one before it.
+let pillStart = 30;
 PILL_IDS.forEach((pill, i) => {
-  const start = 50 + i * 6;
-  fadeIn(pill, start, 12);
-  revealKey(pill, "y", 16, [[0, 16], [start, 16, "out"], [start + 12, -3], [start + 22, 0]]);
+  fadeIn(pill, pillStart, 10);
+  revealKey(pill, "y", 18, springKeys(pillStart, 18, 0.34 + 0.07 * i, 0.38), false);
+  pillStart += 5 + 2 * i;
 });
 const hiddenState = id(); // initial: hidden, waits for the trigger
 const restartState = id(); // trigger lands here, hides texts, moves straight on

@@ -6,6 +6,7 @@ import { ensureFallbackFonts, loadFont, ROBOTO_URL } from "../fonts/font-loader"
 import { ForecastSubscription, supports } from "../weather/forecast";
 import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherValues } from "../weather/values";
 import { buildDetailsValues, type DetailsValues } from "../weather/details";
+import { inkColors, LevelFade } from "../weather/ink";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 import type { RiveWeatherDetails } from "../dialogs/rive-weather-details";
 
@@ -55,6 +56,12 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.requestSync();
   });
   private syncGeneration = 0;
+  /** Text colour eases between white and dark as the sky behind it changes. */
+  private readonly inkFade = new LevelFade((darkness) => {
+    const ink = inkColors(darkness);
+    this.setVmColor("textColor", ink.text);
+    this.setVmColor("textMuted", ink.muted);
+  });
   /** The open details dialog, kept supplied with fresh `hass`. */
   private detailsDialog?: RiveWeatherDetails;
   /** Fires `reveal` once per Rive instance: when the forecast is in, or after a short wait. */
@@ -147,6 +154,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.inkFade.stop();
     this.forecastSubscription.close();
     this.reveal.reset();
   }
@@ -212,9 +220,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunElevation", v.sunElevation);
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
-    // Dark text on bright skies, white on dark ones (0xAARRGGBB).
-    this.setVmColor("textColor", v.darkText ? 0xff1a2230 : 0xffffffff);
-    this.setVmColor("textMuted", v.darkText ? 0xc21a2230 : 0xd9ffffff);
+    this.inkFade.to(v.textDarkness);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
       this.setVmString(`${p}/name`, day.name);

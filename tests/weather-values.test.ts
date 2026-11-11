@@ -312,16 +312,17 @@ test("forecast graph heights span the coldest to the warmest slot", () => {
 });
 
 // Text turns dark where the sky behind it is bright.
-test("dark text on bright daytime skies, white on storms and at night", () => {
+test("text darkens on bright daytime skies, gradually around sunset, white on storms and at night", () => {
   const sky = (state: string, elevation: number) => buildWeatherValues(fakeHass({
     "weather.forecast_home": { state, attributes: { temperature: 3 } },
     "sun.sun": { state: elevation > 0 ? "above_horizon" : "below_horizon", attributes: { elevation } },
-  }), "weather.forecast_home", undefined).darkText;
-  expect(sky("sunny", 30)).toBe(true);
-  expect(sky("cloudy", 30)).toBe(true);
-  expect(sky("fog", 5)).toBe(true);
-  expect(sky("pouring", 30)).toBe(false);
-  expect(sky("lightning-rainy", 30)).toBe(false);
-  expect(sky("sunny", -3)).toBe(false);
-  expect(sky("clear-night", -20)).toBe(false);
+  }), "weather.forecast_home", undefined).textDarkness;
+  expect(sky("sunny", 30)).toBe(1);
+  expect(sky("cloudy", 30)).toBe(1);
+  expect(sky("fog", 3)).toBeGreaterThan(0.3);
+  expect(sky("fog", 3)).toBeLessThan(1);
+  expect(sky("pouring", 30)).toBe(0);
+  expect(sky("lightning-rainy", 30)).toBe(0);
+  expect(sky("sunny", -3)).toBe(0);
+  expect(sky("clear-night", -20)).toBe(0);
 });

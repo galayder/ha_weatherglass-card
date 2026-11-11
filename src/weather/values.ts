@@ -61,8 +61,12 @@ export interface WeatherValues {
    */
   sunPath: number;
   moonPath: number;
-  /** The sky behind the text is bright (clear or grey daylight, golden hour): use dark text. */
-  darkText: boolean;
+  /**
+   * How dark the text should be, 0 (white) to 1 (dark): dark on bright
+   * daylight / golden-hour skies, fading to white as the sun sets, white
+   * under storm skies.
+   */
+  textDarkness: number;
   conditionLabel: string;
   location: string;
   temperature: string;
@@ -139,7 +143,7 @@ export function buildWeatherValues(
     sunElevation: sunElevation(hass, time),
     sunPath: paths.sun,
     moonPath: paths.moon,
-    darkText: hasBrightSky(toConditionValue(entity?.state), sunElevation(hass, time)),
+    textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time)),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -320,12 +324,15 @@ function dateAttr(entity: HassEntity | undefined, attribute: string): Date | und
 
 /** Conditions whose daytime sky is dark enough for white text. */
 const DARK_SKIES = new Set<ConditionValue>(["rainy", "pouring", "lightning", "lightningRainy"]);
-/** Sun elevation above which the sky is still bright (before blue hour takes over). */
-const BRIGHT_SKY_ELEVATION = 1;
+/** Sun elevations over which text fades from white (blue hour) to dark (bright sky). */
+const TEXT_DARK_FROM = -1;
+const TEXT_DARK_TO = 6;
 
-/** Daylight or golden hour under anything but a storm: the sky is bright behind the text. */
-function hasBrightSky(condition: ConditionValue, elevation: number): boolean {
-  return elevation > BRIGHT_SKY_ELEVATION && !DARK_SKIES.has(condition);
+/** Text darkness for the sky: follows the sun through sunrise / sunset; storm skies stay dark (white text). */
+function textDarkness(condition: ConditionValue, elevation: number): number {
+  if (DARK_SKIES.has(condition)) return 0;
+  const x = Math.min(1, Math.max(0, (elevation - TEXT_DARK_FROM) / (TEXT_DARK_TO - TEXT_DARK_FROM)));
+  return x * x * (3 - 2 * x);
 }
 
 /** Sun elevation (degrees) under which it is morning or evening rather than day. */

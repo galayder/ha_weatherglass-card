@@ -26,6 +26,12 @@ struct U {
     // x: sun elevation in degrees, y: moon phase 0..1 (0 new, 0.5 full)
     // z: sun path, w: moon path (0 rise .. 0.5 top .. 1 set, see arcPos)
     d: vec4<f32>,
+    // x: rain 0..1, y: downpour 0..1, z: snow 0..1,
+    // w: seconds (real time, wraps every 10 minutes)
+    e: vec4<f32>,
+    // x: how far rain slants sideways per point fallen (from the wind)
+    // y: lightning strike number (a new bolt shape and place for each strike)
+    f: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -110,6 +116,174 @@ fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
     return vec4(top.rgb + below.rgb * (1.0 - top.a), top.a + below.a * (1.0 - top.a));
 }
 
+// ---- rain and snow ---------------------------------------------------------------
+// Both fall in three layers for depth: far layers are smaller, fainter, denser
+// and slower; near ones larger and faster. Each layer is a grid of cells that
+// slides down over time; a hash decides whether a cell holds a drop / flake
+// and where. `depth` runs from 0 (far) to 1 (near).
+
+/// Rain: thin motion-blurred streaks, slanted by the wind, brighter at the head.
+fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed: i32, px: f32) -> f32 {
+    // Rotate so y runs along the fall direction.
+    let dir = normalize(vec2(slant, 1.0));
+    let q = vec2(p.x * dir.y - p.y * dir.x, p.x * dir.x + p.y * dir.y);
+    let cellW = 6.0 + 8.0 * depth;
+    let cellH = 60.0 + 90.0 * depth;
+    let speed = 420.0 + 520.0 * depth;
+    let len = 14.0 + 20.0 * depth;
+    let halfWidth = 0.35 + 0.45 * depth;
+    let y = q.y - time * speed;
+    let cx = i32(floor(q.x / cellW));
+    var a = 0.0;
+    for (var k = 0; k < 2; k++) {
+        let cell = vec2<i32>(cx, i32(floor(y / cellH)) - k);
+        let cellKey = cell + vec2(seed * 7919, seed * 104729);
+        if (hash(cellKey) > density) {
+            continue;
+        }
+        let ox = (0.15 + 0.7 * hash(cellKey + vec2(13, 7))) * cellW;
+        let oy = hash(cellKey + vec2(5, 29)) * cellH;
+        let local = vec2(q.x - (f32(cell.x) * cellW + ox), y - (f32(cell.y) * cellH + oy));
+        let across = 1.0 - smoothstep(halfWidth, halfWidth + px, abs(local.x));
+        let along = smoothstep(-len, 0.0, local.y) * (1.0 - smoothstep(0.0, 1.5, local.y));
+        a = max(a, across * along * (0.55 + 0.45 * hash(cellKey + vec2(3, 3))));
+    }
+    return a;
+}
+
+/// Snow: soft round flakes swaying as they fall; near flakes are big and
+/// out of focus, far ones small and sharp.
+fn snowLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed: i32, px: f32) -> f32 {
+    let cellSize = 18.0 + 26.0 * depth;
+    let speed = 14.0 + 34.0 * depth;
+    let fallen = time * speed;
+    let q = vec2(p.x - fallen * slant, p.y - fallen);
+    let base = vec2<i32>(floor(q / cellSize));
+    var a = 0.0;
+    for (var j = -1; j <= 0; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let cell = base + vec2(i, j);
+            let cellKey = cell + vec2(seed * 7919, seed * 104729);
+            if (hash(cellKey) > density) {
+                continue;
+            }
+            let h = hash(cellKey + vec2(17, 3));
+            let sway = sin(time * (0.7 + 0.6 * h) + h * 6.2831853) * (2.0 + 5.0 * depth);
+            let centre = (vec2<f32>(cell) + vec2(0.15 + 0.7 * hash(cellKey + vec2(2, 9)), 0.15 + 0.7 * hash(cellKey + vec2(8, 1)))) * cellSize
+                       + vec2(sway, 0.0);
+            let radius = (0.7 + 2.0 * depth) * (0.6 + 0.8 * hash(cellKey + vec2(4, 4)));
+            let blur = px + radius * 0.8 * depth * depth;
+            let d = length(q - centre);
+            let flake = 1.0 - smoothstep(max(radius - blur, 0.0), radius + blur, d);
+            a = max(a, flake * mix(1.0, 0.55, depth * depth));
+        }
+    }
+    return a;
+}
+
+/// Rain and snow over everything else in the sky (premultiplied).
+fn precipitation(p: vec2<f32>, ppp: f32, night: f32) -> vec4<f32> {
+    let rain = clamp(u.e.x, 0.0, 1.0);
+    let pour = clamp(u.e.y, 0.0, 1.0);
+    let snow = clamp(u.e.z, 0.0, 1.0);
+    let time = u.e.w;
+    let slant = u.f.x;
+    let px = 1.0 / ppp;
+    var acc = vec4(0.0);
+    if (rain > 0.001) {
+        let density = 0.30 + 0.45 * pour;
+        var a = 0.0;
+        a = max(a, rainLayer(p, time, 0.0, density, slant, 1, px) * 0.22);
+        a = max(a, rainLayer(p, time, 0.5, density, slant, 2, px) * 0.32);
+        a = max(a, rainLayer(p, time, 1.0, density * 0.8, slant, 3, px) * (0.42 + 0.12 * pour));
+        a *= rain;
+        let col = mix(vec3(0.86, 0.91, 1.0), vec3(0.62, 0.68, 0.80), night);
+        acc = vec4(col * a, a);
+    }
+    if (snow > 0.001) {
+        let drift = slant * 2.2;
+        var a = 0.0;
+        a = max(a, snowLayer(p, time, 0.0, 0.55, drift, 4, px) * 0.55);
+        a = max(a, snowLayer(p, time, 0.5, 0.45, drift, 5, px) * 0.75);
+        a = max(a, snowLayer(p, time, 1.0, 0.35, drift, 6, px) * 0.85);
+        a *= snow;
+        let col = mix(vec3(1.0), vec3(0.80, 0.84, 0.92), night);
+        acc = over(vec4(col * a, a), acc);
+    }
+    return acc;
+}
+
+// ---- lightning ---------------------------------------------------------------------
+// A bolt is a jagged channel: a 1-D noise with straight segments between
+// random points (linear, not smoothed, so it kinks like real lightning) at
+// three scales. The main channel runs from the cloud base off the bottom of
+// the card, narrowing; a few branches split off it, thinner and fading out.
+
+/// Jagged 1-D noise in -1..1: straight lines between random values.
+fn jag(x: f32, seed: i32) -> f32 {
+    let i = i32(floor(x));
+    let f = x - floor(x);
+    let a = hash(vec2(i, seed));
+    let b = hash(vec2(i + 1, seed));
+    return mix(a, b, f) * 2.0 - 1.0;
+}
+
+/// Sideways offset of a channel at distance `s` along it.
+fn channel(s: f32, seed: i32, scale: f32) -> f32 {
+    return (jag(s / 38.0, seed) * 16.0 + jag(s / 13.0, seed + 11) * 6.0 + jag(s / 4.5, seed + 23) * 2.0) * scale;
+}
+
+/// Light from one straight-ish channel starting at `start`, running along
+/// `dir` for `len` points: returns (core, glow).
+fn channelLight(p: vec2<f32>, start: vec2<f32>, dir: vec2<f32>, len: f32, width: f32, seed: i32, scale: f32, px: f32) -> vec2<f32> {
+    let rel = p - start;
+    let s = dot(rel, dir);
+    if (s < -4.0 || s > len + 4.0) {
+        return vec2(0.0);
+    }
+    let across = dot(rel, vec2(-dir.y, dir.x));
+    // Distance to the channel, corrected for its local slope.
+    let off = channel(s, seed, scale);
+    let slope = (channel(s + 1.0, seed, scale) - off);
+    let d = abs(across - off) / sqrt(1.0 + slope * slope);
+    let taper = 1.0 - 0.6 * clamp(s / len, 0.0, 1.0);
+    let fade = 1.0 - smoothstep(len * 0.7, len, s);
+    let w = width * taper;
+    let core = (1.0 - smoothstep(w, w + px * 1.2, d)) * fade;
+    let glow = (exp(-d / (5.0 * taper)) * 0.55 + exp(-d / 24.0) * 0.22) * fade;
+    return vec2(core, glow);
+}
+
+/// The whole bolt for strike number `strike` (premultiplied), at brightness `flash`.
+fn lightningBolt(p: vec2<f32>, size: vec2<f32>, strike: f32, flash: f32, px: f32) -> vec4<f32> {
+    let seed = i32(strike) * 97 + 5;
+    let x0 = size.x * (0.18 + 0.64 * hash(vec2(seed, 3)));
+    let lean = (hash(vec2(seed, 5)) - 0.5) * 0.5;
+    let top = vec2(x0, 14.0);
+    let mainDir = normalize(vec2(lean, 1.0));
+    let mainLen = size.y + 20.0;
+    var light = channelLight(p, top, mainDir, mainLen, 1.1, seed, 1.0, px);
+    // Branches split off the main channel and angle away from it.
+    for (var b = 0; b < 3; b++) {
+        let bs = seed + 31 * (b + 1);
+        let at = mainLen * (0.15 + 0.45 * hash(vec2(bs, 1)));
+        let fork = top + mainDir * at + vec2(mainDir.y, -mainDir.x) * channel(at, seed, 1.0) * -1.0;
+        let side = select(-1.0, 1.0, hash(vec2(bs, 2)) > 0.5);
+        let angle = side * (0.35 + 0.55 * hash(vec2(bs, 4)));
+        let ca = cos(angle);
+        let sa = sin(angle);
+        let dir = normalize(vec2(mainDir.x * ca - mainDir.y * sa, mainDir.x * sa + mainDir.y * ca));
+        let len = 30.0 + 60.0 * hash(vec2(bs, 6));
+        let branch = channelLight(p, fork, dir, len, 0.6, bs, 0.55, px) * vec2(0.8, 0.6);
+        light = max(light, branch);
+    }
+    let core = light.x * flash;
+    let glow = min(light.y * flash, 1.0);
+    let rgb = vec3(1.0, 1.0, 1.0) * core + vec3(0.70, 0.74, 1.0) * glow * (1.0 - core);
+    let a = clamp(core + glow * (1.0 - core), 0.0, 1.0);
+    return vec4(rgb, a);
+}
+
 // The sun and moon travel an arc across the card: rising at the left edge just
 // above the forecast row, over the top centre, setting at the right edge.
 // `t` is 0 at rise, 0.5 at the top, 1 at set; past either end the light sinks
@@ -157,40 +331,61 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
 
     var sky = vec4(0.0);
-    // Sun: soft disc and a two-scale glow, warmer and larger near the horizon.
+    // Sun: a white-hot disc darkening and warming towards its rim (limb
+    // darkening), a tight bloom, and a wide atmospheric halo; near the horizon
+    // it grows, reddens and is squashed a little by refraction.
     if (sunVis > 0.001) {
-        let dist = length(p - sunPos);
-        let radius = mix(17.0, 21.0, lowSun);
-        let sunColour = mix(vec3(1.0, 0.99, 0.93), vec3(1.0, 0.66, 0.40), lowSun);
-        let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
-        let glow = exp(-dist / 34.0) * 0.75 + exp(-dist / 120.0) * 0.35;
-        let a = clamp(disc + glow, 0.0, 1.0) * sunVis;
-        sky = vec4(sunColour * a, a);
+        let radius = mix(24.0, 29.0, lowSun);
+        let rel = (p - sunPos) * vec2(1.0, 1.0 + 0.12 * lowSun);
+        let dist = length(rel);
+        let r = dist / radius;
+        let rim = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.52, 0.28), lowSun);
+        let core = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.80, 0.58), lowSun);
+        let mu = sqrt(max(1.0 - r * r, 0.0));
+        let discCol = mix(rim, core, pow(mu, 0.55)) * (0.82 + 0.18 * mu);
+        let disc = smoothstep(1.0 + 1.2 / radius, 1.0 - 1.2 / radius, r);
+        let haloCol = mix(vec3(1.0, 0.95, 0.82), vec3(1.0, 0.62, 0.36), lowSun);
+        let bloom = exp(-max(dist - radius, 0.0) / (radius * 0.55)) * 0.55;
+        let halo = exp(-dist / (radius * 4.5)) * mix(0.30, 0.42, lowSun);
+        let glowA = clamp(bloom + halo, 0.0, 1.0) * (1.0 - disc);
+        let rgb = discCol * disc + haloCol * glowA;
+        let a = clamp(disc + glowA, 0.0, 1.0) * sunVis;
+        sky = vec4(rgb * sunVis, a);
     }
-    // Moon: disc with the lit part from the phase, faint earthshine on the dark
-    // side, and a glow that follows how much is lit.
+    // Moon: a lit sphere — maria (darker seas) and faint craters from noise,
+    // limb darkening, a soft terminator from the phase, earthshine on the dark
+    // side — inside a cool halo that follows how much of it is lit.
     if (moonVis > 0.001) {
-        let radius = 17.0;
+        let radius = 23.0;
         let q = (p - moonPos) / radius;
         let r = length(q);
-        let aa = 1.5 / radius;
+        let aa = 1.2 / radius;
         let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
         let xe = sqrt(max(1.0 - q.y * q.y, 0.0));
         let c = cos(phase * 6.2831853);
+        let soft = 0.06 + aa;
         let lit = select(
-            smoothstep(-xe * c + aa, -xe * c - aa, q.x),   // waning: lit on the left
-            smoothstep(xe * c - aa, xe * c + aa, q.x),     // waxing: lit on the right
+            smoothstep(-xe * c + soft, -xe * c - soft, q.x),   // waning: lit on the left
+            smoothstep(xe * c - soft, xe * c + soft, q.x),     // waxing: lit on the right
             phase < 0.5,
         );
-        let moonColour = mix(vec3(0.20, 0.23, 0.30), vec3(0.96, 0.95, 0.89), lit);
-        let glow = exp(-r * radius / 52.0) * 0.32 * (0.25 + 0.75 * illum);
-        let discA = inside * 0.92;
+        let mu = sqrt(max(1.0 - r * r, 0.0));
+        let maria = smoothstep(0.48, 0.68, fbm(q * 1.7 + vec2(3.1, 7.4), 4));
+        let craters = noise(q * 9.0 + vec2(1.3, 5.7)) - 0.5;
+        var surface = vec3(0.95, 0.94, 0.89) * (1.0 - maria * 0.30) * (1.0 + craters * 0.10);
+        surface *= 0.78 + 0.22 * pow(mu, 0.6);
+        let earthshine = vec3(0.16, 0.19, 0.26) * (1.0 - maria * 0.3);
+        let moonColour = mix(earthshine, surface, lit);
+        let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.30 * (0.2 + 0.8 * illum)
+                 + exp(-r * radius / 110.0) * 0.10 * illum;
+        let discA = inside * 0.96;
         let rgb = moonColour * discA + vec3(0.78, 0.84, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
     }
+    let precip = precipitation(p, ppp, night);
     if (coverage <= 0.001) {
-        return sky;
+        return over(precip, sky);
     }
 
     // ---- cloud colours ----------------------------------------------------------
@@ -245,5 +440,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     // Light behind, far clouds over it, near clouds on top.
-    return over(near, over(vec4(farRgb * farA, farA), sky));
+    // The bolt hangs between the far clouds and the near ones, which can hide it.
+    var bolt = vec4(0.0);
+    if (flash > 0.01) {
+        bolt = lightningBolt(p, size, u.f.y, flash, 1.0 / ppp);
+    }
+    return over(precip, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky))));
 }
