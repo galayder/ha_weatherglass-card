@@ -18,7 +18,7 @@ struct U {
     // x: coverage 0..1 (how much of the sky is cloud)
     // y: darkness 0..1 (0 white fair-weather clouds, 1 storm slate)
     // z: night 0..1
-    // w: unused
+    // w: overlay mode (1): draw only the sun's light bleeding over the text
     b: vec4<f32>,
     // x: morning 0..1, y: evening 0..1 (hue of the low-angle light)
     // z: lightning (how stormy the condition is), w: flash (animated strikes)
@@ -362,6 +362,28 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let lightPos = select(moonPos, sunPos, elevation > -3.0);
     let lowSun = 1.0 - smoothstep(2.0, 22.0, elevation);
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
+
+    // ---- overlay mode: light bleeding over the text ------------------------------
+    // A second copy of this shader sits above the card's text and draws only a
+    // soft warm-white bloom where the sun is, so text crossing the sun washes
+    // out at its edges like halation in a photo. Cloud in front of the sun (the
+    // near layer's density right at the sun) holds it back.
+    if (u.b.w > 0.5) {
+        let radius = mix(24.0, 29.0, lowSun);
+        let dist = length(p - sunPos);
+        if (sunVis < 0.001 || dist > radius * 4.0) {
+            return vec4(0.0);
+        }
+        let sunFall = mix(1.0, 0.4, smoothstep(0.2, 1.0, sunPos.y / height));
+        let sunQ = (sunPos - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0)) * 0.012 * vec2(0.75, 1.0);
+        let cover = density(warped(sunQ, t), coverage, 4) * sunFall;
+        let clearView = (1.0 - cover * 0.85) * (1.0 - veil * 0.7) * (1.0 - darkness);
+        let core = 1.0 - smoothstep(radius * 0.45, radius * 1.15, dist);
+        let spill = exp(-max(dist - radius * 0.6, 0.0) / (radius * 0.45));
+        let a = clamp(core * 0.42 + spill * 0.22, 0.0, 0.55) * sunVis * clearView;
+        let col = mix(vec3(1.0, 0.98, 0.92), vec3(1.0, 0.86, 0.64), lowSun);
+        return vec4(col * a, a);
+    }
 
     var sky = vec4(0.0);
     // Sun: a near-white disc that melts into a tight bloom and a wide haze.

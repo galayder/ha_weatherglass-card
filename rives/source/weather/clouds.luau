@@ -18,6 +18,8 @@ type Clouds = {
     moonPhase: Input<number>,
     sunPath: Input<number>,
     moonPath: Input<number>,
+    -- 1: overlay copy above the text, drawing only the sun's light bleed.
+    overlay: Input<number>,
     rain: Input<number>,
     pour: Input<number>,
     snow: Input<number>,
@@ -165,7 +167,7 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 16, coverage)
     buffer.writef32(data, 20, math.clamp(self.darkness, 0, 1))
     buffer.writef32(data, 24, math.clamp(self.night, 0, 1))
-    buffer.writef32(data, 28, 0)
+    buffer.writef32(data, 28, self.overlay)
     buffer.writef32(data, 32, math.clamp(self.morning, 0, 1))
     buffer.writef32(data, 36, math.clamp(self.evening, 0, 1))
     buffer.writef32(data, 40, math.clamp(self.lightning, 0, 1))
@@ -212,6 +214,7 @@ return function(context: Context): Layout<Clouds>
         moonPhase = 0.3,
         sunPath = 0.4,
         moonPath = 1.3,
+        overlay = 0,
         rain = 0,
         pour = 0,
         snow = 0,

@@ -308,6 +308,8 @@ const skyBox = (name, top, bottom, set) => {
 
 // The card's background scene (its reveal fades it in).
 const CARD_SCENE = "0:690";
+// The sun's light bleeding over the card's text (fades in with the top row).
+const CARD_LIGHT_BLEED = "0:691";
 // Shader clouds script asset (clouds.luau + clouds.wgsl); one per file.
 const CLOUDS_SCRIPT = id();
 // Temperature graph across the forecast columns (tempgraph.luau).
@@ -458,6 +460,32 @@ return absBox("Scene", `
     ${blueSky}
     ${goldenSky}
     ${daySky}`, sceneId);
+}
+
+/**
+ * The sun's light bleeding over the text: the cloud script in overlay mode,
+ * in a box above the content (listed before it, as the first sibling draws on
+ * top). Bound to the current VM paths, like the scene.
+ */
+function buildLightBleed(lid = id()) {
+  const sid = id();
+  const input = (name, path, converter) => `<ScriptInputNumber propertyValue="0" name="${name}">
+            <DataBindContext sourcePathIds="${path}" propertyKey="243"${converter ? ` converterId="${converter}"` : ""}/>
+        </ScriptInputNumber>`;
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="Light Bleed" id="${lid}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="Light Bleed Style" id="${sid}"/>
+    <ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}" name="Light Bleed Shader" id="${id()}">
+        ${input("coverage", VM.cond, CLOUD_COVERAGE)}
+        ${input("darkness", VM.cond, CLOUD_DARKNESS)}
+        ${input("sunElevation", VM.sun, EASE)}
+        ${input("sunPath", VM.sunPath, EASE)}
+        ${input("wind", VM.wind)}
+        <ScriptInputNumber propertyValue="1" name="overlay"/>
+    </ScriptedLayout>
+</LayoutComponent>`;
 }
 
 // ---- icons --------------------------------------------------------------------------
@@ -773,6 +801,7 @@ const card = `
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
+      ${buildLightBleed(CARD_LIGHT_BLEED)}
       <LayoutComponent clip="false" styleId="0:23" name="Content" id="0:22">
         <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="spaceBetweenStart"
             paddingLeft="16" paddingRight="16" paddingTop="16" paddingBottom="16"
@@ -855,6 +884,7 @@ const SLOW = 1.6;
 const slow = (frames) => Math.round(frames * SLOW);
 fadeIn(CARD_SCENE, 0, slow(26));
 fadeIn(TOP_ROW, slow(8), slow(22));
+fadeIn(CARD_LIGHT_BLEED, slow(8), slow(22));
 fadeIn(DAYS_ROW, slow(18), slow(24));
 revealKey(DAYS_ROW, "y", 12, [[0, 12], [slow(18), 12, "out"], [slow(46), 0]]);
 // Each pill starts a little later than the gap before, and springs softer and
@@ -1038,6 +1068,7 @@ const detailsCard = `
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="16" cornerRadiusTR="16" cornerRadiusBL="16" cornerRadiusBR="16"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Details Card Style" id="${detailsCardStyle}"/>
+      ${buildLightBleed()}
       ${box("Details Content", `flexDirectionValue="column" layoutAlignmentType="topLeft" gapVertical="18"
             paddingLeft="20" paddingRight="20" paddingTop="20" paddingBottom="20" layoutWidthScaleType="fill" layoutHeightScaleType="fill"`, `
         ${box("Header", `flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="0" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
