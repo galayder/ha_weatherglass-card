@@ -543,36 +543,47 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         // One screen pixel of antialiasing (sharp at any render scale).
         let aa = 1.0 / (ppp * radius) + veil * 0.08;
         let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
-        // Surface normal facing us; sun direction from the phase (0 new: from
-        // behind, 0.25 first quarter: from the right, 0.5 full: from the front).
+        // Surface normal facing us. The sun's direction: how far round it is
+        // comes from the phase (0 new: behind, 0.5 full: in front); which side
+        // from waxing / waning; and the lit side tilts down towards the sun
+        // below the horizon, more the lower the moon (as in a real crescent).
         let n = vec3(q.x, q.y, sqrt(max(1.0 - r * r, 0.0)));
         let theta = phase * 6.2831853;
-        let toSun = vec3(sin(theta), 0.0, -cos(theta));
+        let st = sin(theta);
+        let lowMoon = abs(u.d.w - 0.5) * 2.0;            // 0 at the top, 1 at the ends
+        let side = normalize(vec2(1.0, 0.35 + 0.65 * lowMoon));
+        let toSun = vec3(side.x * st, side.y * abs(st), -cos(theta));
+        let litDir = normalize(vec2(toSun.x, toSun.y) + vec2(1e-4, 0.0));
         let mu0 = dot(n, toSun);
         let mu = max(n.z, 0.05);
         let lommel = 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + mu);
-        let lit = clamp(lommel, 0.0, 1.0) * smoothstep(-0.02, 0.06, mu0);
+        let lit = clamp(lommel, 0.0, 1.0) * smoothstep(-0.03, 0.08, mu0);
         let seas = smoothstep(0.42, 0.72, fbm(q * 1.25 + vec2(3.1, 7.4), 5));
         // Finer, faint surface detail that shows at higher resolution.
         let grain = fbm(q * 7.0 + vec2(9.2, 2.6), 3) - 0.5;
         let albedo = (1.0 - seas * 0.16) * (1.0 + grain * 0.07 * (1.0 - veil));
-        let surface = vec3(0.96, 0.95, 0.91) * albedo;
-        let earthshine = vec3(0.14, 0.17, 0.26) * albedo;
+        // Warm cream, warmer and slightly peachy near the horizon and in twilight.
+        let warmth = clamp(lowMoon * 0.6 + smoothstep(-14.0, -4.0, elevation) * 0.6, 0.0, 1.0);
+        let surface = mix(vec3(0.98, 0.96, 0.90), vec3(1.0, 0.90, 0.74), warmth) * albedo;
+        let earthshine = vec3(0.16, 0.20, 0.32) * albedo;
         let moonColour = earthshine + (surface - earthshine) * lit;
-        // The halo comes from the lit part: centred towards the lit side (the
-        // thinner the crescent, the further), so it doesn't outline the dark side.
-        // No flat core: it falls off smoothly from there, so there's no edge
-        // to trace a circle.
-        let haloCentre = vec2(toSun.x * (1.0 - illum) * 0.6, 0.0);
+        // Glow: a soft bloom hugging the lit limb (strongest just outside it on
+        // the side facing the sun), plus a faint wide haze from the lit part.
+        let outside = max(r - 1.0, 0.0) * radius;
+        let facing = max(dot(q / max(r, 1e-4), litDir), 0.0);
+        let limbGlow = exp(-outside / 5.0) * pow(facing, 1.5) * (0.35 + 0.25 * (1.0 - illum)) * (1.0 - inside);
+        let haloCentre = litDir * (1.0 - illum) * 0.6;
         let dh = length(q - haloCentre) * radius;
-        let glow = exp(-dh / (14.0 + 16.0 * illum)) * 0.30 * (0.2 + 0.8 * illum)
+        let glow = limbGlow
+                 + exp(-dh / (14.0 + 16.0 * illum)) * 0.22 * (0.2 + 0.8 * illum)
                  + exp(-dh / 110.0) * 0.08 * illum;
-        // The unlit side blends fully into the sky, as if it weren't there:
-        // only the lit part is drawn, and the stars behind the dark side keep
-        // showing (they're hidden only behind the lit part).
-        let discA = inside * 0.97 * lit;
-        sky = sky * (1.0 - discA * moonVis);
-        let rgb = moonColour * discA + vec3(0.80, 0.86, 1.0) * glow * (1.0 - discA);
+        let glowCol = mix(vec3(0.85, 0.88, 1.0), vec3(1.0, 0.92, 0.80), warmth * 0.7);
+        // The unlit side is only the faintest earthshine, and fades out
+        // completely as twilight brightens the sky. Stars stop behind the disc.
+        let darkSide = 0.07 * (1.0 - smoothstep(-14.0, -4.0, elevation));
+        let discA = inside * 0.97 * mix(darkSide, 1.0, lit);
+        sky = sky * (1.0 - inside * moonVis * mix(darkSide * 6.0, 1.0, lit));
+        let rgb = moonColour * discA + glowCol * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
     }
