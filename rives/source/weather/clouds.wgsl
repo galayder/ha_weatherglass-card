@@ -515,8 +515,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // Through a veil of cloud the sun / moon is a diffuse bright patch, not a
     // crisp disc: its edge (and the moon's surface) blur as coverage rises.
     let veil = smoothstep(0.3, 0.8, coverage);
-    let sunVis = smoothstep(-4.0, 1.0, elevation) * max(overcast, 0.0);
-    let moonVis = (1.0 - smoothstep(-8.0, -2.0, elevation)) * max(overcast, 0.0);
+    // The sun's disc is gone once it has set (its afterglow is in the sky
+    // gradient); the moon is up from around sunset, so blue hour has it.
+    let sunVis = smoothstep(-1.0, 0.8, elevation) * max(overcast, 0.0);
+    let moonVis = (1.0 - smoothstep(-1.5, 2.5, elevation)) * max(overcast, 0.0);
     let sunPos = arcPos(u.d.z, size);
     let moonPos = arcPos(u.d.w, size);
     let lightPos = select(moonPos, sunPos, elevation > -3.0);
