@@ -251,6 +251,8 @@ const PROP = { x: 13, y: 14, rotation: 15, scaleX: 16, scaleY: 17, opacity: 18, 
 const renderKeyFrame = ([frame, value, kind], ease, last) =>
   kind === "hold"
     ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="hold"/>`
+    : kind === "out" && !last // ease out: fast start, soft landing
+    ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>`
     : ease && !last
     ? `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>`
     : `<KeyFrameDouble value="${value}" frame="${frame}" interpolationType="linear"/>`;
@@ -307,13 +309,15 @@ const skyBox = (name, top, bottom, set) => {
 </LayoutComponent>`;
 };
 
+// The card's background scene (its reveal fades it in).
+const CARD_SCENE = "0:690";
 // Shader clouds script asset (clouds.luau + clouds.wgsl); one per file.
 const CLOUDS_SCRIPT = id();
 // Temperature graph across the forecast columns (tempgraph.luau).
 const GRAPH_SCRIPT = id();
 
 /** The animated sky behind an artboard, bound to the current VM paths. */
-function buildScene() {
+function buildScene(sceneId = id()) {
 // One sky per phase of the sun, each with a gradient per sky type
 // ([top, horizon]). Later phases are drawn over earlier ones, faded in by the
 // sun's elevation, so the sky moves smoothly through the day.
@@ -499,7 +503,7 @@ return absBox("Scene", `
     ${nightSky}
     ${blueSky}
     ${goldenSky}
-    ${daySky}`);
+    ${daySky}`, sceneId);
 }
 
 // ---- icons --------------------------------------------------------------------------
@@ -761,10 +765,10 @@ const glass = (h) => `<Fill name="Glass"><LinearGradient startX="0" startY="0" e
         <GradientStop colorValue="1A000000" position="1"/>
     </LinearGradient></Stroke>`;
 const PILL_H = 26;
-const itemBox = (name, body) => {
+const itemBox = (name, body, lid = id()) => {
   const sid = id();
   const radius = PILL_H / 2;
-  return `<LayoutComponent clip="false" height="${PILL_H}" styleId="${sid}" name="${name}" id="${id()}">
+  return `<LayoutComponent clip="false" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
         paddingLeft="10" paddingRight="11"
         cornerRadiusTL="${radius}" cornerRadiusTR="${radius}" cornerRadiusBL="${radius}" cornerRadiusBR="${radius}"
@@ -800,10 +804,13 @@ const detailsRow = (() => {
   return `<LayoutComponent clip="false" styleId="${sid}" name="Details Row" id="0:660">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="spaceBetweenCenter" paddingTop="8"
         layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Details Row Style" id="${sid}">${showBind(W_(636))}</LayoutComponentStyle>
-    ${itemBox("Wind Item", windArrowIcon + rowText("0:670", "0:671", "Wind Value", W_(631), "8 km/h"))}
-    ${itemBox("Humidity Item", dropIcon + rowText("0:672", "0:673", "Humidity Value", W_(633), "85%"))}
-    ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"))}
-    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"))}
+    ${itemBox("Wind Item", windArrowIcon + rowText("0:670", "0:671", "Wind Value", W_(631), "8 km/h"), "0:680")}
+
+    ${itemBox("Humidity Item", dropIcon + rowText("0:672", "0:673", "Humidity Value", W_(633), "85%"), "0:681")}
+
+    ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"), "0:682")}
+
+    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"), "0:683")}
 </LayoutComponent>`;
 })();
 
@@ -842,27 +849,34 @@ const card = `
         </LayoutComponent>
         ${detailsRow}
       </LayoutComponent>
-        ${buildScene()}
+        ${buildScene(CARD_SCENE)}
     </LayoutComponent>`;
 
 // ---- state machine: one layer per looping animation ---------------------------------
-// ---- reveal: texts stay transparent until the card fires `reveal` ---------------------
-// Staggered top to bottom, 250 ms each, 60 ms apart; finished in under 1 s.
-// Opacity only: layout owns text positions, so keying y would fight it.
-const REVEAL_ORDER = [
-  ["0:40"], ["0:42"], ["0:44"], ["0:46"],
-  ...[1, 2, 3, 4, 5].map((i) => [2, 6, 8].map((o) => `0:${100 + i * 10 + o}`)),
-  ["0:670", "0:672", "0:674", "0:676", "0:678"],
-];
-const hidden = { name: "Text Hidden", frames: 1, loop: "oneShot", keyed: [], id: id() };
-const reveal = { name: "Text Reveal", frames: 0, loop: "oneShot", keyed: [], id: id() };
-REVEAL_ORDER.forEach((ids, step) => {
-  const start = step * 4; // 4 frames ≈ 67 ms
-  for (const tid of ids) {
-    key(hidden, tid, "opacity", [[0, 0]], false);
-    key(reveal, tid, "opacity", [[0, 0], [start, 0], [start + 15, 1]]);
-  }
-  reveal.frames = Math.max(reveal.frames, start + 15);
+// ---- reveal: the card stays empty until it fires `reveal` --------------------------------
+// 1. the background fades in; 2. the top row fades in; 3. the forecast row
+// fades in rising a little; 4. the third-row pills pop up one by one with a
+// small overshoot. Rows are offset with `y`, which layout boxes add on top of
+// their laid-out position. Frames at 60 fps; done in about 1.6 s.
+const TOP_ROW = "0:30";
+const DAYS_ROW = "0:50";
+const PILL_IDS = ["0:680", "0:681", "0:682", "0:683"];
+const hidden = { name: "Card Hidden", frames: 1, loop: "oneShot", keyed: [], id: id() };
+const reveal = { name: "Card Reveal", frames: 0, loop: "oneShot", keyed: [], id: id() };
+const revealKey = (objectId, prop, from, frames) => {
+  key(hidden, objectId, prop, [[0, from]], false);
+  key(reveal, objectId, prop, frames);
+  reveal.frames = Math.max(reveal.frames, ...frames.map(([frame]) => frame));
+};
+const fadeIn = (objectId, start, length) => revealKey(objectId, "opacity", 0, [[0, 0], [start, 0, "out"], [start + length, 1]]);
+fadeIn(CARD_SCENE, 0, 24);
+fadeIn(TOP_ROW, 16, 20);
+fadeIn(DAYS_ROW, 30, 22);
+revealKey(DAYS_ROW, "y", 12, [[0, 12], [30, 12, "out"], [56, 0]]);
+PILL_IDS.forEach((pill, i) => {
+  const start = 50 + i * 6;
+  fadeIn(pill, start, 12);
+  revealKey(pill, "y", 16, [[0, 16], [start, 16, "out"], [start + 12, -3], [start + 22, 0]]);
 });
 const hiddenState = id(); // initial: hidden, waits for the trigger
 const restartState = id(); // trigger lands here, hides texts, moves straight on
