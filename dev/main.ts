@@ -40,6 +40,8 @@ const FORECAST_MIX = ["partlycloudy", "rainy", "sunny", "cloudy", "snowy", "ligh
 const state = {
   condition: "partlycloudy" as string,
   time: "day" as TimeOfDay,
+  elevation: SUN.day.elevation,
+  rising: true,
   details: true,
   temperature: 4,
   high: 7,
@@ -116,10 +118,29 @@ function reportedCondition(): string {
   return state.condition === "sunny" && state.time === "night" ? "clear-night" : state.condition;
 }
 
+/**
+ * Fake next_rising / next_setting that agree with the elevation slider, for a
+ * 10-hour day peaking at 50°: the card places the sun (and moon) on their arcs
+ * from these times.
+ */
+function sunTimes(now: number): { next_rising: string; next_setting: string } {
+  const HOUR = 3_600_000;
+  const DAY_LENGTH = 10 * HOUR;
+  // Fraction of the day the sun is through: negative before sunrise, over 1 after sunset.
+  const climb = Math.asin(Math.max(-1, Math.min(1, state.elevation / 50))) / Math.PI;
+  const progress = state.rising ? climb : 1 - climb;
+  const sunrise = now - progress * DAY_LENGTH;
+  const iso = (t: number) => new Date(t).toISOString();
+  if (progress < 0) return { next_rising: iso(sunrise), next_setting: iso(sunrise + DAY_LENGTH) };
+  const sunset = sunrise + DAY_LENGTH;
+  if (progress <= 1) return { next_rising: iso(sunrise + 24 * HOUR), next_setting: iso(sunset) };
+  return { next_rising: iso(sunrise + 24 * HOUR), next_setting: iso(sunset + 24 * HOUR) };
+}
+
 function buildHass(): HomeAssistant {
   const now = Date.now();
-  const sun = SUN[state.time];
-  const sunUp = sun.state === "above_horizon";
+  const sunUp = state.elevation > -0.833;
+  const sun = { state: sunUp ? "above_horizon" : "below_horizon", elevation: state.elevation, rising: state.rising };
   const states: Record<string, HassEntity> = {
     [ENTITY]: entity(ENTITY, reportedCondition(), {
       friendly_name: state.location,
@@ -138,8 +159,7 @@ function buildHass(): HomeAssistant {
     "sun.sun": entity("sun.sun", sun.state, {
       elevation: sun.elevation,
       rising: sun.rising,
-      next_rising: new Date(now + (sunUp ? 20 : 8) * 3_600_000).toISOString(),
-      next_setting: new Date(now + (sunUp ? 5 : 17) * 3_600_000).toISOString(),
+      ...sunTimes(now),
     }),
   };
   const number = new Intl.NumberFormat(state.language, { maximumFractionDigits: 1 });
@@ -217,25 +237,29 @@ function group(title: string): HTMLFieldSetElement {
   return f;
 }
 
-function segmented<K extends keyof typeof state>(parent: HTMLElement, key: K, options: [typeof state[K], string][]): void {
+function segmented<K extends keyof typeof state>(parent: HTMLElement, key: K, options: [typeof state[K], string][], onPick?: () => void): (value: typeof state[K]) => void {
   const row = document.createElement("div");
   row.className = "segmented";
   const buttons = options.map(([value, label]) => {
     const b = document.createElement("button");
     b.textContent = label;
     b.onclick = () => {
+      mark(value);
       state[key] = value;
-      buttons.forEach((x, i) => x.setAttribute("aria-pressed", String(options[i][0] === value)));
+      onPick?.();
       update();
     };
     b.setAttribute("aria-pressed", String(state[key] === value));
     row.appendChild(b);
     return b;
   });
+  const mark = (value: typeof state[K]) =>
+    buttons.forEach((x, i) => x.setAttribute("aria-pressed", String(options[i][0] === value)));
   parent.appendChild(row);
+  return mark;
 }
 
-function slider(parent: HTMLElement, key: keyof typeof state, label: string, min: number, max: number, step: number, fmt = (v: number) => String(v)): void {
+function slider(parent: HTMLElement, key: keyof typeof state, label: string, min: number, max: number, step: number, fmt = (v: number) => String(v), onMove?: () => void): (value: number) => void {
   const l = document.createElement("label");
   l.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${state[key]}"><output></output>`;
   const input = l.querySelector("input")!;
@@ -244,9 +268,14 @@ function slider(parent: HTMLElement, key: keyof typeof state, label: string, min
   input.oninput = () => {
     (state[key] as number) = Number(input.value);
     out.textContent = fmt(Number(input.value));
+    onMove?.();
     update();
   };
   parent.appendChild(l);
+  return (value: number) => {
+    input.value = String(value);
+    out.textContent = fmt(value);
+  };
 }
 
 function field(parent: HTMLElement, key: keyof typeof state, label: string, html: string, read: (el: HTMLInputElement & HTMLSelectElement) => unknown): void {
@@ -277,7 +306,23 @@ const conditionButtons = CONDITIONS.map((c) => {
   return b;
 });
 conditions.appendChild(grid);
-segmented(conditions, "time", [["morning", "Morning"], ["day", "Day"], ["evening", "Evening"], ["night", "Night"]]);
+// Presets jump the sun to a typical elevation; the slider scrubs the whole
+// sunrise / sunset cycle (sun.sun elevation, degrees) in between.
+const markTime = segmented(conditions, "time", [["morning", "Morning"], ["day", "Day"], ["evening", "Evening"], ["night", "Night"]], () => {
+  const sun = SUN[state.time];
+  state.elevation = sun.elevation;
+  state.rising = sun.rising;
+  setElevation(sun.elevation);
+  markRising(sun.rising);
+});
+const timeFor = (elevation: number, rising: boolean): TimeOfDay =>
+  elevation < -6 ? "night" : elevation < 12 ? (rising ? "morning" : "evening") : "day";
+const syncTime = () => {
+  state.time = timeFor(state.elevation, state.rising);
+  markTime(state.time);
+};
+const setElevation = slider(conditions, "elevation", "Sun elevation", -20, 60, 0.5, (v) => `${v}°`, syncTime);
+const markRising = segmented(conditions, "rising", [[true, "Sun rising"], [false, "Sun setting"]], syncTime);
 
 // Layout
 const layout = group("Layout");

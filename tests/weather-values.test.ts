@@ -266,3 +266,33 @@ test("sun elevation comes from sun.sun, with a sensible default", () => {
   expect(withSun({}, "below_horizon")).toBe(-30);
   expect(buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "sunny", attributes: {} } }), "weather.forecast_home", undefined).sunElevation).toBe(45);
 });
+
+// The sun travels an arc across the card from sunrise to sunset, the moon from
+// sunset to sunrise; outside their span they sit just past the arc's ends.
+test("sun and moon paths follow sunrise and sunset", () => {
+  const H = 3_600_000;
+  const now = new Date("2026-06-01T12:00:00Z");
+  const at = (hours: number) => new Date(now.getTime() + hours * H).toISOString();
+  const paths = (state: string, rising: number, setting: number) => {
+    const v = buildWeatherValues(fakeHass({
+      "weather.forecast_home": { state: "sunny", attributes: { temperature: 3 } },
+      "sun.sun": { state, attributes: { next_rising: at(rising), next_setting: at(setting) } },
+    }), "weather.forecast_home", undefined, { now });
+    return [v.sunPath, v.moonPath];
+  };
+  // Up since 06:00, sets at 18:00: noon is the top of the arc; the moon is below.
+  const [noonSun, noonMoon] = paths("above_horizon", 18, 6);
+  expect(noonSun).toBeCloseTo(0.5);
+  expect(noonMoon < 0 || noonMoon > 1).toBe(true);
+  // Set at 08:00 (four hours ago), rises in 8 hours: a third through the night.
+  const [eveSun, eveMoon] = paths("below_horizon", 8, 20);
+  expect(eveMoon).toBeCloseTo(4 / 12);
+  expect(eveSun).toBeGreaterThan(1);
+  // Rises in an hour: the sun waits just before the start of the arc.
+  const [dawnSun] = paths("below_horizon", 1, 13);
+  expect(dawnSun).toBeLessThan(0);
+  expect(dawnSun).toBeGreaterThan(-0.3);
+  // Without sun.sun: the sun at the top by day.
+  const noSun = buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "sunny", attributes: {} } }), "weather.forecast_home", undefined);
+  expect(noSun.sunPath).toBe(0.5);
+});

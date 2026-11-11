@@ -16,6 +16,8 @@ type Clouds = {
     flash: Input<number>,
     sunElevation: Input<number>,
     moonPhase: Input<number>,
+    sunPath: Input<number>,
+    moonPath: Input<number>,
     wind: Input<number>,
 
     canvas: GPUCanvas?,
@@ -134,8 +136,8 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 44, math.clamp(self.flash, 0, 1))
     buffer.writef32(data, 48, self.sunElevation)
     buffer.writef32(data, 52, self.moonPhase)
-    buffer.writef32(data, 56, 0)
-    buffer.writef32(data, 60, 0)
+    buffer.writef32(data, 56, self.sunPath)
+    buffer.writef32(data, 60, self.moonPath)
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -164,6 +166,8 @@ return function(context: Context): Layout<Clouds>
         flash = 0,
         sunElevation = 35,
         moonPhase = 0.3,
+        sunPath = 0.4,
+        moonPath = 1.3,
         wind = -1,
         canvas = nil,
         pipeline = nil,

@@ -1,8 +1,8 @@
 // Procedural sky clouds for the weather card background.
 //
 // Draws the light source and the clouds in front of it:
-// - the sun (or, at night, the moon with its phase) sits in the card's top-left
-//   corner and moves up and down with the sun's elevation;
+// - the sun (or, at night, the moon with its phase) travels an arc across the
+//   card from sunrise to sunset (the moon from sunset to sunrise);
 // - two layers of soft fractal-noise clouds drift left to right forever (a far
 //   layer slower than a near one, for depth), lit towards that light: a short
 //   march through the cloud (Beer's law plus a softer multiple-scattering
@@ -20,10 +20,11 @@ struct U {
     // z: night 0..1
     // w: unused
     b: vec4<f32>,
-    // x: morning 0..1, y: evening 0..1 (warm, low-angle light)
+    // x: morning 0..1, y: evening 0..1 (hue of the low-angle light)
     // z: lightning (how stormy the condition is), w: flash (animated strikes)
     c: vec4<f32>,
     // x: sun elevation in degrees, y: moon phase 0..1 (0 new, 0.5 full)
+    // z: sun path, w: moon path (0 rise .. 0.5 top .. 1 set, see arcPos)
     d: vec4<f32>,
 };
 
@@ -109,15 +110,20 @@ fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
     return vec4(top.rgb + below.rgb * (1.0 - top.a), top.a + below.a * (1.0 - top.a));
 }
 
-// Light source position (points): fixed in the top-left corner, height from
-// the sun's elevation — high at midday, near the horizon at sunrise / sunset.
-// The moon uses the mirrored elevation, so it climbs as the night deepens.
-const LIGHT_X: f32 = 50.0;
-const LIGHT_TOP: f32 = 46.0;
-const LIGHT_HORIZON: f32 = 100.0;
+// The sun and moon travel an arc across the card: rising at the left edge just
+// above the forecast row, over the top centre, setting at the right edge.
+// `t` is 0 at rise, 0.5 at the top, 1 at set; past either end the light sinks
+// below the arc's ends.
+const ARC_HORIZON: f32 = 108.0; // points from the top where the arc meets its ends
+const ARC_PEAK: f32 = 30.0;     // points from the top at the arc's highest point
+const ARC_INSET: f32 = 22.0;    // points between the card edge and the arc's ends
 
-fn lightY(elevation: f32) -> f32 {
-    return mix(LIGHT_HORIZON, LIGHT_TOP, smoothstep(-2.0, 35.0, elevation));
+fn arcPos(t: f32, size: vec2<f32>) -> vec2<f32> {
+    // On short (current-only) cards the arc stays clear of the bottom row.
+    let horizon = min(ARC_HORIZON, size.y * 0.62);
+    let a = 3.14159265 * t;
+    let half = size.x * 0.5;
+    return vec2(half - (half - ARC_INSET) * cos(a), horizon - (horizon - ARC_PEAK) * sin(a));
 }
 
 @fragment
@@ -130,8 +136,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let night = clamp(u.b.z, 0.0, 1.0);
     let morning = clamp(u.c.x, 0.0, 1.0);
     let evening = clamp(u.c.y, 0.0, 1.0);
-    let twilight = max(morning, evening);
     let elevation = u.d.x;
+    // Warm, low-angle light through golden hour and early blue hour, following
+    // the sun's elevation; morning / evening only pick the hue.
+    let twilight = smoothstep(-7.0, -1.0, elevation) * (1.0 - smoothstep(4.0, 14.0, elevation));
     let phase = fract(u.d.y);
 
     let p = fc.xy / ppp;              // points, origin top-left
@@ -142,8 +150,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let overcast = 1.0 - darkness * 0.85 - smoothstep(0.7, 1.0, coverage) * 0.5;
     let sunVis = smoothstep(-4.0, 1.0, elevation) * max(overcast, 0.0);
     let moonVis = (1.0 - smoothstep(-8.0, -2.0, elevation)) * max(overcast, 0.0);
-    let sunPos = vec2(LIGHT_X, lightY(elevation));
-    let moonPos = vec2(LIGHT_X, lightY(-elevation));
+    let sunPos = arcPos(u.d.z, size);
+    let moonPos = arcPos(u.d.w, size);
     let lightPos = select(moonPos, sunPos, elevation > -3.0);
     let lowSun = 1.0 - smoothstep(2.0, 22.0, elevation);
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
@@ -152,17 +160,17 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // Sun: soft disc and a two-scale glow, warmer and larger near the horizon.
     if (sunVis > 0.001) {
         let dist = length(p - sunPos);
-        let radius = mix(12.0, 15.0, lowSun);
+        let radius = mix(17.0, 21.0, lowSun);
         let sunColour = mix(vec3(1.0, 0.99, 0.93), vec3(1.0, 0.66, 0.40), lowSun);
         let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
-        let glow = exp(-dist / 26.0) * 0.75 + exp(-dist / 100.0) * 0.35;
+        let glow = exp(-dist / 34.0) * 0.75 + exp(-dist / 120.0) * 0.35;
         let a = clamp(disc + glow, 0.0, 1.0) * sunVis;
         sky = vec4(sunColour * a, a);
     }
     // Moon: disc with the lit part from the phase, faint earthshine on the dark
     // side, and a glow that follows how much is lit.
     if (moonVis > 0.001) {
-        let radius = 12.0;
+        let radius = 17.0;
         let q = (p - moonPos) / radius;
         let r = length(q);
         let aa = 1.5 / radius;
@@ -175,7 +183,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
             phase < 0.5,
         );
         let moonColour = mix(vec3(0.20, 0.23, 0.30), vec3(0.96, 0.95, 0.89), lit);
-        let glow = exp(-r * radius / 40.0) * 0.32 * (0.25 + 0.75 * illum);
+        let glow = exp(-r * radius / 52.0) * 0.32 * (0.25 + 0.75 * illum);
         let discA = inside * 0.92;
         let rgb = moonColour * discA + vec3(0.78, 0.84, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;

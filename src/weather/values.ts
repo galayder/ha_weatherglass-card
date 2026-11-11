@@ -49,6 +49,13 @@ export interface WeatherValues {
   isNight: boolean;
   /** Sun elevation in degrees (sun.sun); sets where the scene draws the sun or moon. */
   sunElevation: number;
+  /**
+   * Where the sun is on its arc across the card: 0 at sunrise (left), 0.5 at
+   * the top, 1 at sunset (right); a little outside 0..1 just before sunrise or
+   * after sunset. moonPath is the same for the moon from sunset to sunrise.
+   */
+  sunPath: number;
+  moonPath: number;
   conditionLabel: string;
   location: string;
   temperature: string;
@@ -117,11 +124,14 @@ export function buildWeatherValues(
   const days = forecastSlots(hass, forecast, FORECAST_DAYS, type, round);
 
   const time = timeOfDay(hass, entity);
+  const paths = lightPaths(hass, time, options.now ?? new Date());
   return {
     condition: toConditionValue(entity?.state),
     timeOfDay: time,
     isNight: time === "night",
     sunElevation: sunElevation(hass, time),
+    sunPath: paths.sun,
+    moonPath: paths.moon,
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -243,6 +253,49 @@ function sunElevation(hass: HomeAssistant, time: TimeOfDay): number {
   if (typeof elevation === "number" && Number.isFinite(elevation)) return elevation;
   if (sun) return sun.state === "above_horizon" ? 45 : -30;
   return time === "night" ? -30 : 45;
+}
+
+/** How far past either end of its arc the sun or moon is placed. */
+const PATH_OVERSHOOT = 0.3;
+
+/**
+ * Sun and moon positions along their arcs, from sun.sun's next rising and
+ * setting. Yesterday's / tomorrow's times are taken as a day off today's, which
+ * is minutes out at most. Outside its own span each light is placed just past
+ * the nearer end of its arc, so it rises from the left and sets to the right.
+ */
+function lightPaths(hass: HomeAssistant, time: TimeOfDay, now: Date): { sun: number; moon: number } {
+  const sun = hass.states["sun.sun"];
+  const rising = dateAttr(sun, "next_rising")?.getTime();
+  const setting = dateAttr(sun, "next_setting")?.getTime();
+  const fallback = time === "night" ? { sun: 1 + PATH_OVERSHOOT, moon: 0.5 } : { sun: 0.5, moon: 1 + PATH_OVERSHOOT };
+  if (rising === undefined || setting === undefined) return fallback;
+  const t = now.getTime();
+  const clampPath = (p: number) => Math.min(1 + PATH_OVERSHOOT, Math.max(-PATH_OVERSHOOT, p));
+  // Outside a span, measure from whichever of its ends is nearer.
+  const outside = (sinceEnd: number, untilStart: number, span: number) =>
+    sinceEnd < untilStart ? 1 + sinceEnd / span : -untilStart / span;
+
+  if (setting < rising) {
+    // Sun up: it rose a day before its next rising.
+    const sunrise = rising - DAY_MS;
+    const dayLength = setting - sunrise;
+    const nightLength = DAY_MS - dayLength;
+    if (dayLength <= 0 || nightLength <= 0) return fallback;
+    return { sun: clampPath((t - sunrise) / dayLength), moon: clampPath(outside(t - sunrise, setting - t, nightLength)) };
+  }
+  // Sun down: it set a day before its next setting.
+  const sunset = setting - DAY_MS;
+  const nightLength = rising - sunset;
+  const dayLength = setting - rising;
+  if (dayLength <= 0 || nightLength <= 0) return fallback;
+  return { sun: clampPath(outside(t - sunset, rising - t, dayLength)), moon: clampPath((t - sunset) / nightLength) };
+}
+
+function dateAttr(entity: HassEntity | undefined, attribute: string): Date | undefined {
+  const value = entity?.attributes[attribute];
+  const date = typeof value === "string" ? new Date(value) : undefined;
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
 }
 
 /** Sun elevation (degrees) under which it is morning or evening rather than day. */

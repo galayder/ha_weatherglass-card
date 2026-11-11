@@ -38,7 +38,7 @@ const TAP_ACTIONS: WeatherTapAction[] = ["details", "more-info", "none"];
 const FORECAST_WAIT_MS = 1500;
 
 /** Canvas heights (px) for each combination of shown sections. */
-const HEIGHT = { both: 230, current: 104, forecast: 140, details: 44 };
+const HEIGHT = { both: 230, current: 104, forecast: 140, details: 52 };
 
 /**
  * HA's Weather forecast card layout (current + forecast) drawn in Rive
@@ -210,6 +210,8 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("windSpeed", v.windSpeed);
     this.setVmNumber("moonPhase", v.moonPhase);
     this.setVmNumber("sunElevation", v.sunElevation);
+    this.setVmNumber("sunPath", v.sunPath);
+    this.setVmNumber("moonPath", v.moonPath);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
       this.setVmString(`${p}/name`, day.name);
