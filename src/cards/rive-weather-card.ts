@@ -7,6 +7,7 @@ import { ForecastSubscription, supports } from "../weather/forecast";
 import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherValues } from "../weather/values";
 import { buildDetailsValues, type DetailsValues } from "../weather/details";
 import { inkColors, LevelFade } from "../weather/ink";
+import { pillLightDirections } from "../weather/pill-light";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 import type { RiveWeatherDetails } from "../dialogs/rive-weather-details";
 
@@ -39,7 +40,10 @@ const TAP_ACTIONS: WeatherTapAction[] = ["details", "more-info", "none"];
 const FORECAST_WAIT_MS = 1500;
 
 /** Canvas heights (px) for each combination of shown sections. */
-const HEIGHT = { both: 230, current: 104, forecast: 140, details: 52 };
+// Canvas heights per layout; the details row adds a little less under the
+// forecast (it sits close to it) than under the current weather alone.
+const HEIGHT = { both: 230, current: 104, forecast: 140 };
+const DETAILS_HEIGHT = { both: 32, current: 44, forecast: 40 };
 
 /**
  * HA's Weather forecast card layout (current + forecast) drawn in Rive
@@ -47,6 +51,9 @@ const HEIGHT = { both: 230, current: 104, forecast: 140, details: 52 };
  * fonts for them are loaded, writes them into the `Weather` view model, then
  * fires `reveal` once per Rive instance to play the text fade-in.
  */
+/** Conditions clear enough for the sun / moon to cast a highlight. */
+const CLEAR_SKIES = new Set<string>(["sunny", "clearNight", "partlyCloudy", "windy", "windyVariant"]);
+
 export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   private forecast?: ForecastItem[];
   private forecastReceived = false;
@@ -111,10 +118,9 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   private canvasHeight(): number {
     const current = this.config?.show_current !== false;
     const forecast = this.config?.show_forecast !== false;
-    const details = this.config?.show_details !== false ? HEIGHT.details : 0;
-    if (current && !forecast) return HEIGHT.current + details;
-    if (!current && forecast) return HEIGHT.forecast + details;
-    return HEIGHT.both + details;
+    const layout = current && !forecast ? "current" : !current && forecast ? "forecast" : "both";
+    const details = this.config?.show_details !== false ? DETAILS_HEIGHT[layout] : 0;
+    return HEIGHT[layout] + details;
   }
 
   private forecastType(): ForecastType {
@@ -221,6 +227,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
     this.inkFade.to(v.textDarkness);
+    this.writePillLight(v);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
       this.setVmString(`${p}/name`, day.name);
@@ -230,6 +237,20 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmBoolean(`${p}/visible`, day.visible);
       this.setVmBoolean(`${p}/night`, day.night);
       this.setVmNumber(`${p}/graph`, day.graph);
+    });
+  }
+
+  /**
+   * Each third-row pill's rim highlight faces the sun (by day) or the moon
+   * (by night) when the sky is clear enough to cast it; otherwise top-lit.
+   */
+  private writePillLight(v: WeatherValues): void {
+    const width = this.canvas?.clientWidth || 400;
+    const night = v.sunElevation <= -3;
+    const lit = CLEAR_SKIES.has(v.condition);
+    pillLightDirections(width, this.canvasHeight(), night ? v.moonPath : v.sunPath, lit).forEach((d, i) => {
+      this.setVmNumber(`pill${i + 1}LightX`, d.x);
+      this.setVmNumber(`pill${i + 1}LightY`, d.y);
     });
   }
 

@@ -162,6 +162,9 @@ const formula = (name, tokens) => {
 };
 // clamp01(x) = min(1, max(0, x)); `inner` are the tokens of x.
 const clamp01 = (inner) => [T.fn("min"), T.v(1), T.sep, T.fn("max"), T.v(0), T.sep, ...inner, T.close, T.close];
+// Under the current weather the forecast row keeps 20 points above it (the
+// card is 20 points shorter, so the gap below it, to the pills, shrinks).
+const CURRENT_GAP = group("Current Gap", [TO_NUMBER, formula("Current Gap Points", [T.input, T.op("*"), T.v(20)])]);
 // |input - 0.5| as sqrt((input - 0.5)^2)
 const distFromFull = [T.fn("sqrt"), T.fn("pow"), T.input, T.op("-"), T.v(0.5), T.sep, T.v(2), T.close, T.close];
 
@@ -727,7 +730,40 @@ const glass = (h) => `<Fill name="Glass"><LinearGradient startX="0" startY="0" e
         <GradientStop colorValue="1A000000" position="1"/>
     </LinearGradient></Stroke>`;
 const PILL_H = 26;
-const itemBox = (name, body, lid = id()) => {
+// Each pill's rim highlight faces the sun / moon: the card writes the unit
+// vector from the pill to the light (pillNLightX / Y), and the rim gradient
+// runs from the side facing the light (bright) to the far side (shadow).
+// The box's middle is assumed (pills hug their text, so widths vary a little).
+const PILL_MID = { x: 38, y: PILL_H / 2 };
+const PILL_REACH = 50;
+const pillRimConverter = (name, mid, sign) => group(`${name} Eased`, [
+  formula(name, [T.v(mid), T.op("+"), T.open, T.input, T.op("*"), T.v(sign * PILL_REACH), T.close]),
+  EASE,
+]);
+const PILL_RIM = {
+  startX: pillRimConverter("Pill Rim Start X", PILL_MID.x, 1),
+  startY: pillRimConverter("Pill Rim Start Y", PILL_MID.y, 1),
+  endX: pillRimConverter("Pill Rim End X", PILL_MID.x, -1),
+  endY: pillRimConverter("Pill Rim End Y", PILL_MID.y, -1),
+};
+const pillLightPath = (n, axis) => `0:600-0:${690 + n * 2 + (axis === "y" ? 1 : 0)}`;
+const pillGlass = (n) => {
+  const bind = (key, axis, conv) => `<DataBindContext sourcePathIds="${pillLightPath(n, axis)}" propertyKey="${key}" converterId="${conv}"/>`;
+  return `<Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="${PILL_H}" name="G">
+        <GradientStop colorValue="38FFFFFF" position="0"/>
+        <GradientStop colorValue="1AFFFFFF" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Rim"><LinearGradient startX="${PILL_MID.x}" startY="${PILL_MID.y - PILL_REACH}" endX="${PILL_MID.x}" endY="${PILL_MID.y + PILL_REACH}" name="G">
+        ${bind(42, "x", PILL_RIM.startX)}
+        ${bind(33, "y", PILL_RIM.startY)}
+        ${bind(34, "x", PILL_RIM.endX)}
+        ${bind(35, "y", PILL_RIM.endY)}
+        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="14FFFFFF" position="0.5"/>
+        <GradientStop colorValue="1A000000" position="0.7"/>
+    </LinearGradient></Stroke>`;
+};
+const itemBox = (name, body, lid = id(), pill = 0) => {
   const sid = id();
   const radius = PILL_H / 2;
   return `<LayoutComponent clip="false" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
@@ -735,7 +771,7 @@ const itemBox = (name, body, lid = id()) => {
         paddingLeft="10" paddingRight="11"
         cornerRadiusTL="${radius}" cornerRadiusTR="${radius}" cornerRadiusBL="${radius}" cornerRadiusBR="${radius}"
         layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
-    ${glass(PILL_H)}
+    ${pill ? pillGlass(pill) : glass(PILL_H)}
     ${body}
 </LayoutComponent>`;
 };
@@ -766,18 +802,18 @@ const detailsRow = (() => {
   return `<LayoutComponent clip="false" styleId="${sid}" name="Details Row" id="0:660">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="spaceBetweenCenter" paddingTop="8"
         layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Details Row Style" id="${sid}">${showBind(W_(636))}</LayoutComponentStyle>
-    ${itemBox("Wind Item", windArrowIcon + rowText("0:670", "0:671", "Wind Value", W_(631), "8 km/h"), "0:680")}
+    ${itemBox("Wind Item", windArrowIcon + rowText("0:670", "0:671", "Wind Value", W_(631), "8 km/h"), "0:680", 1)}
 
-    ${itemBox("Humidity Item", dropIcon + rowText("0:672", "0:673", "Humidity Value", W_(633), "85%"), "0:681")}
+    ${itemBox("Humidity Item", dropIcon + rowText("0:672", "0:673", "Humidity Value", W_(633), "85%"), "0:681", 2)}
 
-    ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"), "0:682")}
+    ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"), "0:682", 3)}
 
-    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"), "0:683")}
+    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"), "0:683", 4)}
 </LayoutComponent>`;
 })();
 
 const card = `
-    <LayoutComponent clip="true" width="400" height="282" styleId="0:21" name="Card" id="0:20">
+    <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
@@ -806,7 +842,8 @@ const card = `
 
         <LayoutComponent clip="false" styleId="0:51" name="Days" id="0:50">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="topCenter"
-                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51">${showBind("0:600-0:610")}</LayoutComponentStyle>
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51">${showBind("0:600-0:610")}
+                <DataBindContext sourcePathIds="0:600-0:609" propertyKey="514" converterId="${CURRENT_GAP}"/></LayoutComponentStyle>
             ${[1, 2, 3, 4, 5].map(dayCol).join("\n")}
             ${tempGraph}
         </LayoutComponent>
@@ -1076,7 +1113,7 @@ const DETAIL_STRINGS = [
 ];
 
 const out = `<Rive version="1" kind="fragment">
-<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="282" name="Weather" id="0:2">
+<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" name="Weather" id="0:2">
     <LayoutComponentStyle name="Artboard Style" id="0:5"/>
 ${card}
 
@@ -1165,6 +1202,8 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
+${[1, 2, 3, 4].map((n) => `    <ViewModelPropertyNumber name="pill${n}LightX" id="0:${690 + n * 2}"/>
+    <ViewModelPropertyNumber name="pill${n}LightY" id="0:${691 + n * 2}"/>`).join("\n")}
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
@@ -1191,6 +1230,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
+${[1, 2, 3, 4].map((n) => `        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:${690 + n * 2}"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:${691 + n * 2}"/>`).join("\n")}
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>
