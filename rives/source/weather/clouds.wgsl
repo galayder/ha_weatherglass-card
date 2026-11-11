@@ -557,14 +557,18 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let grain = fbm(q * 7.0 + vec2(9.2, 2.6), 3) - 0.5;
         let albedo = (1.0 - seas * 0.16) * (1.0 + grain * 0.07 * (1.0 - veil));
         let surface = vec3(0.96, 0.95, 0.91) * albedo;
-        let earthshine = vec3(0.10, 0.12, 0.17) * albedo;
+        let earthshine = vec3(0.14, 0.17, 0.26) * albedo;
         let moonColour = earthshine + (surface - earthshine) * lit;
         let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.28 * (0.2 + 0.8 * illum)
                  + exp(-r * radius / 110.0) * 0.08 * illum;
-        // As twilight brightens the sky, the unlit side melts into it first
-        // (only the lit part stays), then the whole moon fades with moonVis.
+        // The unlit side is barely distinguishable from the night sky: a faint,
+        // mostly see-through earthshine. As twilight brightens the sky it
+        // melts away completely (only the lit part stays), then the whole moon
+        // fades with moonVis. Stars and the Milky Way stop at the moon's edge.
         let shadeFade = smoothstep(-14.0, -4.0, elevation);
-        let discA = inside * 0.97 * mix(1.0, lit, shadeFade);
+        let darkSide = mix(0.2, 0.0, shadeFade);
+        let discA = inside * 0.97 * mix(darkSide, 1.0, lit);
+        sky = sky * (1.0 - inside * moonVis);
         let rgb = moonColour * discA + vec3(0.80, 0.86, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
