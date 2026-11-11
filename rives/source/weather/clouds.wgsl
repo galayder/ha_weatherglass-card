@@ -331,26 +331,28 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
 
     var sky = vec4(0.0);
-    // Sun: a white-hot disc darkening and warming towards its rim (limb
-    // darkening), a tight bloom, and a wide atmospheric halo; near the horizon
-    // it grows, reddens and is squashed a little by refraction.
+    // Sun: an overexposed disc, white-hot right to its edge, which melts into
+    // a tight bloom; around it a wide haze. The glow adds light to the sky
+    // (premultiplied colour above its coverage) rather than painting over it,
+    // so it reads as brightness, not as a pale ball. Near the horizon it grows,
+    // turns gold-orange and is squashed a little by refraction.
     if (sunVis > 0.001) {
         let radius = mix(24.0, 29.0, lowSun);
         let rel = (p - sunPos) * vec2(1.0, 1.0 + 0.12 * lowSun);
         let dist = length(rel);
-        let r = dist / radius;
-        let rim = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.52, 0.28), lowSun);
-        let core = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.80, 0.58), lowSun);
-        let mu = sqrt(max(1.0 - r * r, 0.0));
-        let discCol = mix(rim, core, pow(mu, 0.55)) * (0.82 + 0.18 * mu);
-        let disc = smoothstep(1.0 + 1.2 / radius, 1.0 - 1.2 / radius, r);
-        let haloCol = mix(vec3(1.0, 0.95, 0.82), vec3(1.0, 0.62, 0.36), lowSun);
-        let bloom = exp(-max(dist - radius, 0.0) / (radius * 0.55)) * 0.55;
-        let halo = exp(-dist / (radius * 4.5)) * mix(0.30, 0.42, lowSun);
-        let glowA = clamp(bloom + halo, 0.0, 1.0) * (1.0 - disc);
-        let rgb = discCol * disc + haloCol * glowA;
-        let a = clamp(disc + glowA, 0.0, 1.0) * sunVis;
-        sky = vec4(rgb * sunVis, a);
+        let edge = max(dist - radius, 0.0);
+        let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.94, 0.80), lowSun);
+        let glowCol = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.66, 0.38), lowSun);
+        let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
+        let bloom = exp(-edge / (radius * 0.28)) * mix(0.85, 0.6, lowSun);
+        let halo = exp(-edge / (radius * 1.6)) * 0.38 + exp(-dist / 190.0) * 0.14;
+        let glow = clamp(bloom + halo, 0.0, 1.2) * (1.0 - disc);
+        // Light, mostly additive: the glow covers only a third of what it adds.
+        // The disc stays the brightest thing: its colour is lifted by the same
+        // light, so no brighter ring forms around it.
+        let rgb = min(discCol + glowCol * 0.25, vec3(1.0)) * disc + glowCol * glow;
+        let a = clamp(disc + glow * 0.35, 0.0, 1.0);
+        sky = vec4(rgb, a) * sunVis;
     }
     // Moon: a lit sphere — maria (darker seas) and faint craters from noise,
     // limb darkening, a soft terminator from the phase, earthshine on the dark

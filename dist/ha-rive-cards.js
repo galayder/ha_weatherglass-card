@@ -13990,7 +13990,7 @@ function We(e) {
 	return {
 		"rive.wasm": "d3c025c5bf",
 		"rive_fallback.wasm": "7da1776841",
-		"weather.riv": "ccdb46338e",
+		"weather.riv": "cc78a3ba3d",
 		"fonts/Roboto.ttf": "d7598e12c5"
 	}[e] ?? "2.49.4";
 }

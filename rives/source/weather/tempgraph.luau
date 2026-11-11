@@ -112,8 +112,8 @@ local function draw(self: Graph, renderer: Renderer)
             { position = 1, color = faded(color, 0) },
         })
     end
-    self.glowPaint.gradient = fade(0.07)
-    self.linePaint.gradient = fade(0.3)
+    self.glowPaint.gradient = fade(0.03)
+    self.linePaint.gradient = fade(0.16)
     renderer:drawPath(line, self.glowPaint)
     renderer:drawPath(line, self.linePaint)
 end

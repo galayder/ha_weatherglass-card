@@ -849,17 +849,20 @@ const springKeys = (start, drop, period, damping) => {
   }
 };
 
-fadeIn(CARD_SCENE, 0, 26);
-fadeIn(TOP_ROW, 8, 22);
-fadeIn(DAYS_ROW, 18, 24);
-revealKey(DAYS_ROW, "y", 12, [[0, 12], [18, 12, "out"], [46, 0]]);
+// Everything below is timed at SLOW × its base length.
+const SLOW = 1.6;
+const slow = (frames) => Math.round(frames * SLOW);
+fadeIn(CARD_SCENE, 0, slow(26));
+fadeIn(TOP_ROW, slow(8), slow(22));
+fadeIn(DAYS_ROW, slow(18), slow(24));
+revealKey(DAYS_ROW, "y", 12, [[0, 12], [slow(18), 12, "out"], [slow(46), 0]]);
 // Each pill starts a little later than the gap before, and springs softer and
 // slower than the one before it.
-let pillStart = 30;
+let pillStart = slow(30);
 PILL_IDS.forEach((pill, i) => {
-  fadeIn(pill, pillStart, 10);
-  revealKey(pill, "y", 18, springKeys(pillStart, 18, 0.34 + 0.07 * i, 0.38), false);
-  pillStart += 5 + 2 * i;
+  fadeIn(pill, pillStart, slow(10));
+  revealKey(pill, "y", 18, springKeys(pillStart, 18, (0.34 + 0.07 * i) * SLOW, 0.38), false);
+  pillStart += slow(5 + 2 * i);
 });
 const hiddenState = id(); // initial: hidden, waits for the trigger
 const restartState = id(); // trigger lands here, hides texts, moves straight on
