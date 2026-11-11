@@ -284,6 +284,36 @@ fn lightningBolt(p: vec2<f32>, size: vec2<f32>, strike: f32, flash: f32, px: f32
     return vec4(rgb, a);
 }
 
+// ---- lens flare ------------------------------------------------------------------
+// A gentle camera-lens flare from the sun: faint coloured ghosts strung along
+// the line from the sun through the middle of the card (and beyond it), and a
+// soft horizontal streak through the sun. Drawn over the clouds, as a lens
+// would, and faded by how much cloud covers the sky.
+
+/// One ghost: a soft disc with a slightly brighter rim.
+fn ghost(p: vec2<f32>, centre: vec2<f32>, radius: f32, colour: vec3<f32>, strength: f32) -> vec4<f32> {
+    let d = length(p - centre) / radius;
+    let body = (1.0 - smoothstep(0.55, 1.0, d)) * 0.55;
+    let rim = exp(-pow((d - 0.92) / 0.08, 2.0)) * 0.45;
+    let a = (body + rim) * strength;
+    return vec4(colour * a, a);
+}
+
+fn lensFlare(p: vec2<f32>, size: vec2<f32>, sun: vec2<f32>, strength: f32) -> vec4<f32> {
+    let centre = size * 0.5;
+    let axis = centre - sun;
+    var acc = vec4(0.0);
+    acc = over(ghost(p, sun + axis * 0.55, 9.0, vec3(1.0, 0.80, 0.55), 0.16 * strength), acc);
+    acc = over(ghost(p, sun + axis * 0.95, 5.0, vec3(0.75, 1.0, 0.80), 0.20 * strength), acc);
+    acc = over(ghost(p, sun + axis * 1.35, 16.0, vec3(0.70, 0.78, 1.0), 0.11 * strength), acc);
+    acc = over(ghost(p, sun + axis * 1.75, 7.0, vec3(0.95, 0.75, 1.0), 0.14 * strength), acc);
+    // Horizontal streak.
+    let rel = p - sun;
+    let streak = exp(-abs(rel.y) / 1.6) * exp(-abs(rel.x) / 110.0) * 0.22 * strength;
+    acc = over(vec4(vec3(1.0, 0.95, 0.85) * streak, streak), acc);
+    return acc;
+}
+
 // The sun and moon travel an arc across the card: rising at the left edge just
 // above the forecast row, over the top centre, setting at the right edge.
 // `t` is 0 at rise, 0.5 at the top, 1 at set; past either end the light sinks
@@ -346,11 +376,13 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let dist = length(rel);
         let edge = max(dist - radius, 0.0);
         let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.95, 0.82), lowSun);
-        let glowCol = mix(vec3(1.0, 0.97, 0.88), vec3(1.0, 0.78, 0.52), lowSun);
+        // Warmer than white: blended over a blue sky a white glow turns cyan,
+        // a pale gold one stays a neutral, sunny white.
+        let glowCol = mix(vec3(1.0, 0.91, 0.70), vec3(1.0, 0.76, 0.48), lowSun);
         let edgeSoft = mix(1.5, radius * 0.8, veil);
         let disc = smoothstep(radius + edgeSoft, radius - edgeSoft, dist);
         let bloom = exp(-edge / (radius * 0.35)) * 0.7;
-        let halo = exp(-edge / (radius * 1.6)) * 0.28 + exp(-dist / 190.0) * 0.12;
+        let halo = exp(-edge / (radius * 1.6)) * 0.24 + exp(-dist / 190.0) * 0.09;
         let a = clamp(disc + (bloom + halo) * (1.0 - disc), 0.0, 1.0);
         let col = mix(glowCol, discCol, disc);
         sky = vec4(col * a, a) * sunVis;
@@ -387,8 +419,15 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         sky = over(vec4(rgb * moonVis, a), sky);
     }
     let precip = precipitation(p, ppp, night);
+    // Lens flare: daytime sun only, fading as cloud covers the sky.
+    let flareStrength = sunVis * (1.0 - smoothstep(0.15, 0.75, coverage)) * (1.0 - darkness)
+                      * (1.0 - smoothstep(-1.0, 2.0, -elevation));
+    var flare = vec4(0.0);
+    if (flareStrength > 0.01) {
+        flare = lensFlare(p, size, sunPos, flareStrength);
+    }
     if (coverage <= 0.001) {
-        return over(precip, sky);
+        return over(precip, over(flare, sky));
     }
 
     // ---- cloud colours ----------------------------------------------------------
@@ -456,5 +495,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     if (flash > 0.01) {
         bolt = lightningBolt(p, size, u.f.y, flash, 1.0 / ppp);
     }
-    return over(precip, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky))));
+    return over(precip, over(flare, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky)))));
 }
