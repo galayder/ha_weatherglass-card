@@ -36,6 +36,11 @@ export interface DayValues {
   visible: boolean;
   /** The slot is at night: its icon shows the moon instead of the sun. */
   night: boolean;
+  /**
+   * Height on the temperature graph: the slot's temperature scaled 0..1 across
+   * the visible slots (1 = warmest), or -1 without a temperature.
+   */
+  graph: number;
 }
 
 /** Values of the `TimeOfDay` enum in the Rive file. */
@@ -56,6 +61,8 @@ export interface WeatherValues {
    */
   sunPath: number;
   moonPath: number;
+  /** The sky behind the text is bright (clear or grey daylight, golden hour): use dark text. */
+  darkText: boolean;
   conditionLabel: string;
   location: string;
   temperature: string;
@@ -94,7 +101,7 @@ export function toConditionValue(haCondition: string | undefined): ConditionValu
   return (haCondition && CONDITIONS[haCondition]) || FALLBACK_CONDITION;
 }
 
-const EMPTY_DAY: DayValues = { name: "", high: "", low: "", condition: FALLBACK_CONDITION, visible: false, night: false };
+const EMPTY_DAY: DayValues = { name: "", high: "", low: "", condition: FALLBACK_CONDITION, visible: false, night: false, graph: -1 };
 
 export type ForecastType = "daily" | "hourly" | "twice_daily";
 
@@ -132,6 +139,7 @@ export function buildWeatherValues(
     sunElevation: sunElevation(hass, time),
     sunPath: paths.sun,
     moonPath: paths.moon,
+    darkText: hasBrightSky(toConditionValue(entity?.state), sunElevation(hass, time)),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -158,12 +166,24 @@ export function forecastSlots(
 ): DayValues[] {
   const degrees = (n: number) => (round ? Math.round(n) || 0 : Math.round(n * 10) / 10 || 0);
   const isNightAt = type === "hourly" ? nightTest(hass) : undefined;
-  const slots = (forecast ?? []).slice(0, count).map((item) => ({
+  const items = (forecast ?? []).slice(0, count);
+  const graph = graphHeights(items.map((item) => item.temperature));
+  const slots = items.map((item, i) => ({
     ...toDayValues(item, hass.locale.language, hass.config.time_zone, type, degrees, round),
     night: type === "twice_daily" ? item.is_daytime === false : (isNightAt?.(new Date(item.datetime)) ?? false),
+    graph: graph[i],
   }));
   while (slots.length < count) slots.push({ ...EMPTY_DAY });
   return slots;
+}
+
+/** Temperatures scaled 0..1 between the coldest and warmest (0.5 when all equal); -1 where missing. */
+function graphHeights(temperatures: (number | undefined)[]): number[] {
+  const known = temperatures.filter((t): t is number => typeof t === "number" && Number.isFinite(t));
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  return temperatures.map((t) =>
+    typeof t !== "number" || !Number.isFinite(t) ? -1 : max > min ? (t - min) / (max - min) : 0.5);
 }
 
 const DAY_MS = 86_400_000;
@@ -190,7 +210,7 @@ function toDayValues(
   type: ForecastType,
   degrees: (n: number) => number,
   round: boolean,
-): Omit<DayValues, "night"> {
+): Omit<DayValues, "night" | "graph"> {
   const numbers = new Intl.NumberFormat(language, { maximumFractionDigits: round ? 0 : 1 });
   const format = (n: number | undefined) => (typeof n === "number" ? `${numbers.format(degrees(n))}°` : "");
   const date = new Date(item.datetime);
@@ -296,6 +316,16 @@ function dateAttr(entity: HassEntity | undefined, attribute: string): Date | und
   const value = entity?.attributes[attribute];
   const date = typeof value === "string" ? new Date(value) : undefined;
   return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
+
+/** Conditions whose daytime sky is dark enough for white text. */
+const DARK_SKIES = new Set<ConditionValue>(["rainy", "pouring", "lightning", "lightningRainy"]);
+/** Sun elevation above which the sky is still bright (before blue hour takes over). */
+const BRIGHT_SKY_ELEVATION = 1;
+
+/** Daylight or golden hour under anything but a storm: the sky is bright behind the text. */
+function hasBrightSky(condition: ConditionValue, elevation: number): boolean {
+  return elevation > BRIGHT_SKY_ELEVATION && !DARK_SKIES.has(condition);
 }
 
 /** Sun elevation (degrees) under which it is morning or evening rather than day. */

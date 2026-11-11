@@ -159,6 +159,12 @@ export abstract class BaseRiveCard<
     if (prop && prop.value !== value) prop.value = value;
   }
 
+  /** `argb`: 0xAARRGGBB. */
+  protected setVmColor(path: string, argb: number): void {
+    const prop = this.viewModel?.color(path);
+    if (prop && prop.value !== argb) prop.value = argb;
+  }
+
   protected setVmEnum(path: string, value: string): void {
     const prop = this.viewModel?.enum(path);
     if (prop && prop.value !== value) prop.value = value;

@@ -212,6 +212,9 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunElevation", v.sunElevation);
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
+    // Dark text on bright skies, white on dark ones (0xAARRGGBB).
+    this.setVmColor("textColor", v.darkText ? 0xff1a2230 : 0xffffffff);
+    this.setVmColor("textMuted", v.darkText ? 0xc21a2230 : 0xd9ffffff);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
       this.setVmString(`${p}/name`, day.name);
@@ -220,6 +223,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmEnum(`${p}/condition`, day.condition);
       this.setVmBoolean(`${p}/visible`, day.visible);
       this.setVmBoolean(`${p}/night`, day.night);
+      this.setVmNumber(`${p}/graph`, day.graph);
     });
   }
 

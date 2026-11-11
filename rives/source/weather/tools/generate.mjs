@@ -54,7 +54,8 @@ const SETS = {
   iSnow: ["snowy", "snowyRainy", "hail"],
   iBolt: ["lightning", "lightningRainy"],
   iFog: ["fog"],
-  iWind: ["windy", "windyVariant"],
+  iWind: ["windy"],
+  iWindLow: ["windyVariant"],
 };
 
 // ---- converters -------------------------------------------------------------
@@ -308,6 +309,8 @@ const skyBox = (name, top, bottom, set) => {
 
 // Shader clouds script asset (clouds.luau + clouds.wgsl); one per file.
 const CLOUDS_SCRIPT = id();
+// Temperature graph across the forecast columns (tempgraph.luau).
+const GRAPH_SCRIPT = id();
 
 /** The animated sky behind an artboard, bound to the current VM paths. */
 function buildScene() {
@@ -500,11 +503,96 @@ return absBox("Scene", `
 }
 
 // ---- icons --------------------------------------------------------------------------
-// Parts are listed front to back (first draws on top). Drawn in a 48×48 box. `path` is the condition this copy follows; `night`
-// (main icon only) switches sun → moon.
-const SUN = "FFFFD54F";
-const MOON_LIT = "FFF1F0E4";
+// Soft "frosted glass" icons: a milky, slightly see-through cloud with a bright
+// rim and inner sheen, light from the sun / bolt behind it glowing through
+// (clipped to the cloud), a glossy sun with pill rays. Drawn in a 48×48 box.
+// Parts are listed front to back (first draws on top). `path` is the
+// condition this copy follows; `night` switches sun → moon.
+const MOON_LIT = "FFF4EED6";
 const MOON_DARK = "FF4A5262";
+
+const grad = (stops, x0, y0, x1, y1) => `<LinearGradient startX="${f(x0)}" startY="${f(y0)}" endX="${f(x1)}" endY="${f(y1)}" name="G">
+        ${stops.map(([c, pos]) => `<GradientStop colorValue="${c}" position="${pos}"/>`).join("")}
+    </LinearGradient>`;
+const gradFill = (stops, x0, y0, x1, y1) => `<Fill name="Fill">${grad(stops, x0, y0, x1, y1)}</Fill>`;
+const gradStroke = (w, stops, x0, y0, x1, y1, extra = "") => `<Stroke thickness="${w}" cap="round" join="round" name="Stroke">${grad(stops, x0, y0, x1, y1)}${extra}</Stroke>`;
+
+// A closed outline of circular arcs (angles in radians, increasing clockwise on
+// screen), each joined to the next by a straight line where they don't meet.
+const arcOutline = (arcs) => {
+  const pts = [];
+  for (const { cx, cy, r, from, to } of arcs) {
+    const n = Math.max(1, Math.ceil((to - from) / (Math.PI / 2) - 1e-6));
+    const step = (to - from) / n;
+    const k = (4 / 3) * Math.tan(step / 4) * r;
+    for (let i = 0; i <= n; i++) {
+      const a = from + step * i;
+      pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), inRot: a - Math.PI / 2, inDist: i > 0 ? k : 0, outRot: a + Math.PI / 2, outDist: i < n ? k : 0 });
+    }
+  }
+  const merged = [];
+  for (const p of pts) {
+    const last = merged[merged.length - 1];
+    if (last && Math.hypot(last.x - p.x, last.y - p.y) < 0.01) Object.assign(last, { outRot: p.outRot, outDist: p.outDist });
+    else merged.push({ ...p });
+  }
+  return `<PointsPath isClosed="true" name="Outline">${merged.map((p) =>
+    `<CubicDetachedVertex x="${f(p.x)}" y="${f(p.y)}" inRotation="${f(p.inRot)}" inDistance="${f(p.inDist)}" outRotation="${f(p.outRot)}" outDistance="${f(p.outDist)}"/>`).join("")}</PointsPath>`;
+};
+
+// The cloud: a big lobe on the left, a smaller one on the right, a flat base.
+// Centred on (0, 0): 35 wide, 23 tall.
+const CLOUD_OUTLINE = (() => {
+  const L = { cx: -6, cy: 0, r: 11.5 };
+  const R = { cx: 9, cy: 3, r: 8.5 };
+  const dx = R.cx - L.cx, dy = R.cy - L.cy, d = Math.hypot(dx, dy);
+  const a = (L.r ** 2 - R.r ** 2 + d ** 2) / (2 * d);
+  const h = Math.sqrt(L.r ** 2 - a ** 2);
+  const mx = L.cx + (a * dx) / d, my = L.cy + (a * dy) / d;
+  const notch = { x: mx + (h * dy) / d, y: my - (h * dx) / d }; // the upper crossing
+  const toNotchL = Math.atan2(notch.y - L.cy, notch.x - L.cx) + 2 * Math.PI;
+  const fromNotchR = Math.atan2(notch.y - R.cy, notch.x - R.cx);
+  return arcOutline([
+    { ...L, from: Math.PI / 2, to: toNotchL },
+    { ...R, from: fromNotchR, to: Math.PI / 2 },
+  ]);
+})();
+const CLOUD_PALETTES = {
+  light: { body: [["F2FBFCFE", 0], ["EBD5DCE7", 1]], rim: [["F2FFFFFF", 0], ["40FFFFFF", 0.55], ["73FFFFFF", 1]], shade: "261A2A4A" },
+  dark: { body: [["F2C3CAD5", 0], ["EE8D97A6", 1]], rim: [["CCFFFFFF", 0], ["26FFFFFF", 0.55], ["4DFFFFFF", 1]], shade: "331A2238" },
+};
+/** The glass cloud centred on (0, 0); `inner` is drawn inside it, clipped to it. */
+const cloudArt = (palette, inner = "") => {
+  const body = id();
+  const c = CLOUD_PALETTES[palette];
+  return `
+    ${shape("Rim", CLOUD_OUTLINE + gradStroke(1.6, c.rim, 0, -11.5, 0, 11.5))}
+    ${node("Inside", `<ClippingShape sourceId="${body}" fillRule="nonZero" name="Clip"/>
+        ${shape("Sheen", ellipse(-8, -6, 13, 6) + softFill("66FFFFFF", 3))}
+        ${inner}
+        ${shape("Base Shade", ellipse(0, 12, 38, 9) + softFill(c.shade, 4))}`)}
+    ${shape("Body", CLOUD_OUTLINE + gradFill(c.body, 0, -11.5, 0, 11.5), "", body)}
+    ${shape("Shadow", CLOUD_OUTLINE + softFill("2E0A1A33", 4), `y="2.5"`)}`;
+};
+
+/** Glossy sun centred on (0, 0): an 18-wide disc and eight rounded rays. */
+const sunArt = () => {
+  const rays = id();
+  key(A.spin, rays, "rotation", [[0, 0], [1800, 6.2831855]], false);
+  const ray = (i) => node(`Ray ${i}`, shape("Pill",
+    rect(-1.6, -17.5, 3.2, 5.6, 1.6) + gradFill([["FFFFE47E", 0], ["FFFFC53D", 1]], 0, -17.5, 0, -11.9)), `rotation="${f((i * Math.PI) / 4)}"`);
+  return `
+    ${shape("Highlight", ellipse(-3, -4, 8, 5) + softFill("80FFFFFF", 2.5))}
+    ${shape("Disc", ellipse(0, 0, 18) + gradFill([["FFFFE27A", 0], ["FFFFB347", 0.7], ["FFFF9A3D", 1]], -5, -8, 6, 9))}
+    ${node("Rays", Array.from({ length: 8 }, (_, i) => ray(i)).join(""), "", rays)}
+    ${shape("Glow", ellipse(0, 0, 30) + softFill("4DFFD54F", 6))}`;
+};
+
+const BOLT = `<PointsPath isClosed="true" name="Bolt">
+        <StraightVertex x="27.5" y="27"/><StraightVertex x="19" y="38.5"/><StraightVertex x="24.5" y="38.5"/>
+        <StraightVertex x="21.5" y="47"/><StraightVertex x="31.5" y="34.5"/><StraightVertex x="26" y="34.5"/>
+        <StraightVertex x="29.5" y="27"/></PointsPath>`;
+
 // `night`: true → follows the artboard's isNight; a path → that boolean (a
 // forecast slot's own night flag); false → always day.
 const icon = (label, path, night) => {
@@ -513,13 +601,7 @@ const icon = (label, path, night) => {
   const dayOnly = (body) => (nightPath ? node(`${label} Day`, `${bindOpacity(nightPath, DAY)}${body}`) : body);
   const nightOnly = (body) => (nightPath ? node(`${label} Night`, `${bindOpacity(nightPath, NIGHT)}${body}`) : "");
 
-  const sun = (x, y, scale) => {
-    const rays = id();
-    key(A.spin, rays, "rotation", [[0, 0], [1800, 6.2831855]], false);
-    return node("Sun", `
-        ${shape("Disc", ellipse(0, 0, 20) + fill(SUN))}
-        ${shape("Rays", `<Star width="34" height="34" points="8" innerRadius="0.62" originX="0.5" originY="0.5" name="Star"/>${fill("E6FFD54F")}`, "", rays)}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
-  };
+  const sun = (x, y, scale) => node("Sun", sunArt(), `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
   // The moon follows Weather.moonPhase: two lit half discs over a dark disc,
   // and a terminator ellipse (|cos 2πp| wide) that is lit when gibbous and
   // dark when crescent. Listed front to back.
@@ -541,31 +623,42 @@ const icon = (label, path, night) => {
         ${terminator("Dark Terminator", MOON_DARK, MOON_CRESCENT, MOON_DARK_WIDTH, 1)}
         ${shape("Right Half", `${phaseBind(18, MOON_RIGHT_LIT)}${half}${fill(MOON_LIT)}`)}
         ${shape("Left Half", `${phaseBind(18, MOON_LEFT_LIT)}${half}${fill(MOON_LIT)}`, `scaleX="-1"`)}
-        ${shape("Dark Disc", ellipse(0, 0, 2 * R) + fill(MOON_DARK))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
+        ${shape("Dark Disc", ellipse(0, 0, 2 * R) + fill(MOON_DARK))}
+        ${shape("Glow", ellipse(0, 0, 2 * R + 10) + softFill("33F4EED6", 4))}`, `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`);
   };
-  const cloud = (x, y, scale, color) => {
+  const cloud = (x, y, scale, palette, inner = "") => {
     const bob = id();
     key(A.bob, bob, "y", [[0, y], [120, y - 1.5], [240, y]]);
-    return node("Cloud", shape("Cloud Shape", cloudBlob(11) + rect(-14, 2, 30, 8, 4) + fill(color)),
-      `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`, bob);
+    return node("Cloud", cloudArt(palette, inner), `x="${x}" y="${y}" scaleX="${scale}" scaleY="${scale}"`, bob);
   };
-  const drops = (color, shapeFn) => [17, 25, 33].map((x, i) => shapeFn(x, 39 + (i % 2) * 3)).join("") + fill(color);
+  // Light behind the cloud showing through it, in the cloud's own coordinates.
+  const glowInside = (name, x, y, w, color, strength) => shape(name, ellipse(x, y, w) + softFill(color, strength));
+  const pill = (x, y, w, h) => rect(x, y, w, h, h / 2);
+  const glassBars = (name, bars) => shape(name, bars.map(([x, y, w]) => pill(x, y, w, 3.4)).join("") +
+    gradFill([["F2FFFFFF", 0], ["B3E3EAF3", 1]], 0, 14, 0, 46) + gradStroke(0.8, [["CCFFFFFF", 0], ["33FFFFFF", 1]], 0, 14, 0, 46));
+  const drops = [[17, 35], [24.5, 38], [32, 35]];
 
   return `
-    ${part("iCloudFront", cloud(28, 28, 0.85, "FFF4F6F9"))}
-    ${part("iCloudLight", cloud(24, 24, 1, "FFF4F6F9"))}
-    ${part("iCloudDark", cloud(24, 22, 1, "FFC9D1DA"))}
-    ${part("iBolt", shape("Bolt", `<PointsPath isClosed="true" name="Path">
-            <StraightVertex x="27" y="31"/><StraightVertex x="19" y="41"/><StraightVertex x="24" y="41"/>
-            <StraightVertex x="21" y="48"/><StraightVertex x="31" y="37"/><StraightVertex x="26" y="37"/>
-            <StraightVertex x="29" y="31"/></PointsPath>${fill(SUN)}`))}
-    ${part("iRain", shape("Drops", drops("FF8EC5FF", (x, y) => rect(x, y, 2.5, 8, 1.2)), `rotation="0.25"`))}
-    ${part("iSnow", shape("Flakes", drops("FFFFFFFF", (x, y) => ellipse(x + 1, y + 3, 4.5))))}
-    ${part("iFog", shape("Fog Lines", [16, 23, 30, 37].map((y, i) => rect(8 + (i % 2) * 4, y, 32 - (i % 2) * 6, 3, 1.5)).join("") + fill("E6FFFFFF")))}
-    ${part("iWind", shape("Wind Lines", [17, 24, 31].map((y, i) => rect(9, y, [30, 24, 18][i], 3, 1.5)).join("") + fill("E6FFFFFF")))}
-    ${part("iSunSmall", dayOnly(sun(17, 17, 0.72)))}
-    ${part("iSunSmall", nightOnly(moon(17, 17, 0.85)))}
-    ${part("iSun", dayOnly(sun(24, 24, 1)))}
+    ${part("iFog", glassBars("Fog Bars", [[9, 34.5, 30], [14, 40.5, 24]]))}
+    ${part("iWindLow", glassBars("Wind Bars Low", [[7, 35, 26], [15, 41, 20]]))}
+    ${part("iCloudFront", cloud(21, 31, 0.85, "light", `
+        ${dayOnly(glowInside("Sun Through", 11.8, -16.5, 34, "8CFFAA55", 7))}
+        ${nightOnly(glowInside("Moon Through", 11.8, -16.5, 30, "4DE6ECFF", 7))}`))}
+    ${part("iCloudLight", cloud(24, 23, 1.1, "light"))}
+    ${part("iCloudDark", cloud(24, 20, 1.05, "dark", part("iBolt", glowInside("Bolt Through", 4, 10, 18, "998C7BFF", 4))))}
+    ${part("iBolt", node("Bolt", `
+        ${shape("Bolt Edge", BOLT + `<Stroke thickness="0.9" join="round" name="S"><SolidColor colorValue="FFC2B8FF" name="C"/></Stroke>`)}
+        ${shape("Bolt Body", BOLT + gradFill([["F29A8CFF", 0], ["F26652E6", 1]], 0, 27, 0, 47))}
+        ${shape("Bolt Glow", BOLT + `<Stroke thickness="4" join="round" name="S"><SolidColor colorValue="997B6BFF" name="C"/><Feather strength="3" name="F"/></Stroke>`)}`))}
+    ${part("iRain", shape("Drops", drops.map(([x, y]) => pill(x, y, 2.8, 7.5)).join("") +
+      gradFill([["FFC4E3FF", 0], ["FF6FB1FF", 1]], 0, 35, 0, 46), `rotation="0.22" x="5" y="-5"`))}
+    ${part("iSnow", node("Flakes", `
+        ${shape("Flake Cores", drops.map(([x, y]) => ellipse(x + 1.4, y + 4, 4.6)).join("") + gradFill([["FFFFFFFF", 0], ["FFDCE6F2", 1]], 0, 36, 0, 45))}
+        ${shape("Flake Glow", drops.map(([x, y]) => ellipse(x + 1.4, y + 4, 7)).join("") + softFill("4DFFFFFF", 2))}`))}
+    ${part("iWind", glassBars("Wind Bars", [[9, 16, 30], [9, 23, 24], [9, 30, 18]]))}
+    ${part("iSunSmall", dayOnly(sun(31, 17, 0.72)))}
+    ${part("iSunSmall", nightOnly(moon(31, 17, 0.85)))}
+    ${part("iSun", dayOnly(sun(24, 24, 1.2)))}
     ${part("iSun", nightOnly(moon(24, 24, 1.2)))}
     ${part("iMoon", moon(24, 24, 1.2))}`;
 };
@@ -583,11 +676,20 @@ const iconSlot = (label, lid, sid, w, h, path, night) => {
 // ---- text and layout ---------------------------------------------------------------
 // `truncate`: true → one line, fills the row, ends in "…" when too long;
 // "nowrap" → one line at its natural width (times, values that must not break).
+// Card text colours follow the sky (dark text on bright skies): INK / INK_MUTED
+// bind a paint to the Weather view model's textColor / textMuted.
+const INK = "ink";
+const INK_MUTED = "inkMuted";
+const INK_PATHS = { [INK]: "0:600-0:643", [INK_MUTED]: "0:600-0:644" };
+const INK_DEFAULTS = { [INK]: "FFFFFFFF", [INK_MUTED]: "D9FFFFFF" };
+const solid = (color) => INK_PATHS[color]
+  ? `<SolidColor colorValue="${INK_DEFAULTS[color]}" name="C"><DataBindContext sourcePathIds="${INK_PATHS[color]}" propertyKey="37"/></SolidColor>`
+  : `<SolidColor colorValue="${color}" name="C"/>`;
 const text = (tid, styleId, name, size, color, path, literal, truncate = false) => `
 <Text ${truncate ? 'wrapValue="noWrap" ' : ""}${truncate === true ? 'overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
     <LayoutParticipant layoutWidthScaleType="${truncate === true ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
     <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${styleId}">
-        <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
+        <Fill name="Fill">${solid(color)}</Fill>
     </TextStylePaint>
     <TextValueRun styleId="${styleId}" text="${literal}" name="${name} Run">
         <DataBindContext sourcePathIds="${path}" propertyKey="268"/>
@@ -606,12 +708,36 @@ const dayCol = (i) => {
     <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="topCenter"
         gapVertical="6" layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Day ${i} Style" id="0:${b + 1}"/>
     <DataBindContext sourcePathIds="${p}-0:705" propertyKey="18" converterId="0:850"/>
-    ${text(`0:${b + 2}`, `0:${b + 3}`, `Day ${i} Name`, 13, WHITE, `${p}-0:701`, `D${i}NAME`)}
+    ${text(`0:${b + 2}`, `0:${b + 3}`, `Day ${i} Name`, 13, INK, `${p}-0:701`, `D${i}NAME`)}
     ${iconSlot(`Day ${i} Icon`, `0:${b + 4}`, `0:${b + 5}`, 26, 26, `${p}-0:704`, `${p}-0:706`)}
-    ${text(`0:${b + 6}`, `0:${b + 7}`, `Day ${i} High`, 13, WHITE, `${p}-0:702`, `D${i}HI`)}
-    ${text(`0:${b + 8}`, `0:${b + 9}`, `Day ${i} Low`, 13, "BFFFFFFF", `${p}-0:703`, `D${i}LO`)}
+    ${text(`0:${b + 6}`, `0:${b + 7}`, `Day ${i} High`, 13, INK, `${p}-0:702`, `D${i}HI`)}
+    ${text(`0:${b + 8}`, `0:${b + 9}`, `Day ${i} Low`, 13, INK_MUTED, `${p}-0:703`, `D${i}LO`)}
 </LayoutComponent>`;
 };
+
+// Temperature graph: a smooth line through the day columns, between the high and
+// low rows. Drawn by tempgraph.luau, which takes its width from the layout, so
+// it lines up with the columns at any card width. Listed after the columns so
+// it draws behind their text.
+const GRAPH_TOP = 58; // points below the top of the Days row
+const GRAPH_HEIGHT = 24;
+const tempGraph = (() => {
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="${GRAPH_HEIGHT}" styleId="${sid}" name="Temperature Graph" id="${id()}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="${GRAPH_TOP}" positionTopUnitsValue="points"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Temperature Graph Style" id="${sid}"/>
+    <ScriptedLayout scriptAssetId="${GRAPH_SCRIPT}" name="Graph" id="${id()}">
+        ${[1, 2, 3, 4, 5].map((i) => `<ScriptInputNumber propertyValue="-1" name="t${i}">
+            <DataBindContext sourcePathIds="0:600-0:${610 + i}-0:707" propertyKey="243"/>
+        </ScriptInputNumber>`).join("\n        ")}
+        <ScriptInputColor propertyValue="FFFFFFFF" name="color">
+            <DataBindContext sourcePathIds="${INK_PATHS[INK]}" propertyKey="836"/>
+        </ScriptInputColor>
+    </ScriptedLayout>
+</LayoutComponent>`;
+})();
 
 // ---- third row: wind (arrow + speed), humidity, pressure, UV -------------------------
 const W_ = (n) => `0:600-0:${n}`;
@@ -657,8 +783,8 @@ const iconBox = (name, art) => {
 const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="18" converterId="${ROW_HIDE_IF_NEGATIVE}"/>
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
-    ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath>${fill("FFFFFFFF")}`)}
-    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + fill(MUTED))}`, `x="7" y="7"`));
+    ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
+    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`));
 const dropIcon = iconBox("Humidity Icon", shape("Drop", `<PointsPath isClosed="true" name="P">
         <StraightVertex x="7" y="1"/>
         <CubicDetachedVertex x="11.5" y="8.5" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
@@ -666,9 +792,9 @@ const dropIcon = iconBox("Humidity Icon", shape("Drop", `<PointsPath isClosed="t
         <CubicDetachedVertex x="2.5" y="8.5" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
     </PointsPath>${fill("FF8EC5FF")}`));
 const gaugeIcon = iconBox("Pressure Icon", `
-    ${shape("Needle", `<Rectangle x="6.4" y="3" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/>${fill("FFFFFFFF")}`, `rotation="0.7" x="0" y="0"`)}
-    ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S"><SolidColor colorValue="${MUTED}" name="C"/></Stroke>`)}`);
-const rowText = (tid, sid, name, path, literal, color = "FFFFFFFF") => text(tid, sid, name, 12, color, path, literal, "nowrap");
+    ${shape("Needle", `<Rectangle x="6.4" y="3" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`, `rotation="0.7" x="0" y="0"`)}
+    ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
+const rowText = (tid, sid, name, path, literal, color = INK) => text(tid, sid, name, 12, color, path, literal, "nowrap");
 const detailsRow = (() => {
   const sid = "0:661";
   return `<LayoutComponent clip="false" styleId="${sid}" name="Details Row" id="0:660">
@@ -677,7 +803,7 @@ const detailsRow = (() => {
     ${itemBox("Wind Item", windArrowIcon + rowText("0:670", "0:671", "Wind Value", W_(631), "8 km/h"))}
     ${itemBox("Humidity Item", dropIcon + rowText("0:672", "0:673", "Humidity Value", W_(633), "85%"))}
     ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"))}
-    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"))}
+    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"))}
 </LayoutComponent>`;
 })();
 
@@ -694,20 +820,17 @@ const card = `
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31">${showBind("0:600-0:609")}</LayoutComponentStyle>
-            <LayoutComponent clip="false" width="64" height="64" styleId="0:33" name="Light Spacer" id="0:32">
-                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Light Spacer Style" id="0:33"/>
-            </LayoutComponent>
             <LayoutComponent clip="false" styleId="0:35" name="Title" id="0:34">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2"
                     layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Title Style" id="0:35"/>
-                ${text("0:40", "0:41", "Condition", 24, WHITE, "0:600-0:603", "CONDITION", true)}
-                ${text("0:42", "0:43", "Location", 14, "D9FFFFFF", "0:600-0:604", "LOCATION", true)}
+                ${text("0:40", "0:41", "Condition", 24, INK, "0:600-0:603", "CONDITION", true)}
+                ${text("0:42", "0:43", "Location", 14, INK_MUTED, "0:600-0:604", "LOCATION", true)}
             </LayoutComponent>
             <LayoutComponent clip="false" styleId="0:37" name="Temperature Block" id="0:36">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerRight" gapVertical="2"
                     layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Temperature Block Style" id="0:37"/>
-                ${text("0:44", "0:45", "Temperature", 32, WHITE, "0:600-0:605", "TEMP")}
-                ${text("0:46", "0:47", "High Low", 13, "D9FFFFFF", "0:600-0:606", "HILO")}
+                ${text("0:44", "0:45", "Temperature", 32, INK, "0:600-0:605", "TEMP")}
+                ${text("0:46", "0:47", "High Low", 13, INK_MUTED, "0:600-0:606", "HILO")}
             </LayoutComponent>
         </LayoutComponent>
 
@@ -715,6 +838,7 @@ const card = `
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="topCenter"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Days Style" id="0:51">${showBind("0:600-0:610")}</LayoutComponentStyle>
             ${[1, 2, 3, 4, 5].map(dayCol).join("\n")}
+            ${tempGraph}
         </LayoutComponent>
         ${detailsRow}
       </LayoutComponent>
@@ -915,11 +1039,11 @@ const detailsCard = `
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Details Card Style" id="${detailsCardStyle}"/>
       ${box("Details Content", `flexDirectionValue="column" layoutAlignmentType="topLeft" gapVertical="18"
             paddingLeft="20" paddingRight="20" paddingTop="20" paddingBottom="20" layoutWidthScaleType="fill" layoutHeightScaleType="fill"`, `
-        ${box("Header", `flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="16" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
-${(() => { const sid = id(); return `<LayoutComponent clip="false" width="80" height="80" styleId="${sid}" name="Light Spacer" id="${id()}">
-                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Light Spacer Style" id="${sid}"/>
+        ${box("Header", `flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="0" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+${(() => { const sid = id(); return `<LayoutComponent clip="false" width="0" height="80" styleId="${sid}" name="Header Height" id="${id()}">
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Header Height Style" id="${sid}"/>
             </LayoutComponent>`; })()}
-            ${box("Details Title", `flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
+            ${box("Details Title", `flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2" paddingRight="16" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
                 ${dtext("Details Condition", 28, "FFFFFFFF", D(1603), "Cloudy", true)}
                 ${dtext("Details Location", 15, "D9FFFFFF", D(1604), "Home", true)}`)}
             ${dtext("Details Temperature", 44, "FFFFFFFF", D(1605), "4 °C", "nowrap")}`)}
@@ -962,6 +1086,7 @@ ${detailsCard}
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
 <ScriptAsset file="clouds.luau" name="clouds" id="${CLOUDS_SCRIPT}"/>
+<ScriptAsset file="tempgraph.luau" name="tempgraph" id="${GRAPH_SCRIPT}"/>
 
 <DataConverterToNumber name="To Number" id="0:850"/>
 ${converters.join("\n")}
@@ -984,6 +1109,7 @@ ${CONDS.map((c, i) => `    <DataEnumValue key="${c}" value="${c}" id="0:${801 + 
     <ViewModelPropertyEnumCustom enumId="0:800" name="condition" id="0:704"/>
     <ViewModelPropertyBoolean name="visible" id="0:705"/>
     <ViewModelPropertyBoolean name="night" id="0:706"/>
+    <ViewModelPropertyNumber name="graph" id="0:707"/>
 ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day ${i + 1}" id="0:${711 + i}">
         <ViewModelInstanceString propertyValue="${n}" viewModelPropertyId="0:701"/>
         <ViewModelInstanceString propertyValue="${h}" viewModelPropertyId="0:702"/>
@@ -991,6 +1117,7 @@ ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day
         <ViewModelInstanceEnum propertyValue="${condId(c)}" viewModelPropertyId="0:704"/>
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:705"/>
         <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:706"/>
+        <ViewModelInstanceNumber propertyValue="${[0.35, 1, 0.8, 0.2, 0][i]}" viewModelPropertyId="0:707"/>
     </ViewModelInstance>`).join("\n")}
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" name="Hour ${i}" id="0:${720 + i}">
         <ViewModelInstanceString propertyValue="${(9 + i) % 24}" viewModelPropertyId="0:701"/>
@@ -1024,6 +1151,8 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
+    <ViewModelPropertyColor name="textColor" id="0:643"/>
+    <ViewModelPropertyColor name="textMuted" id="0:644"/>
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
@@ -1048,6 +1177,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
+        <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
+        <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>

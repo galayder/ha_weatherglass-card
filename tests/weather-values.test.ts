@@ -64,9 +64,9 @@ test("forecast days are localised and padded to five", () => {
     { datetime: "2026-11-09T11:00:00+00:00", condition: "sunny", temperature: 7.3, templow: -2 },
   ]);
   expect(v.days).toHaveLength(5);
-  expect(v.days[0]).toEqual({ name: "Sun", high: "4°", low: "4°", condition: "cloudy", visible: true, night: false });
-  expect(v.days[1]).toEqual({ name: "Mon", high: "7°", low: "-2°", condition: "sunny", visible: true, night: false });
-  expect(v.days[2]).toEqual({ name: "", high: "", low: "", condition: "cloudy", visible: false, night: false });
+  expect(v.days[0]).toEqual({ name: "Sun", high: "4°", low: "4°", condition: "cloudy", visible: true, night: false, graph: 0 });
+  expect(v.days[1]).toEqual({ name: "Mon", high: "7°", low: "-2°", condition: "sunny", visible: true, night: false, graph: 1 });
+  expect(v.days[2]).toEqual({ name: "", high: "", low: "", condition: "cloudy", visible: false, night: false, graph: -1 });
 });
 
 test("day names follow the HA language", () => {
@@ -295,4 +295,33 @@ test("sun and moon paths follow sunrise and sunset", () => {
   // Without sun.sun: the sun at the top by day.
   const noSun = buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "sunny", attributes: {} } }), "weather.forecast_home", undefined);
   expect(noSun.sunPath).toBe(0.5);
+});
+
+// The forecast graph places each slot by its temperature among the visible slots.
+test("forecast graph heights span the coldest to the warmest slot", () => {
+  const hass = fakeHass({ "weather.forecast_home": { state: "sunny", attributes: { temperature: 3 } } });
+  const items = [7, 10, 9, 5, 4].map((temperature, i) => ({ datetime: `2026-06-0${i + 1}T12:00:00Z`, condition: "sunny", temperature }));
+  const heights = buildWeatherValues(hass, "weather.forecast_home", items).days.map((d) => d.graph);
+  expect(heights[1]).toBe(1);
+  expect(heights[4]).toBe(0);
+  expect(heights[0]).toBeCloseTo(0.5);
+  const missing = buildWeatherValues(hass, "weather.forecast_home", items.slice(0, 2)).days.map((d) => d.graph);
+  expect(missing.slice(2)).toEqual([-1, -1, -1]);
+  const flat = buildWeatherValues(hass, "weather.forecast_home", items.map((i) => ({ ...i, temperature: 4 }))).days;
+  expect(flat[0].graph).toBe(0.5);
+});
+
+// Text turns dark where the sky behind it is bright.
+test("dark text on bright daytime skies, white on storms and at night", () => {
+  const sky = (state: string, elevation: number) => buildWeatherValues(fakeHass({
+    "weather.forecast_home": { state, attributes: { temperature: 3 } },
+    "sun.sun": { state: elevation > 0 ? "above_horizon" : "below_horizon", attributes: { elevation } },
+  }), "weather.forecast_home", undefined).darkText;
+  expect(sky("sunny", 30)).toBe(true);
+  expect(sky("cloudy", 30)).toBe(true);
+  expect(sky("fog", 5)).toBe(true);
+  expect(sky("pouring", 30)).toBe(false);
+  expect(sky("lightning-rainy", 30)).toBe(false);
+  expect(sky("sunny", -3)).toBe(false);
+  expect(sky("clear-night", -20)).toBe(false);
 });
