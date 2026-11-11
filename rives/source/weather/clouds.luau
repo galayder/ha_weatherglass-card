@@ -10,6 +10,10 @@ type Clouds = {
     coverage: Input<number>,
     darkness: Input<number>,
     night: Input<number>,
+    morning: Input<number>,
+    evening: Input<number>,
+    lightning: Input<number>,
+    flash: Input<number>,
     wind: Input<number>,
 
     canvas: GPUCanvas?,
@@ -26,7 +30,7 @@ type Clouds = {
     speed: number,
 }
 
-local UNIFORM_BYTES = 32
+local UNIFORM_BYTES = 48
 
 -- Clouds are soft, so rendering below device resolution is invisible and
 -- cheap; never go under 1 pixel per point.
@@ -125,6 +129,10 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 20, math.clamp(self.darkness, 0, 1))
     buffer.writef32(data, 24, math.clamp(self.night, 0, 1))
     buffer.writef32(data, 28, 0)
+    buffer.writef32(data, 32, math.clamp(self.morning, 0, 1))
+    buffer.writef32(data, 36, math.clamp(self.evening, 0, 1))
+    buffer.writef32(data, 40, math.clamp(self.lightning, 0, 1))
+    buffer.writef32(data, 44, math.clamp(self.flash, 0, 1))
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -147,6 +155,10 @@ return function(context: Context): Layout<Clouds>
         coverage = 0,
         darkness = 0,
         night = 0,
+        morning = 0,
+        evening = 0,
+        lightning = 0,
+        flash = 0,
         wind = -1,
         canvas = nil,
         pipeline = nil,

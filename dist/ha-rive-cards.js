@@ -13990,7 +13990,7 @@ function We(e) {
 	return {
 		"rive.wasm": "d3c025c5bf",
 		"rive_fallback.wasm": "7da1776841",
-		"weather.riv": "e1989690be",
+		"weather.riv": "d5fe505934",
 		"fonts/Roboto.ttf": "d7598e12c5"
 	}[e] ?? "2.49.4";
 }
@@ -14534,10 +14534,11 @@ function Bt(e) {
 	return e && en[e] || $t;
 }
 function Vt(e, t, n, r = {}) {
-	let i = e.states[t], a = r.forecastType ?? "daily", o = r.roundTemperature ?? !0, s = (e) => o ? Math.round(e) || 0 : Math.round(e * 10) / 10 || 0, c = Ht(e, n, Qt, a, o);
+	let i = e.states[t], a = r.forecastType ?? "daily", o = r.roundTemperature ?? !0, s = (e) => o ? Math.round(e) || 0 : Math.round(e * 10) / 10 || 0, c = Ht(e, n, Qt, a, o), l = Yt(e, i);
 	return {
 		condition: Bt(i?.state),
-		isNight: Yt(e, i),
+		timeOfDay: l,
+		isNight: l === "night",
 		conditionLabel: i ? e.formatEntityState(i) : "",
 		location: r.name ?? Zt(i, "friendly_name"),
 		temperature: Xt(i) ? e.formatEntityAttributeValue(i, "temperature", s(i.attributes.temperature)) : "",
@@ -14593,7 +14594,9 @@ function Jt(e, t) {
 }
 function Yt(e, t) {
 	let n = e.states["sun.sun"];
-	return n ? n.state === "below_horizon" : t?.state === "clear-night";
+	if (!n) return t?.state === "clear-night" ? "night" : "day";
+	let r = typeof n.attributes.elevation == "number" ? n.attributes.elevation : void 0, i = n.attributes.rising === !0 ? "morning" : "evening";
+	return n.state === "above_horizon" ? r !== void 0 && r < on ? i : "day" : r !== void 0 && r > sn ? i : "night";
 }
 function Xt(e) {
 	return typeof e?.attributes.temperature == "number";
@@ -14602,7 +14605,7 @@ function Zt(e, t) {
 	let n = e?.attributes[t];
 	return typeof n == "string" ? n : "";
 }
-var Qt, $t, en, tn, nn, rn, an, on = t((() => {
+var Qt, $t, en, tn, nn, rn, an, on, sn, cn = t((() => {
 	$(), Qt = 5, $t = "cloudy", en = {
 		sunny: "sunny",
 		"clear-night": "clearNight",
@@ -14632,9 +14635,96 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
 		mph: 1.609344,
 		kn: 1.852,
 		"ft/s": 1.09728
+	}, on = 12, sn = -6;
+}));
+// src/weather/details.ts
+function ln(e) {
+	return vn[Math.round((e % 360 + 360) % 360 / 22.5) % 16];
+}
+function un(e, t, n, r = {}) {
+	let i = e.states[t], a = Vt(e, t, void 0, {
+		...r,
+		forecastType: "hourly"
+	}), o = r.now ?? /* @__PURE__ */ new Date(), s = mn(i, "wind_bearing"), c = mn(i, "humidity");
+	return {
+		...a,
+		hours: Ht(e, n, gn, "hourly", r.roundTemperature ?? !0),
+		wind: {
+			label: fn(e, i, "wind_speed"),
+			value: pn(e, i, "wind_speed"),
+			direction: s === void 0 ? "" : ln(s),
+			bearing: s ?? -1
+		},
+		humidity: {
+			label: fn(e, i, "humidity"),
+			value: pn(e, i, "humidity"),
+			level: c === void 0 ? -1 : Math.min(100, Math.max(0, c))
+		},
+		pressure: {
+			label: fn(e, i, "pressure"),
+			value: pn(e, i, "pressure")
+		},
+		uv: {
+			label: fn(e, i, "uv_index"),
+			value: pn(e, i, "uv_index")
+		},
+		sun: dn(e, o)
 	};
-})), sn = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => un }), cn, ln, un, dn = t((() => {
-	X(), He(), yt(), cn = [
+}
+function dn(e, t) {
+	let n = e.states["sun.sun"], r = hn(n, "next_rising"), i = hn(n, "next_setting"), a = (t) => t ? new Intl.DateTimeFormat(e.locale.language, {
+		hour: "numeric",
+		minute: "2-digit",
+		timeZone: e.config.time_zone
+	}).format(t) : _n, o = -1;
+	if (n?.state === "above_horizon" && r && i) {
+		let e = r.getTime() - 864e5, n = i.getTime() - e;
+		n > 0 && (o = Math.min(1, Math.max(0, (t.getTime() - e) / n)));
+	}
+	return {
+		sunriseLabel: n ? fn(e, n, "next_rising") : "",
+		sunrise: a(r),
+		sunsetLabel: n ? fn(e, n, "next_setting") : "",
+		sunset: a(i),
+		progress: o
+	};
+}
+function fn(e, t, n) {
+	return t && e.formatEntityAttributeName ? e.formatEntityAttributeName(t, n) : n.replace(/_/g, " ").replace(/^./, (e) => e.toUpperCase());
+}
+function pn(e, t, n) {
+	let r = t?.attributes[n];
+	return t && r != null ? e.formatEntityAttributeValue(t, n) : _n;
+}
+function mn(e, t) {
+	let n = e?.attributes[t];
+	return typeof n == "number" && Number.isFinite(n) ? n : void 0;
+}
+function hn(e, t) {
+	let n = e?.attributes[t], r = typeof n == "string" ? new Date(n) : void 0;
+	return r && !Number.isNaN(r.getTime()) ? r : void 0;
+}
+var gn, _n, vn, yn = t((() => {
+	cn(), gn = 8, _n = "—", vn = [
+		"N",
+		"NNE",
+		"NE",
+		"ENE",
+		"E",
+		"ESE",
+		"SE",
+		"SSE",
+		"S",
+		"SSW",
+		"SW",
+		"WSW",
+		"W",
+		"WNW",
+		"NW",
+		"NNW"
+	];
+})), bn = /* @__PURE__ */ r({ RiveWeatherCardEditor: () => Cn }), xn, Sn, Cn, wn = t((() => {
+	X(), He(), yt(), xn = [
 		{
 			name: "entity",
 			required: !0,
@@ -14655,6 +14745,10 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
 				name: "round_temperature",
 				selector: { boolean: {} }
 			}]
+		},
+		{
+			name: "show_details",
+			selector: { boolean: {} }
 		},
 		{
 			name: "forecast_type",
@@ -14716,15 +14810,16 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
 				]
 			} }
 		}
-	], ln = {
+	], Sn = {
 		entity: "Entity",
 		name: "Name (optional, replaces the location)",
 		secondary_info_attribute: "Secondary info attribute (replaces high / low)",
 		round_temperature: "Round temperature",
+		show_details: "Show details row (wind, humidity, pressure, UV)",
 		forecast_type: "Forecast type",
 		show: "Weather to show",
 		tap_action: "Tap action"
-	}, un = class extends Y {
+	}, Cn = class extends Y {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -14732,6 +14827,7 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
 			let { show_current: e, show_forecast: t, ...n } = this.config, r = e === !1 ? "show_forecast" : t === !1 ? "show_current" : "show_both";
 			return {
 				round_temperature: !0,
+				show_details: !0,
 				forecast_type: "daily",
 				tap_action: "details",
 				...n,
@@ -14743,8 +14839,8 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
       <ha-form
         .hass=${this.hass}
         .data=${this.formData}
-        .schema=${cn}
-        .computeLabel=${(e) => ln[e.name] ?? e.name}
+        .schema=${xn}
+        .computeLabel=${(e) => Sn[e.name] ?? e.name}
         @value-changed=${this.onValueChanged}
       ></ha-form>
     `;
@@ -14752,107 +14848,20 @@ var Qt, $t, en, tn, nn, rn, an, on = t((() => {
 		onValueChanged(e) {
 			e.stopPropagation();
 			let { show: t, ...n } = e.detail.value, r = { ...n };
-			t === "show_current" && (r.show_forecast = !1), t === "show_forecast" && (r.show_current = !1), r.name || delete r.name, r.secondary_info_attribute || delete r.secondary_info_attribute, r.round_temperature === !0 && delete r.round_temperature, r.forecast_type === "daily" && delete r.forecast_type, r.tap_action === "details" && delete r.tap_action, this.config = r, this.dispatchEvent(new CustomEvent("config-changed", {
+			t === "show_current" && (r.show_forecast = !1), t === "show_forecast" && (r.show_current = !1), r.name || delete r.name, r.secondary_info_attribute || delete r.secondary_info_attribute, r.round_temperature === !0 && delete r.round_temperature, r.show_details === !0 && delete r.show_details, r.forecast_type === "daily" && delete r.forecast_type, r.tap_action === "details" && delete r.tap_action, this.config = r, this.dispatchEvent(new CustomEvent("config-changed", {
 				detail: { config: r },
 				bubbles: !0,
 				composed: !0
 			}));
 		}
-	}, vt([De({ attribute: !1 })], un.prototype, "hass", void 0), vt([je()], un.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", un);
-}));
-// src/weather/details.ts
-function fn(e) {
-	return xn[Math.round((e % 360 + 360) % 360 / 22.5) % 16];
-}
-function pn(e, t, n, r = {}) {
-	let i = e.states[t], a = Vt(e, t, void 0, {
-		...r,
-		forecastType: "hourly"
-	}), o = r.now ?? /* @__PURE__ */ new Date(), s = _n(i, "wind_bearing"), c = _n(i, "humidity");
-	return {
-		...a,
-		hours: Ht(e, n, yn, "hourly", r.roundTemperature ?? !0),
-		wind: {
-			label: hn(e, i, "wind_speed"),
-			value: gn(e, i, "wind_speed"),
-			direction: s === void 0 ? "" : fn(s),
-			bearing: s ?? -1
-		},
-		humidity: {
-			label: hn(e, i, "humidity"),
-			value: gn(e, i, "humidity"),
-			level: c === void 0 ? -1 : Math.min(100, Math.max(0, c))
-		},
-		pressure: {
-			label: hn(e, i, "pressure"),
-			value: gn(e, i, "pressure")
-		},
-		uv: {
-			label: hn(e, i, "uv_index"),
-			value: gn(e, i, "uv_index")
-		},
-		sun: mn(e, o)
-	};
-}
-function mn(e, t) {
-	let n = e.states["sun.sun"], r = vn(n, "next_rising"), i = vn(n, "next_setting"), a = (t) => t ? new Intl.DateTimeFormat(e.locale.language, {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: e.config.time_zone
-	}).format(t) : bn, o = -1;
-	if (n?.state === "above_horizon" && r && i) {
-		let e = r.getTime() - 864e5, n = i.getTime() - e;
-		n > 0 && (o = Math.min(1, Math.max(0, (t.getTime() - e) / n)));
-	}
-	return {
-		sunriseLabel: n ? hn(e, n, "next_rising") : "",
-		sunrise: a(r),
-		sunsetLabel: n ? hn(e, n, "next_setting") : "",
-		sunset: a(i),
-		progress: o
-	};
-}
-function hn(e, t, n) {
-	return t && e.formatEntityAttributeName ? e.formatEntityAttributeName(t, n) : n.replace(/_/g, " ").replace(/^./, (e) => e.toUpperCase());
-}
-function gn(e, t, n) {
-	let r = t?.attributes[n];
-	return t && r != null ? e.formatEntityAttributeValue(t, n) : bn;
-}
-function _n(e, t) {
-	let n = e?.attributes[t];
-	return typeof n == "number" && Number.isFinite(n) ? n : void 0;
-}
-function vn(e, t) {
-	let n = e?.attributes[t], r = typeof n == "string" ? new Date(n) : void 0;
-	return r && !Number.isNaN(r.getTime()) ? r : void 0;
-}
-var yn, bn, xn, Sn = t((() => {
-	on(), yn = 8, bn = "—", xn = [
-		"N",
-		"NNE",
-		"NE",
-		"ENE",
-		"E",
-		"ESE",
-		"SE",
-		"SSE",
-		"S",
-		"SSW",
-		"SW",
-		"WSW",
-		"W",
-		"WNW",
-		"NW",
-		"NNW"
-	];
-})), Cn = /* @__PURE__ */ r({
-	RIVE_WEATHER_DETAILS_TAG: () => En,
-	RiveWeatherDetails: () => kn,
-	openWeatherDetails: () => wn
+	}, vt([De({ attribute: !1 })], Cn.prototype, "hass", void 0), vt([je()], Cn.prototype, "config", void 0), customElements.get("rive-weather-card-editor") || customElements.define("rive-weather-card-editor", Cn);
+})), Tn = /* @__PURE__ */ r({
+	RIVE_WEATHER_DETAILS_TAG: () => On,
+	RiveWeatherDetails: () => jn,
+	openWeatherDetails: () => En
 });
-function wn(e, t, n) {
-	let r = document.createElement(En);
+function En(e, t, n) {
+	let r = document.createElement(On);
 	return r.host = e, r.hass = t, r.setConfig({
 		...n,
 		artboard: "Details",
@@ -14860,7 +14869,7 @@ function wn(e, t, n) {
 		height: void 0
 	}), document.body.appendChild(r), r;
 }
-function Tn(e) {
+function Dn(e) {
 	return [
 		e.conditionLabel,
 		e.location,
@@ -14880,8 +14889,8 @@ function Tn(e) {
 		...e.hours.flatMap((e) => [e.name, e.high])
 	];
 }
-var En, Dn, On, kn, An = t((() => {
-	X(), xt(), qe(), _t(), Ft(), Sn(), En = "rive-weather-details", Dn = 470, On = 180, kn = class extends bt {
+var On, kn, An, jn, Mn = t((() => {
+	X(), xt(), qe(), _t(), Ft(), yn(), On = "rive-weather-details", kn = 470, An = 180, jn = class extends bt {
 		constructor(...e) {
 			super(...e), this.closing = !1, this.syncGeneration = 0, this.hourlySubscription = new Pt((e) => {
 				this.hourly = e, this.requestSync();
@@ -14902,7 +14911,7 @@ var En, Dn, On, kn, An = t((() => {
 			return "layout";
 		}
 		defaultHeight() {
-			return `${Dn}px`;
+			return `${kn}px`;
 		}
 		validateConfig() {}
 		watchedEntities() {
@@ -14928,20 +14937,20 @@ var En, Dn, On, kn, An = t((() => {
 		async sync(e, t) {
 			let n = this.config;
 			if (!n) return;
-			let r = ++this.syncGeneration, i = pn(e, n.entity, this.hourly, {
+			let r = ++this.syncGeneration, i = un(e, n.entity, this.hourly, {
 				name: n.name,
 				roundTemperature: n.round_temperature
 			});
-			await Promise.all([ot(ft), ct(Tn(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && this.writeValues(i);
+			await Promise.all([ot(ft), ct(Dn(i), e.locale.language)]), r === this.syncGeneration && this.rive === t && this.writeValues(i);
 		}
 		writeValues(e) {
-			this.setVmEnum("condition", e.condition), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmNumber("windSpeed", e.windSpeed), this.setVmNumber("moonPhase", e.moonPhase), e.hours.forEach((e, t) => {
+			this.setVmEnum("condition", e.condition), this.setVmEnum("timeOfDay", e.timeOfDay), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmNumber("windSpeed", e.windSpeed), this.setVmNumber("moonPhase", e.moonPhase), e.hours.forEach((e, t) => {
 				let n = `hour${t + 1}`;
 				this.setVmString(`${n}/name`, e.name), this.setVmString(`${n}/high`, e.high), this.setVmString(`${n}/low`, e.low), this.setVmEnum(`${n}/condition`, e.condition), this.setVmBoolean(`${n}/visible`, e.visible), this.setVmBoolean(`${n}/night`, e.night);
 			}), this.setVmString("windLabel", e.wind.label), this.setVmString("windValue", e.wind.value), this.setVmString("windDirection", e.wind.direction), this.setVmNumber("windBearing", e.wind.bearing), this.setVmString("humidityLabel", e.humidity.label), this.setVmString("humidityValue", e.humidity.value), this.setVmNumber("humidity", e.humidity.level), this.setVmString("pressureLabel", e.pressure.label), this.setVmString("pressureValue", e.pressure.value), this.setVmString("uvLabel", e.uv.label), this.setVmString("uvValue", e.uv.value), this.setVmString("sunriseLabel", e.sun.sunriseLabel), this.setVmString("sunrise", e.sun.sunrise), this.setVmString("sunsetLabel", e.sun.sunsetLabel), this.setVmString("sunset", e.sun.sunset), this.setVmNumber("sunProgress", e.sun.progress);
 		}
 		close() {
-			this.closing || (this.closing = !0, this.classList.add("closing"), setTimeout(() => this.remove(), On));
+			this.closing || (this.closing = !0, this.classList.add("closing"), setTimeout(() => this.remove(), An));
 		}
 		moreInfo() {
 			let e = this.host;
@@ -14972,7 +14981,7 @@ var En, Dn, On, kn, An = t((() => {
         animation: fade-in 180ms ease-out;
       }
       :host(.closing) {
-        animation: fade-out ${On}ms ease-in forwards;
+        animation: fade-out ${An}ms ease-in forwards;
       }
       .backdrop {
         position: absolute;
@@ -15047,31 +15056,32 @@ var En, Dn, On, kn, An = t((() => {
       }
     `];
 		}
-	}, customElements.get("rive-weather-details") || customElements.define(En, kn);
+	}, customElements.get("rive-weather-details") || customElements.define(On, jn);
 }));
-xt(), qe(), _t(), Ft(), on();
-var jn = "rive-weather-card", Mn = [
+xt(), qe(), _t(), Ft(), cn(), yn();
+var Nn = "rive-weather-card", Pn = [
 	"daily",
 	"hourly",
 	"twice_daily"
-], Nn = [
+], Fn = [
 	"details",
 	"more-info",
 	"none"
-], Pn = 1500, Fn = {
+], In = 1500, Ln = {
 	both: 230,
 	current: 104,
-	forecast: 140
-}, In = class extends bt {
+	forecast: 140,
+	details: 44
+}, Rn = class extends bt {
 	constructor(...e) {
 		super(...e), this.forecastReceived = !1, this.forecastSubscription = new Pt((e) => {
 			this.forecast = e, this.forecastReceived = e !== void 0, this.requestSync();
 		}), this.syncGeneration = 0, this.reveal = new jt((e) => {
 			this.rive === e && this.fireVmTrigger("reveal");
-		}, Pn);
+		}, In);
 	}
 	static async getConfigElement() {
-		return await Promise.resolve().then(() => (dn(), sn)), document.createElement("rive-weather-card-editor");
+		return await Promise.resolve().then(() => (wn(), bn)), document.createElement("rive-weather-card-editor");
 	}
 	static getStubConfig(e) {
 		return { entity: Object.keys(e.states).find((e) => e.startsWith("weather.")) ?? "" };
@@ -15104,16 +15114,16 @@ var jn = "rive-weather-card", Mn = [
 		return `${this.canvasHeight()}px`;
 	}
 	canvasHeight() {
-		let e = this.config?.show_current !== !1, t = this.config?.show_forecast !== !1;
-		return e && !t ? Fn.current : !e && t ? Fn.forecast : Fn.both;
+		let e = this.config?.show_current !== !1, t = this.config?.show_forecast !== !1, n = this.config?.show_details === !1 ? 0 : Ln.details;
+		return e && !t ? Ln.current + n : !e && t ? Ln.forecast + n : Ln.both + n;
 	}
 	forecastType() {
 		return this.config?.forecast_type ?? "daily";
 	}
 	validateConfig(e) {
 		if (!e.entity || !e.entity.startsWith("weather.")) throw Error("You must set 'entity' to a weather entity, e.g. weather.home");
-		if (e.forecast_type && !Mn.includes(e.forecast_type)) throw Error(`'forecast_type' must be one of: ${Mn.join(", ")}`);
-		if (e.tap_action && !Nn.includes(e.tap_action)) throw Error(`'tap_action' must be one of: ${Nn.join(", ")}`);
+		if (e.forecast_type && !Pn.includes(e.forecast_type)) throw Error(`'forecast_type' must be one of: ${Pn.join(", ")}`);
+		if (e.tap_action && !Fn.includes(e.tap_action)) throw Error(`'tap_action' must be one of: ${Fn.join(", ")}`);
 		if (e.show_current === !1 && e.show_forecast === !1) throw Error("'show_current' and 'show_forecast' can't both be false");
 	}
 	watchedEntities() {
@@ -15145,17 +15155,26 @@ var jn = "rive-weather-card", Mn = [
 			forecastType: this.forecastType(),
 			roundTemperature: n.round_temperature,
 			secondaryAttribute: n.secondary_info_attribute
-		});
-		if (await Promise.all([ot(ft), ct(Ln(i), e.locale.language)]), r !== this.syncGeneration || this.rive !== t) return;
-		this.writeValues(i), this.setVmBoolean("showCurrent", n.show_current !== !1), this.setVmBoolean("showForecast", n.show_forecast !== !1);
-		let a = n.show_forecast !== !1 && this.supportsForecast();
-		this.reveal.request(t, this.forecastReceived || !a);
+		}), a = un(e, n.entity, void 0, { name: n.name });
+		if (await Promise.all([ot(ft), ct([
+			...zn(i),
+			a.wind.value,
+			a.humidity.value,
+			a.pressure.value,
+			a.uv.value
+		], e.locale.language)]), r !== this.syncGeneration || this.rive !== t) return;
+		this.writeValues(i), this.writeDetailsRow(a), this.setVmBoolean("showDetails", n.show_details !== !1), this.setVmBoolean("showCurrent", n.show_current !== !1), this.setVmBoolean("showForecast", n.show_forecast !== !1);
+		let o = n.show_forecast !== !1 && this.supportsForecast();
+		this.reveal.request(t, this.forecastReceived || !o);
 	}
 	writeValues(e) {
-		this.setVmEnum("condition", e.condition), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmString("highLow", e.highLow), this.setVmNumber("windSpeed", e.windSpeed), this.setVmNumber("moonPhase", e.moonPhase), e.days.forEach((e, t) => {
+		this.setVmEnum("condition", e.condition), this.setVmEnum("timeOfDay", e.timeOfDay), this.setVmBoolean("isNight", e.isNight), this.setVmString("conditionLabel", e.conditionLabel), this.setVmString("location", e.location), this.setVmString("temperature", e.temperature), this.setVmString("highLow", e.highLow), this.setVmNumber("windSpeed", e.windSpeed), this.setVmNumber("moonPhase", e.moonPhase), e.days.forEach((e, t) => {
 			let n = `day${t + 1}`;
 			this.setVmString(`${n}/name`, e.name), this.setVmString(`${n}/high`, e.high), this.setVmString(`${n}/low`, e.low), this.setVmEnum(`${n}/condition`, e.condition), this.setVmBoolean(`${n}/visible`, e.visible), this.setVmBoolean(`${n}/night`, e.night);
 		});
+	}
+	writeDetailsRow(e) {
+		this.setVmString("windValue", e.wind.value), this.setVmNumber("windBearing", e.wind.bearing), this.setVmString("humidityValue", e.humidity.value), this.setVmString("pressureValue", e.pressure.value), this.setVmString("uvValue", e.uv.value);
 	}
 	supportsForecast() {
 		return !!this.hass && !!this.config && Mt(this.hass, this.config.entity, this.forecastType());
@@ -15174,11 +15193,11 @@ var jn = "rive-weather-card", Mn = [
 	}
 	async openDetails() {
 		if (!this.config || !this.hass || this.detailsDialog?.isConnected) return;
-		let { openWeatherDetails: e } = await Promise.resolve().then(() => (An(), Cn));
+		let { openWeatherDetails: e } = await Promise.resolve().then(() => (Mn(), Tn));
 		this.detailsDialog = e(this, this.hass, this.config);
 	}
 };
-function Ln(e) {
+function zn(e) {
 	return [
 		e.conditionLabel,
 		e.location,
@@ -15192,9 +15211,9 @@ function Ln(e) {
 	];
 }
 // src/index.ts
-var Rn = "1.0.0", zn = [{
-	tag: jn,
-	element: In,
+var Bn = "1.0.0", Vn = [{
+	tag: Nn,
+	element: Rn,
 	name: "Rive Weather Card",
 	description: "Animated weather and 5-day forecast drawn with Rive.",
 	preview: !0
@@ -15206,10 +15225,10 @@ var Rn = "1.0.0", zn = [{
 	preview: !1
 }];
 window.customCards = window.customCards ?? [];
-for (let { tag: e, element: t, ...n } of zn) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
+for (let { tag: e, element: t, ...n } of Vn) customElements.get(e) || customElements.define(e, t), window.customCards.some((t) => t.type === e) || window.customCards.push({
 	type: e,
 	...n
 });
-console.info(`%c HA-RIVE-CARDS %c v${Rn} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
+console.info(`%c HA-RIVE-CARDS %c v${Bn} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
 
 //# sourceMappingURL=ha-rive-cards.js.map

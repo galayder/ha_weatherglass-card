@@ -9,8 +9,11 @@ import type { RiveWeatherCardConfig } from "../src/cards/rive-weather-card";
 // A minimal <ha-card> so the card's markup lays out like in Home Assistant.
 if (!customElements.get("ha-card")) customElements.define("ha-card", class extends HTMLElement {});
 
+// The weather conditions Home Assistant reports (providers such as AccuWeather
+// or Open-Meteo are mapped onto these). "clear-night" is not listed: it is
+// "sunny" at night, which the time-of-day switch produces, as providers do.
 const CONDITIONS = [
-  "sunny", "clear-night", "partlycloudy", "cloudy", "fog", "rainy", "pouring", "snowy",
+  "sunny", "partlycloudy", "cloudy", "fog", "rainy", "pouring", "snowy",
   "snowy-rainy", "hail", "lightning", "lightning-rainy", "windy", "windy-variant", "exceptional",
 ] as const;
 const LABELS: Record<string, string> = {
@@ -19,12 +22,25 @@ const LABELS: Record<string, string> = {
   lightning: "Lightning", "lightning-rainy": "Lightning, rainy", windy: "Windy", "windy-variant": "Windy",
   exceptional: "Exceptional",
 };
+const BUTTON_LABELS: Record<string, string> = {
+  ...LABELS, sunny: "Clear / sunny", "snowy-rainy": "Sleet", "lightning-rainy": "Thunderstorm",
+  lightning: "Lightning", "windy-variant": "Windy, cloudy",
+};
+type TimeOfDay = "morning" | "day" | "evening" | "night";
+/** sun.sun attributes that put the card in each time of day. */
+const SUN: Record<TimeOfDay, { state: string; elevation: number; rising: boolean }> = {
+  morning: { state: "above_horizon", elevation: 5, rising: true },
+  day: { state: "above_horizon", elevation: 35, rising: true },
+  evening: { state: "above_horizon", elevation: 5, rising: false },
+  night: { state: "below_horizon", elevation: -25, rising: false },
+};
 /** Conditions the forecast rotates through after day 1 (which follows the current one). */
 const FORECAST_MIX = ["partlycloudy", "rainy", "sunny", "cloudy", "snowy", "lightning-rainy", "fog", "windy"];
 
 const state = {
   condition: "partlycloudy" as string,
-  night: false,
+  time: "day" as TimeOfDay,
+  details: true,
   temperature: 4,
   high: 7,
   low: 2,
@@ -78,7 +94,7 @@ function forecast(type: ForecastType): ForecastItem[] {
   const step = type === "hourly" ? 3_600_000 : type === "twice_daily" ? 43_200_000 : 86_400_000;
   const count = type === "hourly" ? 24 : type === "twice_daily" ? 10 : 7;
   return Array.from({ length: count }, (_, i) => {
-    const condition = i === 0 ? state.condition : FORECAST_MIX[(i - 1) % FORECAST_MIX.length];
+    const condition = i === 0 ? reportedCondition() : FORECAST_MIX[(i - 1) % FORECAST_MIX.length];
     const swing = Math.sin(i * 1.3) * 3;
     const item: ForecastItem = {
       datetime: new Date(start.getTime() + i * step).toISOString(),
@@ -95,11 +111,17 @@ function forecast(type: ForecastType): ForecastItem[] {
   });
 }
 
+/** Providers report clear sky at night as "clear-night". */
+function reportedCondition(): string {
+  return state.condition === "sunny" && state.time === "night" ? "clear-night" : state.condition;
+}
+
 function buildHass(): HomeAssistant {
   const now = Date.now();
-  const sunUp = !state.night;
+  const sun = SUN[state.time];
+  const sunUp = sun.state === "above_horizon";
   const states: Record<string, HassEntity> = {
-    [ENTITY]: entity(ENTITY, state.condition, {
+    [ENTITY]: entity(ENTITY, reportedCondition(), {
       friendly_name: state.location,
       temperature: state.temperature,
       temperature_unit: "°C",
@@ -113,7 +135,9 @@ function buildHass(): HomeAssistant {
       precipitation_unit: "mm",
       supported_features: 7, // daily + hourly + twice daily
     }),
-    "sun.sun": entity("sun.sun", sunUp ? "above_horizon" : "below_horizon", {
+    "sun.sun": entity("sun.sun", sun.state, {
+      elevation: sun.elevation,
+      rising: sun.rising,
       next_rising: new Date(now + (sunUp ? 20 : 8) * 3_600_000).toISOString(),
       next_setting: new Date(now + (sunUp ? 5 : 17) * 3_600_000).toISOString(),
     }),
@@ -161,6 +185,7 @@ function config(): RiveWeatherCardConfig {
   if (state.forecastType !== "daily") c.forecast_type = state.forecastType;
   if (state.secondary) c.secondary_info_attribute = state.secondary;
   if (!state.round) c.round_temperature = false;
+  if (!state.details) c.show_details = false;
   return c;
 }
 
@@ -241,7 +266,7 @@ const grid = document.createElement("div");
 grid.className = "conditions";
 const conditionButtons = CONDITIONS.map((c) => {
   const b = document.createElement("button");
-  b.textContent = LABELS[c] + (c === "windy-variant" ? " (var)" : "");
+  b.textContent = BUTTON_LABELS[c];
   b.setAttribute("aria-pressed", String(state.condition === c));
   b.onclick = () => {
     state.condition = c;
@@ -252,11 +277,12 @@ const conditionButtons = CONDITIONS.map((c) => {
   return b;
 });
 conditions.appendChild(grid);
-segmented(conditions, "night", [[false, "☀ Day"], [true, "☾ Night"]]);
+segmented(conditions, "time", [["morning", "Morning"], ["day", "Day"], ["evening", "Evening"], ["night", "Night"]]);
 
 // Layout
 const layout = group("Layout");
 segmented(layout, "mode", [["both", "Full"], ["current", "Current only"], ["forecast", "Forecast only"]]);
+segmented(layout, "details", [[true, "Details row"], [false, "No details row"]]);
 segmented(layout, "forecastType", [["daily", "Daily"], ["hourly", "Hourly"], ["twice_daily", "Twice daily"]]);
 slider(layout, "width", "Card width", 280, 640, 10, (v) => `${v}px`);
 

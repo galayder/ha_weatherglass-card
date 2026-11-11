@@ -20,6 +20,7 @@ const SCHEMA = [
       { name: "round_temperature", selector: { boolean: {} } },
     ],
   },
+  { name: "show_details", selector: { boolean: {} } },
   {
     name: "forecast_type",
     selector: {
@@ -66,6 +67,7 @@ const LABELS: Record<string, string> = {
   name: "Name (optional, replaces the location)",
   secondary_info_attribute: "Secondary info attribute (replaces high / low)",
   round_temperature: "Round temperature",
+  show_details: "Show details row (wind, humidity, pressure, UV)",
   forecast_type: "Forecast type",
   show: "Weather to show",
   tap_action: "Tap action",
@@ -85,6 +87,7 @@ export class RiveWeatherCardEditor extends LitElement {
       show_current === false ? "show_forecast" : show_forecast === false ? "show_current" : "show_both";
     return {
       round_temperature: true,
+      show_details: true,
       forecast_type: "daily",
       tap_action: "details",
       ...rest,
@@ -115,6 +118,7 @@ export class RiveWeatherCardEditor extends LitElement {
     if (!config.name) delete config.name;
     if (!config.secondary_info_attribute) delete config.secondary_info_attribute;
     if (config.round_temperature === true) delete config.round_temperature;
+    if (config.show_details === true) delete config.show_details;
     if (config.forecast_type === "daily") delete config.forecast_type;
     if (config.tap_action === "details") delete config.tap_action;
     this.config = config;

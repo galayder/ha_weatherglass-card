@@ -26,7 +26,7 @@ const BUNDLE = "ha-rive-cards.js";
 const REMOTE_DIR = `${CONFIG_DIR}/www/${FOLDER}`;
 const RESOURCE_PATH = `/local/${FOLDER}/${BUNDLE}`;
 
-const sshArgs = ["-p", SSH_PORT, "-i", SSH_KEY, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes"];
+const sshArgs = ["-p", SSH_PORT, "-i", SSH_KEY, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
 const target = `${SSH_USER}@${SSH_HOST}`;
 
 // 1. Copy files.

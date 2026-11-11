@@ -38,8 +38,14 @@ export interface DayValues {
   night: boolean;
 }
 
+/** Values of the `TimeOfDay` enum in the Rive file. */
+export type TimeOfDay = "morning" | "day" | "evening" | "night";
+
 export interface WeatherValues {
   condition: ConditionValue;
+  /** Morning / evening around sunrise and sunset, from sun.sun. */
+  timeOfDay: TimeOfDay;
+  /** timeOfDay === "night": icons show the moon. */
   isNight: boolean;
   conditionLabel: string;
   location: string;
@@ -108,9 +114,11 @@ export function buildWeatherValues(
 
   const days = forecastSlots(hass, forecast, FORECAST_DAYS, type, round);
 
+  const time = timeOfDay(hass, entity);
   return {
     condition: toConditionValue(entity?.state),
-    isNight: isNight(hass, entity),
+    timeOfDay: time,
+    isNight: time === "night",
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -225,10 +233,23 @@ function hemispherePhase(phase: number, latitude: number | undefined): number {
   return latitude !== undefined && latitude < 0 ? (1 - phase) % 1 : phase;
 }
 
-function isNight(hass: HomeAssistant, entity: HassEntity | undefined): boolean {
+/** Sun elevation (degrees) under which it is morning or evening rather than day. */
+const LOW_SUN = 12;
+/** Civil twilight: down to this elevation below the horizon it is still morning / evening. */
+const TWILIGHT = -6;
+
+/**
+ * Time of day from sun.sun: morning or evening while the sun is low (or in
+ * civil twilight), depending on whether it is rising; night below that.
+ * Without sun.sun it is day, except for the provider's own "clear-night".
+ */
+function timeOfDay(hass: HomeAssistant, entity: HassEntity | undefined): TimeOfDay {
   const sun = hass.states["sun.sun"];
-  if (sun) return sun.state === "below_horizon";
-  return entity?.state === "clear-night";
+  if (!sun) return entity?.state === "clear-night" ? "night" : "day";
+  const elevation = typeof sun.attributes.elevation === "number" ? sun.attributes.elevation : undefined;
+  const lowSide: TimeOfDay = sun.attributes.rising === true ? "morning" : "evening";
+  if (sun.state === "above_horizon") return elevation !== undefined && elevation < LOW_SUN ? lowSide : "day";
+  return elevation !== undefined && elevation > TWILIGHT ? lowSide : "night";
 }
 
 function hasTemperature(entity: HassEntity | undefined): boolean {

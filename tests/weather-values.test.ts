@@ -225,3 +225,31 @@ test("hourly slots are night between sunset and sunrise", () => {
   ], { forecastType: "hourly" });
   expect(v.days.map((d) => d.night)).toEqual([true, true, false, true, false]);
 });
+
+// Time of day from sun.sun: morning / evening around sunrise and sunset
+// (sun under 12° up, or in civil twilight down to -6°), night below that.
+test("time of day follows the sun's elevation and direction", () => {
+  const at = (state: string, elevation: number, rising: boolean) =>
+    buildWeatherValues(
+      fakeHass({
+        "weather.forecast_home": { state: "partlycloudy", attributes: { temperature: 3 } },
+        "sun.sun": { state, attributes: { elevation, rising } },
+      }),
+      "weather.forecast_home",
+      undefined,
+    );
+  expect(at("above_horizon", 5, true).timeOfDay).toBe("morning");
+  expect(at("above_horizon", 5, false).timeOfDay).toBe("evening");
+  expect(at("above_horizon", 30, true).timeOfDay).toBe("day");
+  expect(at("below_horizon", -3, true).timeOfDay).toBe("morning");
+  expect(at("below_horizon", -3, false).timeOfDay).toBe("evening");
+  expect(at("below_horizon", -12, true).timeOfDay).toBe("night");
+  expect(at("below_horizon", -12, true).isNight).toBe(true);
+  expect(at("below_horizon", -3, true).isNight).toBe(false);
+});
+
+test("time of day without sun.sun: day, or night for clear-night", () => {
+  const noSun = (state: string) => fakeHass({ "weather.forecast_home": { state, attributes: { temperature: 1 } } });
+  expect(buildWeatherValues(noSun("cloudy"), "weather.forecast_home", undefined).timeOfDay).toBe("day");
+  expect(buildWeatherValues(noSun("clear-night"), "weather.forecast_home", undefined).timeOfDay).toBe("night");
+});

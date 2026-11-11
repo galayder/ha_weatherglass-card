@@ -5,6 +5,7 @@ import { assetUrl } from "../assets";
 import { ensureFallbackFonts, loadFont, ROBOTO_URL } from "../fonts/font-loader";
 import { ForecastSubscription, supports } from "../weather/forecast";
 import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherValues } from "../weather/values";
+import { buildDetailsValues, type DetailsValues } from "../weather/details";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 import type { RiveWeatherDetails } from "../dialogs/rive-weather-details";
 
@@ -17,6 +18,8 @@ export interface RiveWeatherCardConfig extends BaseRiveCardConfig {
   name?: string;
   show_current?: boolean;
   show_forecast?: boolean;
+  /** Third row: wind speed and direction, humidity, pressure, UV index. */
+  show_details?: boolean;
   forecast_type?: ForecastType;
   /** Attribute shown instead of today's high / low, e.g. "humidity". */
   secondary_info_attribute?: string;
@@ -35,7 +38,7 @@ const TAP_ACTIONS: WeatherTapAction[] = ["details", "more-info", "none"];
 const FORECAST_WAIT_MS = 1500;
 
 /** Canvas heights (px) for each combination of shown sections. */
-const HEIGHT = { both: 230, current: 104, forecast: 140 };
+const HEIGHT = { both: 230, current: 104, forecast: 140, details: 44 };
 
 /**
  * HA's Weather forecast card layout (current + forecast) drawn in Rive
@@ -101,9 +104,10 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   private canvasHeight(): number {
     const current = this.config?.show_current !== false;
     const forecast = this.config?.show_forecast !== false;
-    if (current && !forecast) return HEIGHT.current;
-    if (!current && forecast) return HEIGHT.forecast;
-    return HEIGHT.both;
+    const details = this.config?.show_details !== false ? HEIGHT.details : 0;
+    if (current && !forecast) return HEIGHT.current + details;
+    if (!current && forecast) return HEIGHT.forecast + details;
+    return HEIGHT.both + details;
   }
 
   private forecastType(): ForecastType {
@@ -177,11 +181,18 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       secondaryAttribute: config.secondary_info_attribute,
     });
 
+    const tiles = buildDetailsValues(hass, config.entity, undefined, { name: config.name });
+
     // Fonts first, so text never appears in a fallback-less half state.
-    await Promise.all([loadFont(ROBOTO_URL), ensureFallbackFonts(textsOf(values), hass.locale.language)]);
+    await Promise.all([
+      loadFont(ROBOTO_URL),
+      ensureFallbackFonts([...textsOf(values), tiles.wind.value, tiles.humidity.value, tiles.pressure.value, tiles.uv.value], hass.locale.language),
+    ]);
     if (generation !== this.syncGeneration || this.rive !== rive) return;
 
     this.writeValues(values);
+    this.writeDetailsRow(tiles);
+    this.setVmBoolean("showDetails", config.show_details !== false);
     this.setVmBoolean("showCurrent", config.show_current !== false);
     this.setVmBoolean("showForecast", config.show_forecast !== false);
     const waitForForecast = config.show_forecast !== false && this.supportsForecast();
@@ -190,6 +201,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
 
   private writeValues(v: WeatherValues): void {
     this.setVmEnum("condition", v.condition);
+    this.setVmEnum("timeOfDay", v.timeOfDay);
     this.setVmBoolean("isNight", v.isNight);
     this.setVmString("conditionLabel", v.conditionLabel);
     this.setVmString("location", v.location);
@@ -206,6 +218,15 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmBoolean(`${p}/visible`, day.visible);
       this.setVmBoolean(`${p}/night`, day.night);
     });
+  }
+
+  /** Third row: wind (speed + arrow from its bearing), humidity, pressure, UV. */
+  private writeDetailsRow(t: DetailsValues): void {
+    this.setVmString("windValue", t.wind.value);
+    this.setVmNumber("windBearing", t.wind.bearing);
+    this.setVmString("humidityValue", t.humidity.value);
+    this.setVmString("pressureValue", t.pressure.value);
+    this.setVmString("uvValue", t.uv.value);
   }
 
   private supportsForecast(): boolean {

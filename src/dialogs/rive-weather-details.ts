@@ -109,6 +109,7 @@ export class RiveWeatherDetails extends BaseRiveCard<RiveWeatherCardConfig> {
 
   private writeValues(v: DetailsValues): void {
     this.setVmEnum("condition", v.condition);
+    this.setVmEnum("timeOfDay", v.timeOfDay);
     this.setVmBoolean("isNight", v.isNight);
     this.setVmString("conditionLabel", v.conditionLabel);
     this.setVmString("location", v.location);
