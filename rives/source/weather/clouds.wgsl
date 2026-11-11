@@ -559,16 +559,19 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let surface = vec3(0.96, 0.95, 0.91) * albedo;
         let earthshine = vec3(0.14, 0.17, 0.26) * albedo;
         let moonColour = earthshine + (surface - earthshine) * lit;
-        let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.28 * (0.2 + 0.8 * illum)
-                 + exp(-r * radius / 110.0) * 0.08 * illum;
-        // The unlit side is barely distinguishable from the night sky: a faint,
-        // mostly see-through earthshine. As twilight brightens the sky it
-        // melts away completely (only the lit part stays), then the whole moon
-        // fades with moonVis. Stars and the Milky Way stop at the moon's edge.
-        let shadeFade = smoothstep(-14.0, -4.0, elevation);
-        let darkSide = mix(0.2, 0.0, shadeFade);
-        let discA = inside * 0.97 * mix(darkSide, 1.0, lit);
-        sky = sky * (1.0 - inside * moonVis);
+        // The halo comes from the lit part: centred towards the lit side (the
+        // thinner the crescent, the further), so it doesn't outline the dark side.
+        // No flat core: it falls off smoothly from there, so there's no edge
+        // to trace a circle.
+        let haloCentre = vec2(toSun.x * (1.0 - illum) * 0.6, 0.0);
+        let dh = length(q - haloCentre) * radius;
+        let glow = exp(-dh / (14.0 + 16.0 * illum)) * 0.30 * (0.2 + 0.8 * illum)
+                 + exp(-dh / 110.0) * 0.08 * illum;
+        // The unlit side blends fully into the sky, as if it weren't there:
+        // only the lit part is drawn, and the stars behind the dark side keep
+        // showing (they're hidden only behind the lit part).
+        let discA = inside * 0.97 * lit;
+        sky = sky * (1.0 - discA * moonVis);
         let rgb = moonColour * discA + vec3(0.80, 0.86, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
