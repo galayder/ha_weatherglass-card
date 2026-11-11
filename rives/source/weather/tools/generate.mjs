@@ -321,7 +321,7 @@ function buildScene(sceneId = id()) {
 const SKIES = {
   day: { clear: ["FF2F74C8", "FF86B9EC"], grey: ["FF66778A", "FF9AA6B3"], storm: ["FF36414E", "FF5A6571"], fog: ["FF7E8891", "FFB3BAC1"] },
   morningGold: { clear: ["FF5A86C0", "FFF7C3A2"], grey: ["FF68707E", "FFB4A2A0"], storm: ["FF363C48", "FF6A6062"], fog: ["FF8C8E94", "FFC6BABA"] },
-  eveningGold: { clear: ["FF3C6AA8", "FFF6AD78"], grey: ["FF5E6676", "FFB59A8A"], storm: ["FF343A46", "FF6E5E58"], fog: ["FF8A8A8C", "FFC9B4A2"] },
+  eveningGold: { clear: ["FF5C6496", "FFFF9550"], grey: ["FF6E6676", "FFD08F64"], storm: ["FF3E3842", "FF84604A"], fog: ["FF948A86", "FFDDAA80"] },
   blue: { clear: ["FF1E2A5C", "FFB8707A"], grey: ["FF2C3242", "FF6A5E6A"], storm: ["FF1E2229", "FF3C3640"], fog: ["FF3C4048", "FF6C6670"] },
   night: { clear: ["FF0A1430", "FF263B66"], grey: ["FF1C2431", "FF343F4E"], storm: ["FF11161D", "FF262E38"], fog: ["FF262C34", "FF414851"] },
 };

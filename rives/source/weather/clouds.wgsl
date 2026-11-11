@@ -433,7 +433,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     // ---- cloud colours ----------------------------------------------------------
-    let warm = mix(vec3(1.0, 0.80, 0.64), vec3(1.0, 0.63, 0.43), evening / max(morning + evening, 0.001));
+    let warm = mix(vec3(1.0, 0.80, 0.64), vec3(1.0, 0.56, 0.32), evening / max(morning + evening, 0.001));
     var sunCol = mix(mix(vec3(1.0, 0.98, 0.94), vec3(0.74, 0.80, 0.94), night), vec3(0.76, 0.79, 0.84), darkness * 0.6);
     sunCol = mix(sunCol, warm, twilight * 0.85 * (1.0 - darkness * 0.5));
     sunCol *= mix(1.0, 0.75 + 0.25 * illum, night);
