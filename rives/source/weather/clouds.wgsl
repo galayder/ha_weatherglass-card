@@ -435,6 +435,45 @@ fn lensFlare(p: vec2<f32>, size: vec2<f32>, sun: vec2<f32>, strength: f32) -> ve
     return acc;
 }
 
+// ---- moon surface ------------------------------------------------------------------
+// A simplified map of the near side (x right, y down, unit disc): the dark
+// maria that make the "face" (Oceanus Procellarum, Imbrium, Serenitatis,
+// Tranquillitatis, Crisium, Fecunditatis, Nectaris, Nubium, Humorum, Frigoris),
+// with ragged edges from noise; crater grain on top; and the bright ray system
+// of Tycho near the bottom. Returns albedo (highlands ~1, maria ~0.55).
+
+/// Soft elliptical patch: `weight` inside, fading out gradually over a wide edge.
+fn mare(q: vec2<f32>, c: vec2<f32>, r: vec2<f32>, ragged: f32, weight: f32) -> f32 {
+    let d = length((q - c) / r) + ragged;
+    return (1.0 - smoothstep(0.45, 1.25, d)) * weight;
+}
+
+fn moonAlbedo(q: vec2<f32>) -> f32 {
+    let ragged = (fbm(q * 3.5 + vec2(2.3, 8.1), 4) - 0.5) * 0.9;
+    var m = 0.0;
+    m = max(m, mare(q, vec2(-0.56, -0.02), vec2(0.32, 0.50), ragged, 0.85));  // Oceanus Procellarum
+    m = max(m, mare(q, vec2(-0.30, -0.40), vec2(0.27, 0.23), ragged, 1.0));   // Imbrium
+    m = max(m, mare(q, vec2(0.12, -0.36), vec2(0.17, 0.16), ragged, 0.95));   // Serenitatis
+    m = max(m, mare(q, vec2(0.32, -0.08), vec2(0.22, 0.19), ragged, 0.95));   // Tranquillitatis
+    m = max(m, mare(q, vec2(0.70, -0.28), vec2(0.11, 0.13), ragged, 0.9));    // Crisium
+    m = max(m, mare(q, vec2(0.56, 0.16), vec2(0.13, 0.17), ragged, 0.7));     // Fecunditatis
+    m = max(m, mare(q, vec2(0.34, 0.30), vec2(0.09, 0.10), ragged, 0.65));    // Nectaris
+    m = max(m, mare(q, vec2(-0.16, 0.38), vec2(0.19, 0.15), ragged, 0.7));    // Nubium
+    m = max(m, mare(q, vec2(-0.47, 0.37), vec2(0.11, 0.10), ragged, 0.75));   // Humorum
+    m = max(m, mare(q, vec2(-0.05, -0.68), vec2(0.42, 0.09), ragged, 0.45));  // Frigoris
+    // Maria are darker, with their own slow variation; highlands carry fine
+    // crater grain.
+    let inner = (fbm(q * 6.0 + vec2(7.7, 3.1), 3) - 0.5) * 0.18;
+    let grain = (noise(q * 26.0 + vec2(5.1, 1.7)) - 0.5) * 0.06 + (noise(q * 60.0 + vec2(9.3, 4.4)) - 0.5) * 0.04;
+    var albedo = mix(1.0 + grain, 0.64 + inner + grain * 0.4, m);
+    // Tycho: a small bright crater with long faint rays.
+    let tycho = q - vec2(-0.12, 0.70);
+    let td = length(tycho);
+    let rays = pow(max(cos(atan2(tycho.y, tycho.x) * 9.0 + noise(q * 6.0) * 3.0), 0.0), 10.0) * exp(-td * 2.2) * 0.16;
+    albedo += exp(-td * td / 0.0016) * 0.25 + rays;
+    return albedo;
+}
+
 // The sun and moon travel an arc across the card: rising at the left edge just
 // above the forecast row, over the top centre, setting at the right edge.
 // `t` is 0 at rise, 0.5 at the top, 1 at set; past either end the light sinks
@@ -557,27 +596,28 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let theta = phase * 6.2831853;
         let st = sin(theta);
         let lowMoon = abs(u.d.w - 0.5) * 2.0;            // 0 at the top, 1 at the ends
-        let side = normalize(vec2(1.0, 0.35 + 0.65 * lowMoon));
+        let side = normalize(vec2(1.0, 0.4 * lowMoon * lowMoon));
         let toSun = vec3(side.x * st, side.y * abs(st), -cos(theta));
         let litDir = normalize(vec2(toSun.x, toSun.y) + vec2(1e-4, 0.0));
         let mu0 = dot(n, toSun);
         let mu = max(n.z, 0.05);
         let lommel = 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + mu);
         let lit = clamp(lommel, 0.0, 1.0) * smoothstep(-0.03, 0.08, mu0);
-        let seas = smoothstep(0.42, 0.72, fbm(q * 1.25 + vec2(3.1, 7.4), 5));
-        // Finer, faint surface detail that shows at higher resolution.
-        let grain = fbm(q * 7.0 + vec2(9.2, 2.6), 3) - 0.5;
-        let albedo = (1.0 - seas * 0.16) * (1.0 + grain * 0.07 * (1.0 - veil));
-        // Warm cream, warmer and slightly peachy near the horizon and in twilight.
-        let warmth = clamp(lowMoon * 0.6 + smoothstep(-14.0, -4.0, elevation) * 0.6, 0.0, 1.0);
-        let surface = mix(vec3(0.98, 0.96, 0.90), vec3(1.0, 0.90, 0.74), warmth) * albedo;
+        // The real near side: maria, crater grain, Tycho's rays (softened
+        // through cloud).
+        let albedo = mix(moonAlbedo(q), 0.85, veil * 0.7);
+        // Neutral silver-grey, as photographed; only near the horizon and in
+        // twilight does it warm a little.
+        let warmth = clamp(lowMoon * 0.35 + smoothstep(-14.0, -4.0, elevation) * 0.35, 0.0, 1.0);
+        let surface = mix(vec3(0.86, 0.86, 0.84), vec3(0.95, 0.88, 0.76), warmth) * albedo;
         let earthshine = vec3(0.16, 0.20, 0.32) * albedo;
         let moonColour = earthshine + (surface - earthshine) * lit;
         // Glow: a soft bloom hugging the lit limb (strongest just outside it on
         // the side facing the sun), plus a faint wide haze from the lit part.
         let outside = max(r - 1.0, 0.0) * radius;
         let facing = max(dot(q / max(r, 1e-4), litDir), 0.0);
-        let limbGlow = exp(-outside / 5.0) * pow(facing, 1.5) * (0.35 + 0.25 * (1.0 - illum)) * (1.0 - inside);
+        let limbGlow = exp(-outside / 5.0) * pow(facing, 1.5) * (0.35 + 0.25 * (1.0 - illum)) * (1.0 - inside)
+                     * smoothstep(0.0, 0.06, illum);   // nothing lit at new moon, no glow
         let haloCentre = litDir * (1.0 - illum) * 0.6;
         let dh = length(q - haloCentre) * radius;
         let glow = limbGlow
