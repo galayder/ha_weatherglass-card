@@ -27,6 +27,15 @@ test("night rims are faint, blurred, and brighter under a fuller moon", () => {
   expect(full.blur).toBeCloseTo(2.2);
 });
 
+test("the shadow side is lit by the sky: blue by day, violet at golden hour, faint at night", () => {
+  const day = rimStyle(40, false, 0.5).shade;
+  const evening = rimStyle(3, false, 0.5).shade;
+  const night = rimStyle(-30, false, 0).shade;
+  expect(rgb(day)[2]).toBeGreaterThan(rgb(day)[0]); // blue
+  expect(rgb(evening)[0]).toBeGreaterThan(rgb(day)[0]); // redder: violet
+  expect(alpha(night)).toBeLessThan(alpha(day));
+});
+
 test("styles blend for easing", () => {
   const a = rimStyle(40, true, 0);
   const b = rimStyle(-30, true, 0);

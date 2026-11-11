@@ -72,6 +72,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     if (!this.rimFrom || !this.rimTo) return;
     this.rimShown = mixRim(this.rimFrom, this.rimTo, t);
     this.setVmColor("pillRimColor", this.rimShown.color);
+    this.setVmColor("pillRimShade", this.rimShown.shade);
     this.setVmNumber("pillRimBlur", this.rimShown.blur);
   });
   /** Text colour eases between white and dark as the sky behind it changes. */
@@ -268,14 +269,16 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     // peach, faint blurred moonlight that follows the phase.
     const illum = 0.5 - 0.5 * Math.cos(v.moonPhase * 2 * Math.PI);
     const target = rimStyle(v.sunElevation, v.timeOfDay === "morning", illum);
-    const same = !!this.rimTo && this.rimTo.color === target.color && this.rimTo.blur === target.blur;
+    const same = !!this.rimTo && this.rimTo.color === target.color && this.rimTo.shade === target.shade && this.rimTo.blur === target.blur;
     if (!this.rimShown) this.rimShown = this.rimFrom = this.rimTo = target;
     if (!this.rimShown || same || this.rimShown === target) {
       // Nothing new: leave a running blend alone; otherwise (re)write what's
       // shown, in case the Rive file was reloaded with its defaults.
-      const settled = this.rimShown.color === this.rimTo!.color && this.rimShown.blur === this.rimTo!.blur;
+      const settled = this.rimShown.color === this.rimTo!.color && this.rimShown.shade === this.rimTo!.shade
+        && this.rimShown.blur === this.rimTo!.blur;
       if (settled) {
         this.setVmColor("pillRimColor", this.rimShown.color);
+        this.setVmColor("pillRimShade", this.rimShown.shade);
         this.setVmNumber("pillRimBlur", this.rimShown.blur);
       }
       return;
