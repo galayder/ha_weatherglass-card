@@ -458,8 +458,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let warm = mix(vec3(1.0, 0.80, 0.64), vec3(1.0, 0.56, 0.32), evening / max(morning + evening, 0.001));
     var sunCol = mix(mix(vec3(1.0, 0.98, 0.94), vec3(0.74, 0.80, 0.94), night), vec3(0.76, 0.79, 0.84), darkness * 0.6);
     sunCol = mix(sunCol, warm, twilight * 0.85 * (1.0 - darkness * 0.5));
-    sunCol *= mix(1.0, 0.75 + 0.25 * illum, night);
-    var shadowCol = mix(vec3(0.70, 0.75, 0.84), vec3(0.24, 0.28, 0.38), night);
+    // Clouds at night are lit by the moon: dim on a moonless night.
+    sunCol *= mix(1.0, 0.55 + 0.45 * illum, night);
+    var shadowCol = mix(vec3(0.70, 0.75, 0.84), vec3(0.24, 0.28, 0.38) * (0.7 + 0.3 * illum), night);
     shadowCol = mix(shadowCol, mix(vec3(0.30, 0.33, 0.38), vec3(0.14, 0.16, 0.21), night), darkness);
     shadowCol = mix(shadowCol, shadowCol * vec3(0.94, 0.84, 0.94), twilight * 0.7);
     let flash = clamp(u.c.z, 0.0, 1.0) * clamp(u.c.w, 0.0, 1.0);

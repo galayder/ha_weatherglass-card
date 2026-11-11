@@ -205,6 +205,11 @@ const GOLDEN_HOUR = sunBelow("Golden Hour", 4, 12);
 const BLUE_HOUR = sunBelow("Blue Hour", -4, 1);
 const NIGHT_SKY = sunBelow("Night Sky", -12, -5);
 const STARS_OUT = sunBelow("Stars Out", -10, -3);
+// Moon phase (0 new, 0.5 full) → how much darker a moonless night is:
+// 0.5 at new moon, none at full: 0.5 · (0.5 + 0.5 · cos 2πp), eased.
+const MOONLESS_DARK = group("Moonless Dark Eased", [formula("Moonless Dark", [
+  T.v(0.5), T.op("*"), T.open, T.v(0.5), T.op("+"), T.v(0.5), T.op("*"), T.fn("cos"), T.v(6.2831853), T.op("*"), T.input, T.close, T.close,
+]), EASE]);
 const SHADER_NIGHT = sunBelow("Night Light", -8, -1);
 
 const WEATHER_COND = "0:600-0:601";
@@ -335,7 +340,21 @@ const goldenSky = node("Golden Hour Sky", `
     ${node("Morning Gold", `${bindOpacity(VM.tod, MORNING)}${skySet("Morning Gold", SKIES.morningGold)}`)}
     ${node("Evening Gold", skySet("Evening Gold", SKIES.eveningGold))}`);
 const blueSky = node("Blue Hour Sky", `${bindOpacity(VM.sun, BLUE_HOUR)}${skySet("Blue Hour", SKIES.blue)}`);
-const nightSky = node("Night Sky", `${bindOpacity(VM.sun, NIGHT_SKY)}${skySet("Night", SKIES.night)}`);
+// Without moonlight the night is darker: a deep navy veil over the night sky
+// (under the stars), strongest at new moon.
+const moonlessDark = (() => {
+  const lid = id();
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="Moonless Dark" id="${lid}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="Moonless Dark Style" id="${sid}"/>
+    ${bindOpacity(VM.moon, MOONLESS_DARK)}
+    <Fill name="Fill"><SolidColor colorValue="FF03060F" name="C"/></Fill>
+</LayoutComponent>`;
+})();
+const nightSky = node("Night Sky", `${bindOpacity(VM.sun, NIGHT_SKY)}${moonlessDark}${skySet("Night", SKIES.night)}`);
 
 // The sun and moon (with their glow) are drawn by the cloud shader, so clouds
 // can pass in front of them and be lit towards them.
