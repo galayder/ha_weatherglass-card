@@ -912,7 +912,11 @@ PILL_IDS.forEach((pill, i) => {
   revealKey(pill, "y", 18, springKeys(pillStart, 18, (0.34 + 0.07 * i) * SLOW, 0.38), false);
   pillStart += slow(5 + 2 * i);
 });
-const hiddenState = id(); // initial: hidden, waits for the trigger
+// Fallback: if nothing fires `reveal` within 3 s (the plain `rive .`
+// previewer, or a card whose data never arrives) the card reveals itself.
+// The card fires it well within that, so this never shows in Home Assistant.
+const waiting = { name: "Card Waiting", frames: 180, loop: "oneShot", keyed: hidden.keyed, id: id() };
+const hiddenState = id(); // initial: hidden, waits for the trigger (or the fallback)
 const restartState = id(); // trigger lands here, hides texts, moves straight on
 const revealState = id();
 const revealLayer = `<StateMachineLayer name="Reveal" id="${id()}">
@@ -930,7 +934,9 @@ const revealLayer = `<StateMachineLayer name="Reveal" id="${id()}">
                 </AnyState>
                 <ExitState x="400" y="-120"/>
                 <EntryState><StateTransition stateToId="${hiddenState}"/></EntryState>
-                <AnimationState x="200" y="0" animationId="${hidden.id}" id="${hiddenState}"/>
+                <AnimationState x="200" y="0" animationId="${waiting.id}" id="${hiddenState}">
+                    <StateTransition stateToId="${revealState}" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
                 <AnimationState x="400" y="0" animationId="${hidden.id}" id="${restartState}">
                     <StateTransition stateToId="${revealState}"/>
                 </AnimationState>
@@ -1120,7 +1126,7 @@ ${card}
     <StateMachine name="Weather SM" id="0:7">
             ${layers.join("\n            ")}
     </StateMachine>
-    ${[hidden, reveal, ...cardAnims].map(renderAnim).join("\n    ")}
+    ${[hidden, waiting, reveal, ...cardAnims].map(renderAnim).join("\n    ")}
 </Artboard>
 
 <Artboard defaultStateMachineId="0:1502" styleId="0:1501" viewModelId="0:1600" viewModelInstanceId="0:1650" x="600" y="0" width="520" height="470" name="Details" id="0:1500">
