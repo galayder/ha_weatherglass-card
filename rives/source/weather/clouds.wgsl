@@ -31,7 +31,7 @@ struct U {
     e: vec4<f32>,
     // x: how far rain slants sideways per point fallen (from the wind)
     // y: lightning strike number (a new bolt shape and place for each strike)
-    // z: night sky rotation angle (radians)
+    // z: night sky base angle (radians; the dome turns with the moon from there)
     f: vec4<f32>,
 };
 
@@ -377,12 +377,18 @@ fn shootingStar(p: vec2<f32>, size: vec2<f32>, time: f32, px: f32) -> f32 {
     return clamp(line * fade + headGlow, 0.0, 1.0) * envelope;
 }
 
+/// How far the sky dome turns (radians) over the moon's whole crossing.
+const SKY_TURN: f32 = 0.8;
+
 /// The whole night sky over the sky gradient (premultiplied).
 fn nightSkyLight(p: vec2<f32>, size: vec2<f32>, visible: f32, moonWash: f32, time: f32, px: f32) -> vec4<f32> {
-    // The sky dome turns slowly about a celestial pole above the card: stars
-    // and the Milky Way are looked up at rotated coordinates.
+    // The sky dome turns about a celestial pole above the card, in step with
+    // the moon but the opposite way: as the moon crosses left to right the
+    // stars and the Milky Way turn right to left, about a card width over the
+    // moon's whole crossing. Looked up at rotated coordinates (a larger angle
+    // moves them left).
     let pole = vec2(size.x * 0.3, -size.y * 1.4);
-    let angle = u.f.z;
+    let angle = u.f.z + u.d.w * SKY_TURN;
     let ca = cos(angle);
     let sa = sin(angle);
     let rel = p - pole;

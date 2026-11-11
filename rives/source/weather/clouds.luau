@@ -45,8 +45,8 @@ type Clouds = {
     -- flicker within that and keep the same bolt).
     strike: number,
     dark: number,
-    -- The night sky turns slowly about a pole above the card (radians,
-    -- wrapped at a full turn so it never jumps).
+    -- Where the night sky dome starts (radians); the shader turns it from
+    -- there in step with the moon.
     skyAngle: number,
 }
 
@@ -123,8 +123,6 @@ local function windFactor(wind: number): number
 end
 
 local STRIKE_GAP = 0.3
--- Sky rotation speed, radians per second (a full turn in about 35 minutes).
-local SKY_SPIN = 0.003
 
 -- Wind (km/h) → how far rain drifts sideways per point it falls.
 local function rainSlant(wind: number): number
@@ -143,7 +141,6 @@ local function advance(self: Clouds, seconds: number): boolean
     -- daily jump is lost in the evolving clouds.
     self.drift = (self.drift + dt * self.speed) % 86400
     self.time = (self.time + dt) % 600
-    self.skyAngle = (self.skyAngle + dt * SKY_SPIN) % (2 * math.pi)
     if self.flash < 0.02 then
         self.dark += dt
     else
