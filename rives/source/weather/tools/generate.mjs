@@ -665,10 +665,19 @@ const text = (tid, styleId, name, size, color, path, literal, truncate = false) 
     </TextValueRun>
 </Text>`;
 
+// Sample forecast shown before the card writes real data (and in the
+// Playground). Graph heights are computed from the highs like the card does
+// (coldest 0, warmest 1), so line and numbers always agree.
 const days = [
-  ["Sun", "4°", "4°", "cloudy"], ["Mon", "7°", "2°", "cloudy"], ["Tue", "7°", "2°", "sunny"],
-  ["Wed", "7°", "4°", "cloudy"], ["Thu", "7°", "4°", "cloudy"],
+  ["Sun", "7°", "2°", "partlyCloudy"], ["Mon", "10°", "3°", "partlyCloudy"], ["Tue", "9°", "3°", "rainy"],
+  ["Wed", "5°", "1°", "sunny"], ["Thu", "4°", "1°", "cloudy"],
 ];
+const sampleHighs = days.map(([, high]) => parseFloat(high));
+const graphHeight = (i) => {
+  const lo = Math.min(...sampleHighs);
+  const hi = Math.max(...sampleHighs);
+  return hi > lo ? f((sampleHighs[i] - lo) / (hi - lo)) : 0.5;
+};
 const dayCol = (i) => {
   const b = 100 + i * 10;
   const p = `0:600-0:${610 + i}`;
@@ -688,7 +697,11 @@ const dayCol = (i) => {
 // low rows. Drawn by tempgraph.luau, which takes its width from the layout, so
 // it lines up with the columns at any card width. Listed after the columns so
 // it draws behind their text.
-const GRAPH_TOP = 58; // points below the top of the Days row
+const GRAPH_TOP = 58; // points below the top of the Days row's content
+// Absolute boxes ignore the row's padding, so while the current weather shows
+// (and the row has CURRENT_GAP's 20 points of top padding) the graph moves
+// down with the text.
+const GRAPH_TOP_SHIFT = group("Graph Top", [TO_NUMBER, formula("Graph Top Points", [T.v(GRAPH_TOP), T.op("+"), T.open, T.input, T.op("*"), T.v(20), T.close])]);
 const GRAPH_HEIGHT = 24;
 const tempGraph = (() => {
   const sid = id();
@@ -696,7 +709,8 @@ const tempGraph = (() => {
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent"
         positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
         positionTop="${GRAPH_TOP}" positionTopUnitsValue="points"
-        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Temperature Graph Style" id="${sid}"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Temperature Graph Style" id="${sid}">
+        <DataBindContext sourcePathIds="0:600-0:609" propertyKey="518" converterId="${GRAPH_TOP_SHIFT}"/></LayoutComponentStyle>
     <ScriptedLayout scriptAssetId="${GRAPH_SCRIPT}" name="Graph" id="${id()}">
         ${[1, 2, 3, 4, 5].map((i) => `<ScriptInputNumber propertyValue="-1" name="t${i}">
             <DataBindContext sourcePathIds="0:600-0:${610 + i}-0:707" propertyKey="243"/>
@@ -1297,7 +1311,7 @@ ${days.map(([n, h, l, c], i) => `    <ViewModelInstance exports="true" name="Day
         <ViewModelInstanceEnum propertyValue="${condId(c)}" viewModelPropertyId="0:704"/>
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:705"/>
         <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:706"/>
-        <ViewModelInstanceNumber propertyValue="${[0.35, 1, 0.8, 0.2, 0][i]}" viewModelPropertyId="0:707"/>
+        <ViewModelInstanceNumber propertyValue="${graphHeight(i)}" viewModelPropertyId="0:707"/>
     </ViewModelInstance>`).join("\n")}
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" name="Hour ${i}" id="0:${720 + i}">
         <ViewModelInstanceString propertyValue="${(9 + i) % 24}" viewModelPropertyId="0:701"/>
