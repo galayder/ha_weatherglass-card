@@ -323,6 +323,10 @@ const syncTime = () => {
 };
 const setElevation = slider(conditions, "elevation", "Sun elevation", -20, 60, 0.5, (v) => `${v}°`, syncTime);
 const markRising = segmented(conditions, "rising", [[true, "Sun rising"], [false, "Sun setting"]], syncTime);
+const phaseName = (v: number) =>
+  v < 0.03 || v > 0.97 ? "new" : Math.abs(v - 0.25) < 0.03 ? "1st qtr" : Math.abs(v - 0.5) < 0.03 ? "full"
+    : Math.abs(v - 0.75) < 0.03 ? "3rd qtr" : v < 0.5 ? `waxing ${v.toFixed(2)}` : `waning ${v.toFixed(2)}`;
+slider(conditions, "phase", "Moon phase", 0, 0.99, 0.01, phaseName);
 
 // Layout
 const layout = group("Layout");
@@ -349,7 +353,6 @@ slider(details, "bearing", "Wind from", 0, 359, 1, (v) => `${v}°`);
 slider(details, "humidity", "Humidity", 0, 100, 1, (v) => `${v}%`);
 slider(details, "pressure", "Pressure", 960, 1050, 0.5, (v) => `${v}`);
 slider(details, "uv", "UV index", 0, 11, 1);
-slider(details, "phase", "Moon phase", 0, 0.99, 0.01, (v) => (v < 0.03 || v > 0.97 ? "new" : Math.abs(v - 0.5) < 0.03 ? "full" : v.toFixed(2)));
 
 // Text and language
 const text = group("Text");

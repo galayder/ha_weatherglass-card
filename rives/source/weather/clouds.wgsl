@@ -303,13 +303,13 @@ fn lensFlare(p: vec2<f32>, size: vec2<f32>, sun: vec2<f32>, strength: f32) -> ve
     let centre = size * 0.5;
     let axis = centre - sun;
     var acc = vec4(0.0);
-    acc = over(ghost(p, sun + axis * 0.55, 9.0, vec3(1.0, 0.80, 0.55), 0.16 * strength), acc);
-    acc = over(ghost(p, sun + axis * 0.95, 5.0, vec3(0.75, 1.0, 0.80), 0.20 * strength), acc);
-    acc = over(ghost(p, sun + axis * 1.35, 16.0, vec3(0.70, 0.78, 1.0), 0.11 * strength), acc);
-    acc = over(ghost(p, sun + axis * 1.75, 7.0, vec3(0.95, 0.75, 1.0), 0.14 * strength), acc);
+    acc = over(ghost(p, sun + axis * 0.55, 9.0, vec3(1.0, 0.80, 0.55), 0.24 * strength), acc);
+    acc = over(ghost(p, sun + axis * 0.95, 5.0, vec3(0.75, 1.0, 0.80), 0.30 * strength), acc);
+    acc = over(ghost(p, sun + axis * 1.35, 16.0, vec3(0.70, 0.78, 1.0), 0.17 * strength), acc);
+    acc = over(ghost(p, sun + axis * 1.75, 7.0, vec3(0.95, 0.75, 1.0), 0.21 * strength), acc);
     // Horizontal streak.
     let rel = p - sun;
-    let streak = exp(-abs(rel.y) / 1.6) * exp(-abs(rel.x) / 110.0) * 0.22 * strength;
+    let streak = exp(-abs(rel.y) / 1.6) * exp(-abs(rel.x) / 130.0) * 0.30 * strength;
     acc = over(vec4(vec3(1.0, 0.95, 0.85) * streak, streak), acc);
     return acc;
 }
@@ -387,34 +387,36 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let col = mix(glowCol, discCol, disc);
         sky = vec4(col * a, a) * sunVis;
     }
-    // Moon: a lit sphere — maria (darker seas) and faint craters from noise,
-    // limb darkening, a soft terminator from the phase, earthshine on the dark
-    // side — inside a cool halo that follows how much of it is lit.
+    // Moon: a sphere lit by the sun from the direction its phase implies, with
+    // the Lommel-Seeliger law the real moon follows (why a full moon looks
+    // evenly bright, not like a shaded ball). The terminator falls out of that
+    // lighting, softly. Soft, low-contrast seas; faint earthshine on the dark
+    // side; a cool halo that follows how much is lit. Through cloud it only
+    // softens slightly.
     if (moonVis > 0.001) {
         let radius = 23.0;
         let q = (p - moonPos) / radius;
         let r = length(q);
-        let aa = 1.2 / radius;
-        let inside = smoothstep(1.0 + aa + veil * 0.6, 1.0 - aa - veil * 0.4, r);
-        let xe = sqrt(max(1.0 - q.y * q.y, 0.0));
-        let c = cos(phase * 6.2831853);
-        let soft = 0.06 + aa + veil * 0.4;
-        let lit = select(
-            smoothstep(-xe * c + soft, -xe * c - soft, q.x),   // waning: lit on the left
-            smoothstep(xe * c - soft, xe * c + soft, q.x),     // waxing: lit on the right
-            phase < 0.5,
-        );
-        let mu = sqrt(max(1.0 - r * r, 0.0));
-        let maria = smoothstep(0.48, 0.68, fbm(q * 1.7 + vec2(3.1, 7.4), 4)) * (1.0 - veil);
-        let craters = (noise(q * 9.0 + vec2(1.3, 5.7)) - 0.5) * (1.0 - veil);
-        var surface = vec3(0.95, 0.94, 0.89) * (1.0 - maria * 0.30) * (1.0 + craters * 0.10);
-        surface *= 0.78 + 0.22 * pow(mu, 0.6);
-        let earthshine = vec3(0.16, 0.19, 0.26) * (1.0 - maria * 0.3);
-        let moonColour = mix(earthshine, surface, lit);
-        let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.30 * (0.2 + 0.8 * illum)
-                 + exp(-r * radius / 110.0) * 0.10 * illum;
-        let discA = inside * 0.96;
-        let rgb = moonColour * discA + vec3(0.78, 0.84, 1.0) * glow * (1.0 - discA);
+        let aa = 1.2 / radius + veil * 0.08;
+        let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
+        // Surface normal facing us; sun direction from the phase (0 new: from
+        // behind, 0.25 first quarter: from the right, 0.5 full: from the front).
+        let n = vec3(q.x, q.y, sqrt(max(1.0 - r * r, 0.0)));
+        let theta = phase * 6.2831853;
+        let toSun = vec3(sin(theta), 0.0, -cos(theta));
+        let mu0 = dot(n, toSun);
+        let mu = max(n.z, 0.05);
+        let lommel = 2.0 * max(mu0, 0.0) / (max(mu0, 0.0) + mu);
+        let lit = clamp(lommel, 0.0, 1.0) * smoothstep(-0.02, 0.06, mu0);
+        let seas = smoothstep(0.42, 0.72, fbm(q * 1.25 + vec2(3.1, 7.4), 3));
+        let albedo = 1.0 - seas * 0.16;
+        let surface = vec3(0.96, 0.95, 0.91) * albedo;
+        let earthshine = vec3(0.10, 0.12, 0.17) * albedo;
+        let moonColour = earthshine + (surface - earthshine) * lit;
+        let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.28 * (0.2 + 0.8 * illum)
+                 + exp(-r * radius / 110.0) * 0.08 * illum;
+        let discA = inside * 0.97;
+        let rgb = moonColour * discA + vec3(0.80, 0.86, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
     }
