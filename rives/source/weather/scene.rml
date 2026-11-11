@@ -1279,9 +1279,9 @@
         positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
         name="Scrim Style" id="0:2778"/>
     <Fill name="Fill"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="26000000" position="0"/>
-        <GradientStop colorValue="0D000000" position="0.45"/>
-        <GradientStop colorValue="33000000" position="1"/>
+        <GradientStop colorValue="10000000" position="0"/>
+        <GradientStop colorValue="05000000" position="0.45"/>
+        <GradientStop colorValue="1F000000" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent>
     <LayoutComponent clip="false" width="100" height="100" styleId="0:2776" name="Lightning" id="0:2775">
@@ -4146,9 +4146,9 @@
         positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
         name="Scrim Style" id="0:4002"/>
     <Fill name="Fill"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="26000000" position="0"/>
-        <GradientStop colorValue="0D000000" position="0.45"/>
-        <GradientStop colorValue="33000000" position="1"/>
+        <GradientStop colorValue="10000000" position="0"/>
+        <GradientStop colorValue="05000000" position="0.45"/>
+        <GradientStop colorValue="1F000000" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent>
     <LayoutComponent clip="false" width="100" height="100" styleId="0:4000" name="Lightning" id="0:3999">

@@ -322,6 +322,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // ---- the light: sun by day, moon by night ---------------------------------
     // Heavy overcast hides the light almost entirely.
     let overcast = 1.0 - darkness * 0.85 - smoothstep(0.7, 1.0, coverage) * 0.5;
+    // Through a veil of cloud the sun / moon is a diffuse bright patch, not a
+    // crisp disc: its edge (and the moon's surface) blur as coverage rises.
+    let veil = smoothstep(0.3, 0.8, coverage);
     let sunVis = smoothstep(-4.0, 1.0, elevation) * max(overcast, 0.0);
     let moonVis = (1.0 - smoothstep(-8.0, -2.0, elevation)) * max(overcast, 0.0);
     let sunPos = arcPos(u.d.z, size);
@@ -331,28 +334,26 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
 
     var sky = vec4(0.0);
-    // Sun: light added to the sky, never painted over it. An overexposed
-    // disc plus a tight bloom and a wide haze, all summed, so brightness only
-    // falls away from the centre — the disc is always the brightest part (an
-    // opaque disc under an additive bloom read as an eclipse on bright
-    // golden-hour skies). Near the horizon it grows, turns gold and is
-    // squashed a little by refraction.
+    // Sun: a near-white disc that melts into a tight bloom and a wide haze.
+    // Its coverage falls steadily from the centre and its colour is at least
+    // as light as any sky, so brightness only ever falls away from the middle
+    // (no ring, no dark "eclipse" disc) on clear, golden, grey or foggy skies.
+    // Through cloud the disc edge blurs into a diffuse patch (`veil`). Near
+    // the horizon it grows, turns gold and is squashed a little by refraction.
     if (sunVis > 0.001) {
         let radius = mix(24.0, 29.0, lowSun);
         let rel = (p - sunPos) * vec2(1.0, 1.0 + 0.12 * lowSun);
         let dist = length(rel);
         let edge = max(dist - radius, 0.0);
-        let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.95, 0.80), lowSun);
-        let glowCol = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.70, 0.42), lowSun);
-        let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
-        let bloom = exp(-edge / (radius * 0.28)) * mix(0.85, 0.6, lowSun);
-        let halo = exp(-edge / (radius * 1.6)) * 0.38 + exp(-dist / 190.0) * 0.14;
-        let glow = bloom + halo;
-        // Premultiplied colour above coverage = mostly additive light. The disc
-        // hides most of the sky behind it; the glow only a third.
-        let rgb = discCol * disc + glowCol * glow;
-        let a = clamp(disc * 0.7 + glow * 0.35, 0.0, 1.0);
-        sky = vec4(rgb, a) * sunVis;
+        let discCol = mix(vec3(1.0, 1.0, 0.97), vec3(1.0, 0.95, 0.82), lowSun);
+        let glowCol = mix(vec3(1.0, 0.97, 0.88), vec3(1.0, 0.78, 0.52), lowSun);
+        let edgeSoft = mix(1.5, radius * 0.8, veil);
+        let disc = smoothstep(radius + edgeSoft, radius - edgeSoft, dist);
+        let bloom = exp(-edge / (radius * 0.35)) * 0.7;
+        let halo = exp(-edge / (radius * 1.6)) * 0.28 + exp(-dist / 190.0) * 0.12;
+        let a = clamp(disc + (bloom + halo) * (1.0 - disc), 0.0, 1.0);
+        let col = mix(glowCol, discCol, disc);
+        sky = vec4(col * a, a) * sunVis;
     }
     // Moon: a lit sphere — maria (darker seas) and faint craters from noise,
     // limb darkening, a soft terminator from the phase, earthshine on the dark
@@ -362,18 +363,18 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let q = (p - moonPos) / radius;
         let r = length(q);
         let aa = 1.2 / radius;
-        let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
+        let inside = smoothstep(1.0 + aa + veil * 0.6, 1.0 - aa - veil * 0.4, r);
         let xe = sqrt(max(1.0 - q.y * q.y, 0.0));
         let c = cos(phase * 6.2831853);
-        let soft = 0.06 + aa;
+        let soft = 0.06 + aa + veil * 0.4;
         let lit = select(
             smoothstep(-xe * c + soft, -xe * c - soft, q.x),   // waning: lit on the left
             smoothstep(xe * c - soft, xe * c + soft, q.x),     // waxing: lit on the right
             phase < 0.5,
         );
         let mu = sqrt(max(1.0 - r * r, 0.0));
-        let maria = smoothstep(0.48, 0.68, fbm(q * 1.7 + vec2(3.1, 7.4), 4));
-        let craters = noise(q * 9.0 + vec2(1.3, 5.7)) - 0.5;
+        let maria = smoothstep(0.48, 0.68, fbm(q * 1.7 + vec2(3.1, 7.4), 4)) * (1.0 - veil);
+        let craters = (noise(q * 9.0 + vec2(1.3, 5.7)) - 0.5) * (1.0 - veil);
         var surface = vec3(0.95, 0.94, 0.89) * (1.0 - maria * 0.30) * (1.0 + craters * 0.10);
         surface *= 0.78 + 0.22 * pow(mu, 0.6);
         let earthshine = vec3(0.16, 0.19, 0.26) * (1.0 - maria * 0.3);
@@ -426,7 +427,11 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let toLightP = lightPos - p;
         let lightDist = length(toLightP);
         let dir = toLightP / max(lightDist, 0.001);
-        let stepQ = dir * nearScale * vec2(0.75, 1.0);
+        // Near the light the direction to it swings round quickly, which made
+        // the march samples (and so the shading) jump in wedges around it;
+        // shrinking the march to nothing there keeps the shading smooth.
+        let reach = smoothstep(0.0, 80.0, lightDist);
+        let stepQ = dir * nearScale * vec2(0.75, 1.0) * reach;
         var blocking = 0.0;
         blocking += density(qw + stepQ * 12.0, coverage, 3);
         blocking += density(qw + stepQ * 26.0, coverage, 3);

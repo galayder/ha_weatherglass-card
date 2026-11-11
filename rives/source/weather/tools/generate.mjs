@@ -410,11 +410,12 @@ const absBox = (name, body, lid = id()) => {
 const lightning = absBox("Lightning", `${showFor("lightning")}
     ${absBox("Sky Flash", `<Fill name="Fill"><SolidColor colorValue="FFE8EEFF" name="C"/></Fill>`, skyFlash)}`);
 
-// Scrim for text contrast on bright skies
+// A light scrim: the text colour adapts to the sky, so this only evens out
+// the brightest spots (kept faint so it does not dull the sun).
 const scrim = absBox("Scrim", `<Fill name="Fill"><LinearGradient startX="0" startY="0" endX="0" endY="${H}" name="G">
-        <GradientStop colorValue="26000000" position="0"/>
-        <GradientStop colorValue="0D000000" position="0.45"/>
-        <GradientStop colorValue="33000000" position="1"/>
+        <GradientStop colorValue="10000000" position="0"/>
+        <GradientStop colorValue="05000000" position="0.45"/>
+        <GradientStop colorValue="1F000000" position="1"/>
     </LinearGradient></Fill>`);
 
 // Shader clouds (clouds.luau + clouds.wgsl), drifting left to right.
