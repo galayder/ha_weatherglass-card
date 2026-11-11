@@ -336,7 +336,7 @@ fn milkyWay(p: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
     let glow = band * (0.5 + 0.8 * clumps) * (1.0 - 0.5 * dust);
     let core = exp(-(v * v) / (2.0 * 14.0 * 14.0));
     let colour = mix(vec3(0.78, 0.82, 1.0), vec3(1.0, 0.94, 0.86), core * 0.5);
-    let a = clamp(glow * 0.2, 0.0, 1.0);
+    let a = clamp(glow * 0.1, 0.0, 1.0);
     return vec4(colour * a, band);
 }
 
@@ -380,10 +380,10 @@ fn shootingStar(p: vec2<f32>, size: vec2<f32>, time: f32, px: f32) -> f32 {
 fn nightSkyLight(p: vec2<f32>, size: vec2<f32>, visible: f32, moonWash: f32, time: f32, px: f32) -> vec4<f32> {
     let mw = milkyWay(p, size);
     var light = vec3(0.0);
-    light += starLayer(p, 13.0, 0.45, 1, time, px);
-    light += starLayer(p + vec2(5.0, 3.0), 9.0, 0.22, 2, time, px) * 0.75;
+    light += starLayer(p, 15.0, 0.30, 1, time, px);
+    light += starLayer(p + vec2(5.0, 3.0), 11.0, 0.12, 2, time, px) * 0.7;
     // Many more faint stars inside the Milky Way, dimmed by moonlight.
-    light += starLayer(p + vec2(2.0, 7.0), 5.0, 0.55 * mw.w, 3, time, px) * 0.55 * (1.0 - moonWash * 0.8);
+    light += starLayer(p + vec2(2.0, 7.0), 7.0, 0.30 * mw.w, 3, time, px) * 0.45 * (1.0 - moonWash * 0.8);
     light += vec3(0.85, 0.90, 1.0) * shootingStar(p, size, time, px);
     let a = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
     let stars = vec4(light, a) * visible;
