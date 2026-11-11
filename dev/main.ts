@@ -1,0 +1,290 @@
+// Dev page: the real rive-weather-card with a fake Home Assistant and controls
+// for every input. Run `npm run dev:page`. Not part of the bundle.
+import "../src/index";
+import { moonPhase } from "../src/weather/moon";
+import type { ForecastItem, ForecastType } from "../src/weather/values";
+import type { HassEntity, HomeAssistant } from "../src/types";
+import type { RiveWeatherCardConfig } from "../src/cards/rive-weather-card";
+
+// A minimal <ha-card> so the card's markup lays out like in Home Assistant.
+if (!customElements.get("ha-card")) customElements.define("ha-card", class extends HTMLElement {});
+
+const CONDITIONS = [
+  "sunny", "clear-night", "partlycloudy", "cloudy", "fog", "rainy", "pouring", "snowy",
+  "snowy-rainy", "hail", "lightning", "lightning-rainy", "windy", "windy-variant", "exceptional",
+] as const;
+const LABELS: Record<string, string> = {
+  sunny: "Sunny", "clear-night": "Clear, night", partlycloudy: "Partly cloudy", cloudy: "Cloudy", fog: "Fog",
+  rainy: "Rainy", pouring: "Pouring", snowy: "Snowy", "snowy-rainy": "Snowy, rainy", hail: "Hail",
+  lightning: "Lightning", "lightning-rainy": "Lightning, rainy", windy: "Windy", "windy-variant": "Windy",
+  exceptional: "Exceptional",
+};
+/** Conditions the forecast rotates through after day 1 (which follows the current one). */
+const FORECAST_MIX = ["partlycloudy", "rainy", "sunny", "cloudy", "snowy", "lightning-rainy", "fog", "windy"];
+
+const state = {
+  condition: "partlycloudy" as string,
+  night: false,
+  temperature: 4,
+  high: 7,
+  low: 2,
+  wind: 7.6,
+  bearing: 283,
+  humidity: 85,
+  pressure: 1029.5,
+  uv: 2,
+  phase: moonPhase(new Date()),
+  location: "Home",
+  language: "en",
+  mode: "both" as "both" | "current" | "forecast",
+  forecastType: "daily" as ForecastType,
+  secondary: "",
+  round: true,
+  tap: "details" as "details" | "more-info" | "none",
+  width: 400,
+};
+
+// ---- moon phase: shift the page clock so the card computes the chosen phase ----
+const RealDate = Date;
+let clockOffsetMs = 0;
+class ShiftedDate extends RealDate {
+  constructor(...args: unknown[]) {
+    if (args.length === 0) super(RealDate.now() + clockOffsetMs);
+    else super(...(args as [string]));
+  }
+  static override now(): number {
+    return RealDate.now() + clockOffsetMs;
+  }
+}
+globalThis.Date = ShiftedDate as DateConstructor;
+const SYNODIC_MS = 29.530588853 * 86_400_000;
+function setMoonPhase(target: number): void {
+  clockOffsetMs = 0;
+  const now = moonPhase(new Date());
+  clockOffsetMs = ((((target - now) % 1) + 1) % 1) * SYNODIC_MS;
+}
+
+// ---- fake Home Assistant ------------------------------------------------------
+const ENTITY = "weather.dev";
+const subscribers = new Map<string, Set<(event: { forecast: ForecastItem[] }) => void>>();
+
+function entity(entity_id: string, s: string, attributes: Record<string, unknown>): HassEntity {
+  return { entity_id, state: s, attributes, last_changed: "", last_updated: new Date().toISOString() };
+}
+
+function forecast(type: ForecastType): ForecastItem[] {
+  const start = new Date();
+  start.setMinutes(0, 0, 0);
+  const step = type === "hourly" ? 3_600_000 : type === "twice_daily" ? 43_200_000 : 86_400_000;
+  const count = type === "hourly" ? 24 : type === "twice_daily" ? 10 : 7;
+  return Array.from({ length: count }, (_, i) => {
+    const condition = i === 0 ? state.condition : FORECAST_MIX[(i - 1) % FORECAST_MIX.length];
+    const swing = Math.sin(i * 1.3) * 3;
+    const item: ForecastItem = {
+      datetime: new Date(start.getTime() + i * step).toISOString(),
+      condition: condition === "clear-night" ? "sunny" : condition,
+      temperature: i === 0 ? state.high : Math.round((state.high + swing) * 10) / 10,
+      templow: i === 0 ? state.low : Math.round((state.low + swing / 2) * 10) / 10,
+    };
+    if (type === "twice_daily") item.is_daytime = i % 2 === 0;
+    if (type === "hourly") {
+      item.temperature = Math.round((state.temperature + swing) * 10) / 10;
+      delete item.templow;
+    }
+    return item;
+  });
+}
+
+function buildHass(): HomeAssistant {
+  const now = Date.now();
+  const sunUp = !state.night;
+  const states: Record<string, HassEntity> = {
+    [ENTITY]: entity(ENTITY, state.condition, {
+      friendly_name: state.location,
+      temperature: state.temperature,
+      temperature_unit: "°C",
+      humidity: state.humidity,
+      pressure: state.pressure,
+      pressure_unit: "hPa",
+      wind_speed: state.wind,
+      wind_speed_unit: "km/h",
+      wind_bearing: state.bearing,
+      uv_index: state.uv,
+      precipitation_unit: "mm",
+      supported_features: 7, // daily + hourly + twice daily
+    }),
+    "sun.sun": entity("sun.sun", sunUp ? "above_horizon" : "below_horizon", {
+      next_rising: new Date(now + (sunUp ? 20 : 8) * 3_600_000).toISOString(),
+      next_setting: new Date(now + (sunUp ? 5 : 17) * 3_600_000).toISOString(),
+    }),
+  };
+  const number = new Intl.NumberFormat(state.language, { maximumFractionDigits: 1 });
+  const units: Record<string, string> = { temperature: "temperature_unit", pressure: "pressure_unit", wind_speed: "wind_speed_unit" };
+  return {
+    states,
+    language: state.language,
+    locale: { language: state.language },
+    config: { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, latitude: 50 },
+    themes: { darkMode: true },
+    callService: async () => undefined,
+    connection: {
+      subscribeMessage: async <T>(cb: (msg: T) => void, msg: Record<string, unknown>) => {
+        const type = msg.forecast_type as string;
+        const set = subscribers.get(type) ?? new Set();
+        subscribers.set(type, set);
+        const handler = cb as unknown as (event: { forecast: ForecastItem[] }) => void;
+        set.add(handler);
+        queueMicrotask(() => handler({ forecast: forecast(type as ForecastType) }));
+        return async () => void set.delete(handler);
+      },
+    },
+    formatEntityState: (e, s = e.state) => LABELS[s] ?? s,
+    formatEntityAttributeValue: (e, attribute, value = e.attributes[attribute]) => {
+      const text = typeof value === "number" ? number.format(value) : String(value);
+      if (attribute === "humidity") return `${text}%`;
+      const unit = units[attribute] ? e.attributes[units[attribute]] : undefined;
+      return unit ? `${text} ${unit}` : text;
+    },
+    formatEntityAttributeName: (_e, attribute) => attribute.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
+  };
+}
+
+// ---- the card ---------------------------------------------------------------------
+type CardElement = HTMLElement & { setConfig(c: RiveWeatherCardConfig): void; hass?: HomeAssistant };
+const stage = document.getElementById("stage")!;
+const card = document.createElement("rive-weather-card") as CardElement;
+
+function config(): RiveWeatherCardConfig {
+  const c: RiveWeatherCardConfig = { type: "custom:rive-weather-card", entity: ENTITY, tap_action: state.tap };
+  if (state.mode === "current") c.show_forecast = false;
+  if (state.mode === "forecast") c.show_current = false;
+  if (state.forecastType !== "daily") c.forecast_type = state.forecastType;
+  if (state.secondary) c.secondary_info_attribute = state.secondary;
+  if (!state.round) c.round_temperature = false;
+  return c;
+}
+
+let lastConfig = "";
+function update(): void {
+  setMoonPhase(state.phase);
+  stage.style.width = `${state.width}px`;
+  const next = config();
+  if (JSON.stringify(next) !== lastConfig) {
+    lastConfig = JSON.stringify(next);
+    card.setConfig(next);
+  }
+  card.hass = buildHass();
+  // Push a fresh forecast to every open subscription (card and details dialog).
+  for (const [type, set] of subscribers) for (const cb of set) cb({ forecast: forecast(type as ForecastType) });
+}
+
+update();
+stage.appendChild(card);
+
+// ---- controls ----------------------------------------------------------------------
+const panel = document.getElementById("controls")!;
+panel.innerHTML = `<h1>Rive Weather Card</h1><p class="hint">Fake Home Assistant · changes apply live</p>`;
+
+function group(title: string): HTMLFieldSetElement {
+  const f = document.createElement("fieldset");
+  f.innerHTML = `<legend>${title}</legend>`;
+  panel.appendChild(f);
+  return f;
+}
+
+function segmented<K extends keyof typeof state>(parent: HTMLElement, key: K, options: [typeof state[K], string][]): void {
+  const row = document.createElement("div");
+  row.className = "segmented";
+  const buttons = options.map(([value, label]) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => {
+      state[key] = value;
+      buttons.forEach((x, i) => x.setAttribute("aria-pressed", String(options[i][0] === value)));
+      update();
+    };
+    b.setAttribute("aria-pressed", String(state[key] === value));
+    row.appendChild(b);
+    return b;
+  });
+  parent.appendChild(row);
+}
+
+function slider(parent: HTMLElement, key: keyof typeof state, label: string, min: number, max: number, step: number, fmt = (v: number) => String(v)): void {
+  const l = document.createElement("label");
+  l.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${state[key]}"><output></output>`;
+  const input = l.querySelector("input")!;
+  const out = l.querySelector("output")!;
+  out.textContent = fmt(Number(input.value));
+  input.oninput = () => {
+    (state[key] as number) = Number(input.value);
+    out.textContent = fmt(Number(input.value));
+    update();
+  };
+  parent.appendChild(l);
+}
+
+function field(parent: HTMLElement, key: keyof typeof state, label: string, html: string, read: (el: HTMLInputElement & HTMLSelectElement) => unknown): void {
+  const l = document.createElement("label");
+  l.innerHTML = `<span>${label}</span>${html}<span></span>`;
+  const el = l.querySelector("input, select") as HTMLInputElement & HTMLSelectElement;
+  el.oninput = el.onchange = () => {
+    (state[key] as unknown) = read(el);
+    update();
+  };
+  parent.appendChild(l);
+}
+
+// Conditions
+const conditions = group("Condition");
+const grid = document.createElement("div");
+grid.className = "conditions";
+const conditionButtons = CONDITIONS.map((c) => {
+  const b = document.createElement("button");
+  b.textContent = LABELS[c] + (c === "windy-variant" ? " (var)" : "");
+  b.setAttribute("aria-pressed", String(state.condition === c));
+  b.onclick = () => {
+    state.condition = c;
+    conditionButtons.forEach((x, i) => x.setAttribute("aria-pressed", String(CONDITIONS[i] === c)));
+    update();
+  };
+  grid.appendChild(b);
+  return b;
+});
+conditions.appendChild(grid);
+segmented(conditions, "night", [[false, "☀ Day"], [true, "☾ Night"]]);
+
+// Layout
+const layout = group("Layout");
+segmented(layout, "mode", [["both", "Full"], ["current", "Current only"], ["forecast", "Forecast only"]]);
+segmented(layout, "forecastType", [["daily", "Daily"], ["hourly", "Hourly"], ["twice_daily", "Twice daily"]]);
+slider(layout, "width", "Card width", 280, 640, 10, (v) => `${v}px`);
+
+// Values
+const values = group("Values");
+slider(values, "temperature", "Temperature", -30, 45, 0.1, (v) => `${v}°`);
+slider(values, "high", "Today high", -30, 45, 0.1, (v) => `${v}°`);
+slider(values, "low", "Today low", -30, 45, 0.1, (v) => `${v}°`);
+segmented(values, "round", [[true, "Whole degrees"], [false, "One decimal"]]);
+field(values, "secondary", "Secondary info", `<select>
+  <option value="">High / low</option><option value="humidity">Humidity</option>
+  <option value="pressure">Pressure</option><option value="wind_speed">Wind speed</option>
+  <option value="uv_index">UV index</option></select>`, (el) => el.value);
+
+// Weather details
+const details = group("Wind, air, sky");
+slider(details, "wind", "Wind speed", 0, 120, 0.5, (v) => `${v} km/h`);
+slider(details, "bearing", "Wind from", 0, 359, 1, (v) => `${v}°`);
+slider(details, "humidity", "Humidity", 0, 100, 1, (v) => `${v}%`);
+slider(details, "pressure", "Pressure", 960, 1050, 0.5, (v) => `${v}`);
+slider(details, "uv", "UV index", 0, 11, 1);
+slider(details, "phase", "Moon phase", 0, 0.99, 0.01, (v) => (v < 0.03 || v > 0.97 ? "new" : Math.abs(v - 0.5) < 0.03 ? "full" : v.toFixed(2)));
+
+// Text and language
+const text = group("Text");
+field(text, "location", "Location", `<input type="text" value="${state.location}">`, (el) => el.value);
+field(text, "language", "Language", `<select>
+  <option value="en">English</option><option value="uk">Українська</option><option value="ja">日本語</option>
+  <option value="zh-Hant">繁體中文</option><option value="ar">العربية</option><option value="he">עברית</option>
+  <option value="hi">हिन्दी</option></select>`, (el) => el.value);
+segmented(text, "tap", [["details", "Tap: details"], ["more-info", "more-info"], ["none", "none"]]);

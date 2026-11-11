@@ -117,6 +117,7 @@ Requires Node 24 (`nvm use`) and, for the animation, the
 | `npm test` | Unit tests (Vitest) |
 | `npm run rive:build` | Regenerate and publish `rives/source/weather` → `rives/compiled/weather.riv` |
 | `npm run rive:validate` | Check `.riv` headers in `rives/compiled/` |
+| `npm run dev:page` | Browser dev page: the real card with a fake Home Assistant and switches for every condition, day/night, compact modes, forecast type, temperatures, wind, moon phase, language and width |
 | `npm run rive:preview` | Open the weather animation in the Rive previewer with live data from Home Assistant (`-- --details` for the dialog, `-- weather.other` for another entity) |
 | `npm run deploy` | Build, copy `dist/` to Home Assistant over SSH and register the resource (needs `.env.local`) |
 

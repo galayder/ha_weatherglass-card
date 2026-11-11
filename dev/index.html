@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rive Weather Card · dev</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #111318;
+        --panel: #1b1e25;
+        --line: #2b3040;
+        --text: #e6e8ee;
+        --muted: #9aa1b2;
+        --accent: #8ab4ff;
+        font: 14px/1.4 Roboto, system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        min-height: 100vh;
+      }
+      aside {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        padding: 16px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        max-height: 100vh;
+        box-sizing: border-box;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0 0 12px;
+      }
+      fieldset {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin: 0 0 12px;
+        padding: 10px 12px 12px;
+      }
+      legend {
+        color: var(--muted);
+        font-size: 12px;
+        padding: 0 4px;
+      }
+      label {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr) 64px;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+      }
+      label output {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        min-width: 44px;
+        text-align: right;
+      }
+      input[type="range"] {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+      }
+      select,
+      input[type="text"],
+      input[type="number"] {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 5px 6px;
+        font: inherit;
+        min-width: 0;
+      }
+      .segmented {
+        display: flex;
+        gap: 4px;
+        margin: 6px 0;
+      }
+      .segmented button,
+      .conditions button {
+        flex: 1;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 4px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        min-width: 0;
+      }
+      .segmented button[aria-pressed="true"],
+      .conditions button[aria-pressed="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .conditions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      main {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      #stage {
+        width: 400px;
+        max-width: 100%;
+      }
+      ha-card {
+        display: block;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #1c1f26;
+      }
+    </style>
+  </head>
+  <body>
+    <aside id="controls"></aside>
+    <main>
+      <div id="stage"></div>
+      <p class="hint">Tap the card to open the details dialog. After editing the Rive source, run <code>npm run rive:build</code> and reload.</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

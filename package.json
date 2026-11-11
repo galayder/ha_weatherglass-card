@@ -12,7 +12,8 @@
     "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs",
     "test": "vitest run",
     "rive:build": "node scripts/build-rive.mjs",
-    "rive:preview": "node scripts/rive-preview.mjs"
+    "rive:preview": "node scripts/rive-preview.mjs",
+    "dev:page": "vite --open /dev/index.html"
   },
   "keywords": [
     "home-assistant",

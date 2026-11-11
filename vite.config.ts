@@ -28,10 +28,25 @@ function assetHashes(): Record<string, string> {
   );
 }
 
+const CONTENT_TYPES: Record<string, string> = { wasm: "application/wasm", riv: "application/octet-stream", ttf: "font/ttf" };
+
 function riveAssets(): Plugin {
   const files = ASSET_FILES;
   return {
     name: "rive-assets",
+    // Dev server (npm run dev:page): the card resolves these files next to
+    // src/assets.ts, i.e. /src/<file>. Read fresh on every request and never
+    // cached, so `npm run rive:build` + reload shows the new animation.
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "").split("?")[0];
+        const source = path.startsWith("/src/") ? files[path.slice("/src/".length)] : undefined;
+        if (!source) return next();
+        res.setHeader("Content-Type", CONTENT_TYPES[path.split(".").pop() ?? ""] ?? "application/octet-stream");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(readFileSync(source));
+      });
+    },
     buildStart() {
       for (const source of Object.values(files)) this.addWatchFile(source);
     },
