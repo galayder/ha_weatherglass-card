@@ -47,6 +47,8 @@ export interface WeatherValues {
   timeOfDay: TimeOfDay;
   /** timeOfDay === "night": icons show the moon. */
   isNight: boolean;
+  /** Sun elevation in degrees (sun.sun); sets where the scene draws the sun or moon. */
+  sunElevation: number;
   conditionLabel: string;
   location: string;
   temperature: string;
@@ -119,6 +121,7 @@ export function buildWeatherValues(
     condition: toConditionValue(entity?.state),
     timeOfDay: time,
     isNight: time === "night",
+    sunElevation: sunElevation(hass, time),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -231,6 +234,15 @@ function windKmh(entity: HassEntity | undefined): number {
 /** In the southern hemisphere the moon is seen upside down: waxing is lit on the left. */
 function hemispherePhase(phase: number, latitude: number | undefined): number {
   return latitude !== undefined && latitude < 0 ? (1 - phase) % 1 : phase;
+}
+
+/** sun.sun's elevation, or a typical value for day (45°) / night (-30°) without one. */
+function sunElevation(hass: HomeAssistant, time: TimeOfDay): number {
+  const sun = hass.states["sun.sun"];
+  const elevation = sun?.attributes.elevation;
+  if (typeof elevation === "number" && Number.isFinite(elevation)) return elevation;
+  if (sun) return sun.state === "above_horizon" ? 45 : -30;
+  return time === "night" ? -30 : 45;
 }
 
 /** Sun elevation (degrees) under which it is morning or evening rather than day. */

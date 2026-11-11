@@ -253,3 +253,16 @@ test("time of day without sun.sun: day, or night for clear-night", () => {
   expect(buildWeatherValues(noSun("cloudy"), "weather.forecast_home", undefined).timeOfDay).toBe("day");
   expect(buildWeatherValues(noSun("clear-night"), "weather.forecast_home", undefined).timeOfDay).toBe("night");
 });
+
+// The scene draws the sun / moon at a height from the sun's real elevation.
+test("sun elevation comes from sun.sun, with a sensible default", () => {
+  const withSun = (attributes: Record<string, unknown>, state = "above_horizon") =>
+    buildWeatherValues(fakeHass({
+      "weather.forecast_home": { state: "sunny", attributes: { temperature: 3 } },
+      "sun.sun": { state, attributes },
+    }), "weather.forecast_home", undefined).sunElevation;
+  expect(withSun({ elevation: 23.4 })).toBeCloseTo(23.4);
+  expect(withSun({}, "above_horizon")).toBe(45);
+  expect(withSun({}, "below_horizon")).toBe(-30);
+  expect(buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "sunny", attributes: {} } }), "weather.forecast_home", undefined).sunElevation).toBe(45);
+});

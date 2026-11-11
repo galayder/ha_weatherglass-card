@@ -1,9 +1,12 @@
 // Procedural sky clouds for the weather card background.
 //
-// Two layers of fractal value noise drift left to right forever (a far layer
-// slower than a near one, for depth). The near layer is lit like a volume:
-// a short march towards the light (Beer's law), a powder term and a silver
-// lining make billowy cumulus rather than flat smoke. The script (clouds.luau) hands over the
+// Draws the light source and the clouds in front of it:
+// - the sun (or, at night, the moon with its phase) sits in the card's top-left
+//   corner and moves up and down with the sun's elevation;
+// - two layers of soft fractal-noise clouds drift left to right forever (a far
+//   layer slower than a near one, for depth), lit towards that light: a short
+//   march through the cloud (Beer's law plus a softer multiple-scattering
+//   term) and a gentle forward-scattering glow near the light. The script (clouds.luau) hands over the
 // time and three eased weather inputs; this file only draws.
 //
 // Output is premultiplied alpha over the sky gradient drawn underneath.
@@ -20,6 +23,8 @@ struct U {
     // x: morning 0..1, y: evening 0..1 (warm, low-angle light)
     // z: lightning (how stormy the condition is), w: flash (animated strikes)
     c: vec4<f32>,
+    // x: sun elevation in degrees, y: moon phase 0..1 (0 new, 0.5 full)
+    d: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -71,32 +76,48 @@ fn fbm(p: vec2<f32>, octaves: i32) -> f32 {
         sum += amp * noise(q);
         total += amp;
         q = q * 2.03 + vec2(17.1, 9.2);
-        amp *= 0.5;
+        amp *= 0.47;
     }
     return sum / total;
 }
 
-// Cloud density 0..1 at warped coordinates `qw`. A soft threshold gives
-// fluffy gradation instead of hard blobs, and high-frequency "billow" noise
-// (1 - |2n - 1|) eats into the edges so clouds read as heaps of puffs.
+// Cloud density 0..1 at warped coordinates `qw`: a wide, smooth ramp so clouds
+// thin out softly at their edges, and gentle low-amplitude erosion (no sharp
+// ridges, which looked chrome-like).
 fn density(qw: vec2<f32>, coverage: f32, octaves: i32) -> f32 {
     let base = fbm(qw, octaves);
-    let billow = 1.0 - abs(2.0 * noise(qw * 3.2 + vec2(3.7, 1.9)) - 1.0);
-    let n = base - (1.0 - billow) * 0.12;
-    let threshold = mix(0.72, 0.26, coverage);
-    return smoothstep(threshold, threshold + 0.22, n);
+    let detail = noise(qw * 3.1 + vec2(3.7, 1.9));
+    let n = base - (detail - 0.5) * 0.06;
+    let threshold = mix(0.70, 0.26, coverage);
+    let x = clamp((n - threshold) / 0.34, 0.0, 1.0);
+    return x * x * (3.0 - 2.0 * x);
 }
 
 // Domain warp: a second, slowly changing noise field bends the first, so
-// clouds swell, merge and tear apart as they drift instead of sliding past as
-// rigid shapes. `evolve` runs on the wind-scaled drift, so windier skies churn
-// faster, as real ones do.
+// clouds swell, merge and tear apart as they drift. `evolve` runs on the
+// wind-scaled drift, so windier skies churn faster.
 fn warped(q: vec2<f32>, evolve: f32) -> vec2<f32> {
     let warp = vec2(
         fbm(q * 0.6 + vec2(evolve * 0.031, evolve * 0.017), 4),
         fbm(q * 0.6 + vec2(5.2 - evolve * 0.023, 1.3 + evolve * 0.029), 4),
     );
-    return q + (warp - 0.5) * 0.9 + vec2(0.0, evolve * 0.012);
+    return q + (warp - 0.5) * 0.75 + vec2(0.0, evolve * 0.012);
+}
+
+/// Premultiplied "over".
+fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
+    return vec4(top.rgb + below.rgb * (1.0 - top.a), top.a + below.a * (1.0 - top.a));
+}
+
+// Light source position (points): fixed in the top-left corner, height from
+// the sun's elevation — high at midday, near the horizon at sunrise / sunset.
+// The moon uses the mirrored elevation, so it climbs as the night deepens.
+const LIGHT_X: f32 = 50.0;
+const LIGHT_TOP: f32 = 46.0;
+const LIGHT_HORIZON: f32 = 100.0;
+
+fn lightY(elevation: f32) -> f32 {
+    return mix(LIGHT_HORIZON, LIGHT_TOP, smoothstep(-2.0, 35.0, elevation));
 }
 
 @fragment
@@ -107,74 +128,114 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let coverage = clamp(u.b.x, 0.0, 1.0);
     let darkness = clamp(u.b.y, 0.0, 1.0);
     let night = clamp(u.b.z, 0.0, 1.0);
-    if (coverage <= 0.001) {
-        return vec4(0.0);
-    }
-
-    let p = fc.xy / ppp;              // points, origin top-left
-    let height = max(size.y, 1.0);
-    // Clouds gather near the top of the card and thin out lower down.
-    let fall = mix(1.0, 0.4, smoothstep(0.2, 1.0, p.y / height));
-
-    // ---- light ----------------------------------------------------------------
-    // Sun (or moon) high on the left, where the card's sun glow sits. Around
-    // sunrise and sunset the light turns warm and comes in low: from the left
-    // in the morning, from the right in the evening, lighting cloud sides.
     let morning = clamp(u.c.x, 0.0, 1.0);
     let evening = clamp(u.c.y, 0.0, 1.0);
     let twilight = max(morning, evening);
+    let elevation = u.d.x;
+    let phase = fract(u.d.y);
+
+    let p = fc.xy / ppp;              // points, origin top-left
+    let height = max(size.y, 1.0);
+
+    // ---- the light: sun by day, moon by night ---------------------------------
+    // Heavy overcast hides the light almost entirely.
+    let overcast = 1.0 - darkness * 0.85 - smoothstep(0.7, 1.0, coverage) * 0.5;
+    let sunVis = smoothstep(-4.0, 1.0, elevation) * max(overcast, 0.0);
+    let moonVis = (1.0 - smoothstep(-8.0, -2.0, elevation)) * max(overcast, 0.0);
+    let sunPos = vec2(LIGHT_X, lightY(elevation));
+    let moonPos = vec2(LIGHT_X, lightY(-elevation));
+    let lightPos = select(moonPos, sunPos, elevation > -3.0);
+    let lowSun = 1.0 - smoothstep(2.0, 22.0, elevation);
+    let illum = 0.5 - 0.5 * cos(phase * 6.2831853); // lit fraction of the moon
+
+    var sky = vec4(0.0);
+    // Sun: soft disc and a two-scale glow, warmer and larger near the horizon.
+    if (sunVis > 0.001) {
+        let dist = length(p - sunPos);
+        let radius = mix(12.0, 15.0, lowSun);
+        let sunColour = mix(vec3(1.0, 0.99, 0.93), vec3(1.0, 0.66, 0.40), lowSun);
+        let disc = smoothstep(radius + 1.5, radius - 1.5, dist);
+        let glow = exp(-dist / 26.0) * 0.75 + exp(-dist / 100.0) * 0.35;
+        let a = clamp(disc + glow, 0.0, 1.0) * sunVis;
+        sky = vec4(sunColour * a, a);
+    }
+    // Moon: disc with the lit part from the phase, faint earthshine on the dark
+    // side, and a glow that follows how much is lit.
+    if (moonVis > 0.001) {
+        let radius = 12.0;
+        let q = (p - moonPos) / radius;
+        let r = length(q);
+        let aa = 1.5 / radius;
+        let inside = smoothstep(1.0 + aa, 1.0 - aa, r);
+        let xe = sqrt(max(1.0 - q.y * q.y, 0.0));
+        let c = cos(phase * 6.2831853);
+        let lit = select(
+            smoothstep(-xe * c + aa, -xe * c - aa, q.x),   // waning: lit on the left
+            smoothstep(xe * c - aa, xe * c + aa, q.x),     // waxing: lit on the right
+            phase < 0.5,
+        );
+        let moonColour = mix(vec3(0.20, 0.23, 0.30), vec3(0.96, 0.95, 0.89), lit);
+        let glow = exp(-r * radius / 40.0) * 0.32 * (0.25 + 0.75 * illum);
+        let discA = inside * 0.92;
+        let rgb = moonColour * discA + vec3(0.78, 0.84, 1.0) * glow * (1.0 - discA);
+        let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
+        sky = over(vec4(rgb * moonVis, a), sky);
+    }
+    if (coverage <= 0.001) {
+        return sky;
+    }
+
+    // ---- cloud colours ----------------------------------------------------------
     let warm = mix(vec3(1.0, 0.80, 0.64), vec3(1.0, 0.63, 0.43), evening / max(morning + evening, 0.001));
-    var sunCol = mix(mix(vec3(1.0, 0.97, 0.92), vec3(0.72, 0.78, 0.92), night), vec3(0.74, 0.77, 0.82), darkness * 0.6);
+    var sunCol = mix(mix(vec3(1.0, 0.98, 0.94), vec3(0.74, 0.80, 0.94), night), vec3(0.76, 0.79, 0.84), darkness * 0.6);
     sunCol = mix(sunCol, warm, twilight * 0.85 * (1.0 - darkness * 0.5));
-    var shadowCol = mix(vec3(0.62, 0.68, 0.78), vec3(0.21, 0.25, 0.35), night);
-    shadowCol = mix(shadowCol, mix(vec3(0.24, 0.27, 0.32), vec3(0.13, 0.15, 0.20), night), darkness);
-    shadowCol = mix(shadowCol, shadowCol * vec3(0.92, 0.80, 0.92), twilight * 0.7);
-    let toLight = normalize(vec2(-0.55, -0.85) * (1.0 - twilight) + vec2(-0.95, -0.32) * morning + vec2(0.95, -0.32) * evening);
-    // Lightning inside the clouds: strikes light them from within.
+    sunCol *= mix(1.0, 0.75 + 0.25 * illum, night);
+    var shadowCol = mix(vec3(0.70, 0.75, 0.84), vec3(0.24, 0.28, 0.38), night);
+    shadowCol = mix(shadowCol, mix(vec3(0.30, 0.33, 0.38), vec3(0.14, 0.16, 0.21), night), darkness);
+    shadowCol = mix(shadowCol, shadowCol * vec3(0.94, 0.84, 0.94), twilight * 0.7);
     let flash = clamp(u.c.z, 0.0, 1.0) * clamp(u.c.w, 0.0, 1.0);
     let flashCol = vec3(0.86, 0.90, 1.0);
+    let lightVis = max(sunVis, moonVis * (0.4 + 0.6 * illum));
 
-    // ---- far layer: smaller, softer, no self-shadowing (cheap) -------------------
+    // Clouds gather near the top of the card and thin out lower down.
+    let fall = mix(1.0, 0.4, smoothstep(0.2, 1.0, p.y / height));
+
+    // ---- far layer: smaller, softer, flat-lit (cheap) ----------------------------
     let farScale = 0.010;
     let farQ = (p - vec2(t * FAR_SPEED, 0.0)) * farScale * vec2(0.75, 1.0);
     let farD = density(warped(farQ, t * 0.7), coverage * 0.85, 4) * fall;
-    let farColour = mix(shadowCol, sunCol, 0.6) + flashCol * flash * 0.25;
-    let farA = clamp(farD * 0.55, 0.0, 0.6);
+    let farRgb = mix(shadowCol, sunCol, 0.65) + flashCol * flash * 0.25;
+    let farA = smoothstep(0.0, 0.9, farD) * 0.5;
 
-    // ---- near layer: billows with self-shadowing ------------------------------
+    // ---- near layer: soft heaps lit towards the sun / moon ----------------------
     let nearScale = 0.012;
     let nearQ = (p - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0)) * nearScale * vec2(0.75, 1.0);
     let qw = warped(nearQ, t);
     let d = density(qw, coverage, 5) * fall;
 
-    var nearColour = vec3(0.0);
-    var nearA = 0.0;
+    var near = vec4(0.0);
     if (d > 0.002) {
-        // March three steps towards the light through the same (already warped)
-        // field; Beer's law turns the density in the way into how lit this
-        // point is: sunlit tops and edges, darker cores and undersides.
-        let stepQ = toLight * nearScale * vec2(0.75, 1.0);
+        let toLightP = lightPos - p;
+        let lightDist = length(toLightP);
+        let dir = toLightP / max(lightDist, 0.001);
+        let stepQ = dir * nearScale * vec2(0.75, 1.0);
         var blocking = 0.0;
         blocking += density(qw + stepQ * 12.0, coverage, 3);
         blocking += density(qw + stepQ * 26.0, coverage, 3);
         blocking += density(qw + stepQ * 46.0, coverage, 3) * 0.7;
-        let lit = exp(-blocking * mix(1.2, 2.3, darkness));
-
-        // Thick parts scatter more light back ("powder"): a touch brighter
-        // inside than a plain mix, so heaps look solid, not flat.
-        let powder = 1.0 - exp(-d * 4.0);
-        nearColour = mix(shadowCol, sunCol, lit * mix(0.85, 1.0, powder));
-        // Silver lining: thin edges facing the light glow.
-        let edge = (1.0 - d) * (1.0 - d);
-        nearColour += sunCol * edge * lit * 0.35 * (1.0 - darkness * 0.8);
-        nearColour += flashCol * flash * (0.10 + 0.40 * d) * (0.6 + 0.4 * (1.0 - lit));
-        nearA = clamp(d * 1.35, 0.0, mix(0.92, 0.97, max(darkness, night)));
+        let k = mix(1.0, 2.0, darkness);
+        // Beer's law for the direct light, plus a softer term standing in for
+        // light scattered many times inside the cloud: soft, not contrasty.
+        let lit = exp(-blocking * k) * 0.55 + exp(-blocking * k * 0.25) * 0.45;
+        var rgb = mix(shadowCol, sunCol, lit);
+        // Forward scattering: thin cloud near the light glows softly.
+        let nearLight = exp(-lightDist / 90.0) * lightVis * (1.0 - darkness * 0.7);
+        rgb += sunCol * nearLight * (1.0 - d) * 0.45;
+        rgb += flashCol * flash * (0.10 + 0.40 * d) * (0.6 + 0.4 * (1.0 - lit));
+        let a = smoothstep(0.0, 0.75, d) * mix(0.93, 0.97, max(darkness, night));
+        near = vec4(min(rgb, vec3(1.0)) * a, a);
     }
 
-    // Far layer first, near layer over it (premultiplied "over").
-    var colour = farColour * farA;
-    var alpha = farA;
-    colour = nearColour * nearA + colour * (1.0 - nearA);
-    alpha = nearA + alpha * (1.0 - nearA);
-    return vec4(min(colour, vec3(1.0)), alpha);
+    // Light behind, far clouds over it, near clouds on top.
+    return over(near, over(vec4(farRgb * farA, farA), sky));
 }

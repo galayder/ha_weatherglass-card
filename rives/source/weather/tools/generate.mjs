@@ -7,6 +7,7 @@
 //   temperature, highLow, windSpeed (km/h, -1 unknown), moonPhase (0..1),
 //   showCurrent, showForecast, timeOfDay (enum TimeOfDay: morning/day/evening/night),
 //   windValue, windBearing (deg, -1 unknown), humidityValue, pressureValue, uvLabel, uvValue, showDetails,
+//   sunElevation (deg; places the shader's sun / moon),
 //   day1..day5 (Day VM), reveal (trigger)
 //   Day VM: name, high, low, condition, visible, night
 //   FontAsset "Roboto" (referenced, supplied by the card)
@@ -201,8 +202,8 @@ const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
 // View-model paths the scene and icons bind to. Both artboards share the
 // scene, so this is switched before each one is built.
-const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630" };
-const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640" };
+const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630", sun: "0:600-0:638" };
+const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640", sun: "0:1600-0:1641" };
 let VM = CARD_VM;
 const bindOpacity = (path, converter) =>
   `<DataBindContext sourcePathIds="${path}" propertyKey="18" converterId="${converter}"/>`;
@@ -316,21 +317,11 @@ const nightSky = node("Night Sky", `
     ${skyBox("Sky Storm Night", "FF11161D", "FF262E38", "storm")}
     ${skyBox("Sky Fog Night", "FF262C34", "FF414851", "fog")}`);
 
-// Sun glow (day, sunny/partly)
-const glowId = id();
-key(A.glow, glowId, "scaleX", [[0, 0.94], [180, 1.06], [360, 0.94]]);
-key(A.glow, glowId, "scaleY", [[0, 0.94], [180, 1.06], [360, 0.94]]);
-const sunGlow = node("Sun Glow Day", `
-    ${bindOpacity(VM.night, DAY)}
-    ${node("Sun Glow", `${showFor("sunny")}
-        ${shape("Glow", `${ellipse(0, 0, 300)}
-            <Fill name="Fill"><RadialGradient startX="0" startY="0" endX="150" endY="0" name="G">
-                <GradientStop colorValue="E6FFF8DC" position="0"/>
-                <GradientStop colorValue="66FFE9A8" position="0.3"/>
-                <GradientStop colorValue="00FFFFFF" position="1"/>
-            </RadialGradient></Fill>`, `x="70" y="20"`, glowId)}`)}`);
+// The sun and moon (with their glow) are drawn by the cloud shader, so clouds
+// can pass in front of them and be lit towards them.
+const sunGlow = "";
 
-// Stars + moon glow (night, clear)
+// Stars (night, clear)
 const starsA = id();
 const starsB = id();
 const stars = (sid, n) =>
@@ -361,12 +352,7 @@ const nightGlow = node("Night Glow", `
     ${node("Stars And Moon", `${showFor("clear")}
         ${shootingStars}
         ${stars(starsA, 22)}
-        ${stars(starsB, 22)}
-        ${shape("Moon Glow", `${ellipse(0, 0, 200)}
-            <Fill name="Fill"><RadialGradient startX="0" startY="0" endX="100" endY="0" name="G">
-                <GradientStop colorValue="40DDE7FF" position="0"/>
-                <GradientStop colorValue="00DDE7FF" position="1"/>
-            </RadialGradient></Fill>`, `x="70" y="25"`)}`)}`);
+        ${stars(starsB, 22)}`)}`);
 
 // Rain: a tile of streaks repeated above itself, moved down one tile per loop.
 const rainLayer = (name, set, a, count, color) => {
@@ -479,6 +465,10 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("evening", VM.tod, EVENING)}
         ${scriptInput("lightning", VM.cond, setConverter.lightning)}
         <ScriptInputNumber propertyValue="0" name="flash" id="${cloudFlashInput}"/>
+        ${scriptInput("sunElevation", VM.sun, EASE)}
+        <ScriptInputNumber propertyValue="0.3" name="moonPhase">
+            <DataBindContext sourcePathIds="${VM.moon}" propertyKey="243"/>
+        </ScriptInputNumber>
         <ScriptInputNumber propertyValue="-1" name="wind">
             <DataBindContext sourcePathIds="${VM.wind}" propertyKey="243"/>
         </ScriptInputNumber>
@@ -680,7 +670,9 @@ const card = `
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Top Row Style" id="0:31">${showBind("0:600-0:609")}</LayoutComponentStyle>
-            ${iconSlot("Main Icon", "0:32", "0:33", 64, 64, WEATHER_COND, true)}
+            <LayoutComponent clip="false" width="64" height="64" styleId="0:33" name="Light Spacer" id="0:32">
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Light Spacer Style" id="0:33"/>
+            </LayoutComponent>
             <LayoutComponent clip="false" styleId="0:35" name="Title" id="0:34">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2"
                     layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Title Style" id="0:35"/>
@@ -900,7 +892,9 @@ const detailsCard = `
       ${box("Details Content", `flexDirectionValue="column" layoutAlignmentType="topLeft" gapVertical="18"
             paddingLeft="20" paddingRight="20" paddingTop="20" paddingBottom="20" layoutWidthScaleType="fill" layoutHeightScaleType="fill"`, `
         ${box("Header", `flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="16" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
-            ${iconSlot("Details Icon", id(), id(), 80, 80, VM.cond, true)}
+${(() => { const sid = id(); return `<LayoutComponent clip="false" width="80" height="80" styleId="${sid}" name="Light Spacer" id="${id()}">
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Light Spacer Style" id="${sid}"/>
+            </LayoutComponent>`; })()}
             ${box("Details Title", `flexDirectionValue="column" layoutAlignmentType="centerLeft" gapVertical="2" layoutWidthScaleType="fill" layoutHeightScaleType="hug"`, `
                 ${dtext("Details Condition", 28, "FFFFFFFF", D(1603), "Cloudy", true)}
                 ${dtext("Details Location", 15, "D9FFFFFF", D(1604), "Home", true)}`)}
@@ -1003,6 +997,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyString name="uvValue" id="0:635"/>
     <ViewModelPropertyBoolean name="showDetails" id="0:636"/>
     <ViewModelPropertyString name="uvLabel" id="0:637"/>
+    <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
@@ -1024,6 +1019,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceString propertyValue="2" viewModelPropertyId="0:635"/>
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:636"/>
         <ViewModelInstanceString propertyValue="UV" viewModelPropertyId="0:637"/>
+        <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>
@@ -1038,6 +1034,7 @@ ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue=
     <ViewModelPropertyNumber name="windSpeed" id="0:1606"/>
     <ViewModelPropertyNumber name="moonPhase" id="0:1607"/>
     <ViewModelPropertyEnumCustom enumId="0:820" name="timeOfDay" id="0:1640"/>
+    <ViewModelPropertyNumber name="sunElevation" id="0:1641"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour${i}" id="0:${1610 + i}"/>`).join("\n")}
 ${DETAIL_STRINGS.map(([name, n]) => `    <ViewModelPropertyString name="${name}" id="0:${n}"/>`).join("\n")}
     <ViewModelPropertyNumber name="windBearing" id="0:1624"/>
@@ -1052,6 +1049,7 @@ ${DETAIL_STRINGS.map(([name, n]) => `    <ViewModelPropertyString name="${name}"
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1606"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:1607"/>
         <ViewModelInstanceEnum propertyValue="0:822" viewModelPropertyId="0:1640"/>
+        <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:1641"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${720 + i}" viewModelPropertyId="0:${1610 + i}"/>`).join("\n")}
 ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyValue="${v}" viewModelPropertyId="0:${n}"/>`).join("\n")}
         <ViewModelInstanceNumber propertyValue="283" viewModelPropertyId="0:1624"/>
