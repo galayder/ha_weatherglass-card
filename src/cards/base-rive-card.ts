@@ -91,6 +91,15 @@ export abstract class BaseRiveCard<
   }
 
   /**
+   * Artboard shown when config has no `artboard`. Without one Rive picks the
+   * file's first artboard; cards whose file holds others (e.g. dev-only ones)
+   * name theirs.
+   */
+  protected defaultArtboard(): string | undefined {
+    return undefined;
+  }
+
+  /**
    * State machine played when config has no `state_machine`. Data binding only
    * runs inside a playing state machine, so cards that ship their own .riv set this.
    */
@@ -279,7 +288,7 @@ export abstract class BaseRiveCard<
     const rive = new Rive({
       canvas,
       src,
-      artboard: config.artboard,
+      artboard: config.artboard ?? this.defaultArtboard(),
       stateMachine: config.state_machine ?? this.defaultStateMachine(),
       autoplay: true,
       autoBind: true,

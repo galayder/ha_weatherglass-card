@@ -1118,8 +1118,130 @@ const DETAIL_STRINGS = [
   ["sunsetLabel", 1634, "Next setting"], ["sunset", 1635, "4:20 PM"],
 ];
 
+// ---- Playground: a dev-only artboard for trying states in `rive .` ---------------
+// The real Weather card nested at card size, bound to the same view model
+// instance, with tappable chips under it that write straight into that
+// instance: condition, time of day, moon phase and position, wind, text
+// colour. Listed after Weather and Details, so the card (which asks for
+// "Weather" by name) never sees it. In the `rive .` window type
+// `a Playground` to switch to it.
+const PG_VM = "0:1800";
+const PG_WEATHER = "0:1801";
+const PG_INSTANCE = "0:1850";
+const PG_W = (prop) => `${PG_VM}-${PG_WEATHER}-0:${prop}`;
+const pgListeners = [];
+const write = {
+  enum: (prop, valueId) => `<BindablePropertyEnum propertyValue="${valueId}"><DataBindContext sourcePathIds="${PG_W(prop)}" propertyKey="637" direction="true"/></BindablePropertyEnum>`,
+  number: (prop, v) => `<BindablePropertyNumber propertyValue="${v}"><DataBindContext sourcePathIds="${PG_W(prop)}" propertyKey="636" direction="true"/></BindablePropertyNumber>`,
+  bool: (prop, v) => `<BindablePropertyBoolean propertyValue="${v}"><DataBindContext sourcePathIds="${PG_W(prop)}" propertyKey="634" direction="true"/></BindablePropertyBoolean>`,
+  color: (prop, v) => `<BindablePropertyColor propertyValue="${v}"><DataBindContext sourcePathIds="${PG_W(prop)}" propertyKey="638" direction="true"/></BindablePropertyColor>`,
+  string: (prop, v) => `<BindablePropertyString propertyValue="${v}"><DataBindContext sourcePathIds="${PG_W(prop)}" propertyKey="635" direction="true"/></BindablePropertyString>`,
+};
+const staticText = (name, size, color, literal) => {
+  const sid = id();
+  return `<Text wrapValue="noWrap" name="${name}" id="${id()}">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="${name} Layout"/>
+    <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${sid}">
+        <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
+    </TextStylePaint>
+    <TextValueRun styleId="${sid}" text="${literal}" name="${name} Run"/>
+</Text>`;
+};
+/** A tappable chip; `actions` are `write.*` bindables applied on click. */
+const chip = (label, actions) => {
+  const lid = id();
+  const sid = id();
+  pgListeners.push(`<StateMachineListenerSingle targetId="${lid}" listenerTypeValue="click" name="${label}" id="${id()}">
+        ${actions.map((a) => `<ListenerViewModelChange>${a}</ListenerViewModelChange>`).join("\n        ")}
+    </StateMachineListenerSingle>`);
+  return `<LayoutComponent clip="false" styleId="${sid}" name="Chip ${label}" id="${lid}">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip ${label} Style" id="${sid}"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    ${staticText(`${label} Label`, 11, "FFE6E8EE", label)}
+</LayoutComponent>`;
+};
+const section = (title, chips) => {
+  const sid = id();
+  const rid = id();
+  return `<LayoutComponent clip="false" styleId="${sid}" name="${title}" id="${id()}">
+    <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="${title} Style" id="${sid}"/>
+    ${staticText(`${title} Title`, 10, "FF9AA1B2", title.toUpperCase())}
+    <LayoutComponent clip="false" styleId="${rid}" name="${title} Chips" id="${id()}">
+        <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="${title} Chips Style" id="${rid}"/>
+        ${chips.join("\n        ")}
+    </LayoutComponent>
+</LayoutComponent>`;
+};
+
+const PG_LABELS = {
+  sunny: "Sunny", clearNight: "Clear night", partlyCloudy: "Partly cloudy", cloudy: "Cloudy", fog: "Fog",
+  rainy: "Rainy", pouring: "Pouring", snowy: "Snowy", snowyRainy: "Sleet", hail: "Hail", lightning: "Lightning",
+  lightningRainy: "Thunderstorm", windy: "Windy", windyVariant: "Windy, cloudy", exceptional: "Exceptional",
+};
+const DARK_TEXT = ["FF1A2230", "C21A2230"];
+const LIGHT_TEXT = ["FFFFFFFF", "D9FFFFFF"];
+const textColors = ([text, muted]) => [write.color(643, text), write.color(644, muted)];
+const rim = (color, shade, blur) => [write.color(646, color), write.color(648, shade), write.number(647, blur)];
+const timePreset = (label, tod, elevation, sunPath, moonPath, night, text, rimStyle) => chip(label, [
+  write.enum(630, `0:${821 + ["morning", "day", "evening", "night"].indexOf(tod)}`),
+  write.number(638, elevation), write.number(639, sunPath), write.number(640, moonPath),
+  write.bool(602, night ? "true" : "false"), ...textColors(text), ...rim(...rimStyle),
+]);
+
+const playgroundControls = [
+  section("Condition", CONDS.map((c) => chip(PG_LABELS[c], [write.enum(601, condId(c)), write.string(603, PG_LABELS[c])]))),
+  section("Time of day", [
+    timePreset("Morning", "morning", 5, 0.08, 1.3, false, DARK_TEXT, ["6AFFCCA8", "38A89CE8", 0.9]),
+    timePreset("Day", "day", 40, 0.5, 1.3, false, DARK_TEXT, ["8CFFFFFF", "409CC4FF", 0.3]),
+    timePreset("Evening", "evening", 5, 0.92, -0.3, false, DARK_TEXT, ["6AFFA862", "38B088E0", 0.9]),
+    timePreset("Blue hour", "evening", -3, 1.05, 0.05, false, LIGHT_TEXT, ["40C8D4FF", "2C5064A8", 1.6]),
+    timePreset("Night", "night", -30, 1.3, 0.45, true, LIGHT_TEXT, ["40C8D4FF", "2C5064A8", 2.2]),
+  ]),
+  section("Moon phase", [["New", 0], ["Crescent", 0.12], ["1st qtr", 0.25], ["Gibbous", 0.38], ["Full", 0.5],
+    ["Waning gib.", 0.62], ["3rd qtr", 0.75], ["Old crescent", 0.88]].map(([l, v]) => chip(l, [write.number(608, v)]))),
+  section("Moon position", [["Rising", 0.1], ["High", 0.5], ["Setting", 0.9]].map(([l, v]) => chip(l, [write.number(640, v)]))),
+  section("Wind", [["Calm", 0], ["Light", 8], ["Breeze", 25], ["Gale", 70]].map(([l, v]) =>
+    chip(l, [write.number(607, v), write.string(631, `${v} km/h`)]))),
+  section("Text", [chip("Dark text", textColors(DARK_TEXT)), chip("Light text", textColors(LIGHT_TEXT))]),
+];
+
+const playground = (() => {
+  const bg = id();
+  const bgs = id();
+  const col = id();
+  const cols = id();
+  return `<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1200" y="0" width="420" height="680" name="Playground" id="0:1804">
+    <LayoutComponentStyle name="Playground Artboard Style" id="0:1803"/>
+    <LayoutComponent clip="true" width="420" height="680" styleId="${bgs}" name="Panel" id="${bg}">
+        <LayoutComponentStyle flexDirectionValue="column" gapVertical="12"
+            paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${bgs}"/>
+        <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
+        <NestedArtboardLayout artboardId="0:2" dataBindPathIds="${PG_VM}-${PG_WEATHER}"
+            instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
+            <NestedStateMachine animationId="0:7" name="Weather SM" id="0:1806"/>
+        </NestedArtboardLayout>
+        <LayoutComponent clip="false" styleId="${cols}" name="Controls" id="${col}">
+            <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="${cols}"/>
+            ${playgroundControls.join("\n            ")}
+        </LayoutComponent>
+    </LayoutComponent>
+    <StateMachine name="Playground SM" id="0:1802">
+        <StateMachineLayer name="Layer" id="0:1807"><AnyState x="0" y="0"/><ExitState x="200" y="0"/><EntryState x="0" y="120"/></StateMachineLayer>
+        ${pgListeners.join("\n        ")}
+    </StateMachine>
+</Artboard>`;
+})();
+
 const out = `<Rive version="1" kind="fragment">
-<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" name="Weather" id="0:2">
+<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" isComponent="true" name="Weather" id="0:2">
     <LayoutComponentStyle name="Artboard Style" id="0:5"/>
 ${card}
 
@@ -1138,6 +1260,9 @@ ${detailsCard}
     </StateMachine>
     ${detailsAnims.map(renderAnim).join("\n    ")}
 </Artboard>
+
+${playground}
+<ComponentAsset artboardId="0:2" name="Weather"/>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
 <ScriptAsset file="clouds.luau" name="clouds" id="${CLOUDS_SCRIPT}"/>
@@ -1283,6 +1408,12 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
         <ViewModelInstanceNumber propertyValue="283" viewModelPropertyId="0:1624"/>
         <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:1627"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1636"/>
+    </ViewModelInstance>
+</ViewModel>
+<ViewModel defaultInstanceId="${PG_INSTANCE}" name="Playground" id="${PG_VM}">
+    <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="${PG_WEATHER}"/>
+    <ViewModelInstance exports="true" name="Playground" id="${PG_INSTANCE}">
+        <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="${PG_WEATHER}"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "rive:build": "node scripts/build-rive.mjs",
     "rive:preview": "node scripts/rive-preview.mjs",
-    "dev:page": "vite --open /dev/index.html"
+    "dev:page": "vite --open /dev/index.html",
+    "rive:playground": "python3 scripts/rive-playground.py"
   },
   "keywords": [
     "home-assistant",

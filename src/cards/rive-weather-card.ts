@@ -110,6 +110,11 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     return assetUrl("weather.riv");
   }
 
+  /** weather.riv also holds the details dialog and a dev-only Playground. */
+  protected override defaultArtboard(): string {
+    return "Weather";
+  }
+
   protected override defaultStateMachine(): string {
     return "Weather SM";
   }
