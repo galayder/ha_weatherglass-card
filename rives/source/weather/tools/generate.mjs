@@ -204,7 +204,6 @@ const sunBelow = (name, lo, hi) => group(`${name} Eased`, [
 const GOLDEN_HOUR = sunBelow("Golden Hour", 4, 12);
 const BLUE_HOUR = sunBelow("Blue Hour", -4, 1);
 const NIGHT_SKY = sunBelow("Night Sky", -12, -5);
-const STARS_OUT = sunBelow("Stars Out", -10, -3);
 // Moon phase (0 new, 0.5 full) → how much darker a moonless night is:
 // 0.5 at new moon, none at full: 0.5 · (0.5 + 0.5 · cos 2πp), eased.
 const MOONLESS_DARK = group("Moonless Dark Eased", [formula("Moonless Dark", [
@@ -241,9 +240,6 @@ const resetAnims = () => {
   glow: anim("Glow Pulse", 360),
   flash: anim("Lightning", 420),
   fog: anim("Fog Drift", 960),
-  twinkle: anim("Twinkle", 180),
-  meteorA: anim("Shooting Star A", 600),
-  meteorB: anim("Shooting Star B", 840),
   };
 };
 resetAnims();
@@ -358,40 +354,8 @@ const nightSky = node("Night Sky", `${bindOpacity(VM.sun, NIGHT_SKY)}${moonlessD
 
 // The sun and moon (with their glow) are drawn by the cloud shader, so clouds
 // can pass in front of them and be lit towards them.
-const sunGlow = "";
 
-// Stars (night, clear)
-const starsA = id();
-const starsB = id();
-const stars = (sid, n) =>
-  shape("Stars", Array.from({ length: n }, () => ellipse(r(0, W), r(0, 150), r(1.2, 2.4))).join("") + fill("E6FFFFFF"), "", sid);
-key(A.twinkle, starsA, "opacity", [[0, 1], [90, 0.25], [180, 1]]);
-key(A.twinkle, starsB, "opacity", [[0, 0.25], [90, 1], [180, 0.25]]);
-// Shooting stars: a short bright streak now and then, only where stars show.
-// Hold keys keep them invisible between flights (a 1-frame ramp would flash).
-const shootingStar = (a, at, x0, y0, angle) => {
-  const sid = id();
-  const len = 150;
-  const dx = f(Math.cos(angle) * len);
-  const dy = f(Math.sin(angle) * len);
-  const hold = (frame, value) => [frame, value, "hold"];
-  key(a, sid, "opacity", [hold(0, 0), [at, 0], [at + 6, 1], [at + 30, 1], [at + 42, 0], hold(a.frames, 0)], false);
-  key(a, sid, "x", [hold(0, x0), [at, x0], [at + 42, x0 + dx]], false);
-  key(a, sid, "y", [hold(0, y0), [at, y0], [at + 42, y0 + dy]], false);
-  return node("Shooting Star", shape("Streak", `<Rectangle x="-70" y="-0.8" width="70" height="1.6" originX="0" originY="0" cornerRadiusTL="0.8" name="R"/>
-        <Fill name="Fill"><LinearGradient startX="-70" startY="0" endX="0" endY="0" name="G">
-            <GradientStop colorValue="00FFFFFF" position="0"/>
-            <GradientStop colorValue="F2FFFFFF" position="1"/>
-        </LinearGradient></Fill>`, `rotation="${angle}"`), `x="${x0}" y="${y0}" opacity="0"`, sid);
-};
-const shootingStars = shootingStar(A.meteorA, 300, 180, 18, 0.42) + shootingStar(A.meteorB, 520, 420, 30, 0.5);
-
-const nightGlow = node("Night Glow", `
-    ${bindOpacity(VM.sun, STARS_OUT)}
-    ${node("Stars And Moon", `${showFor("clear")}
-        ${shootingStars}
-        ${stars(starsA, 22)}
-        ${stars(starsB, 22)}`)}`);
+// Stars, the Milky Way and shooting stars are drawn by the cloud shader.
 
 // Rain and snow are drawn by the cloud shader (clouds.wgsl), with depth.
 
@@ -472,9 +436,6 @@ return absBox("Scene", `
     ${lightning}
     ${node("FX Front", fog)}
     ${clouds}
-    ${node("FX Back", `
-        ${nightGlow}
-        ${sunGlow}`)}
     ${nightSky}
     ${blueSky}
     ${goldenSky}

@@ -284,6 +284,112 @@ fn lightningBolt(p: vec2<f32>, size: vec2<f32>, strike: f32, flash: f32, px: f32
     return vec4(rgb, a);
 }
 
+// ---- night sky: stars, the Milky Way, shooting stars --------------------------------
+// Stars sit one per cell (when the cell's hash says so), away from the cell
+// edges so each needs only its own cell. Brightness follows a steep power law
+// (many faint, few bright); colour runs from blue-white to warm; each twinkles
+// gently at its own rate; the brightest get a soft glow and faint spikes.
+
+/// One layer of stars; `chance` of a star per cell, `boost` for the Milky Way.
+fn starLayer(p: vec2<f32>, cellSize: f32, chance: f32, seed: i32, time: f32, px: f32) -> vec3<f32> {
+    let cell = vec2<i32>(floor(p / cellSize));
+    let k = cell + vec2(seed * 7919, seed * 3571);
+    if (hash(k) > chance) {
+        return vec3(0.0);
+    }
+    let centre = (vec2<f32>(cell) + vec2(0.25 + 0.5 * hash(k + vec2(1, 7)), 0.25 + 0.5 * hash(k + vec2(9, 2)))) * cellSize;
+    let mag = pow(hash(k + vec2(4, 4)), 5.0);              // mostly faint
+    let rel = p - centre;
+    let d = length(rel);
+    let sigma = max(0.35 + 0.55 * mag, px * 0.6);
+    var b = exp(-d * d / (2.0 * sigma * sigma)) * (0.35 + 0.65 * mag);
+    // Bright stars: a soft glow and faint diffraction spikes.
+    let bright = smoothstep(0.55, 1.0, mag);
+    b += bright * (exp(-d / 2.5) * 0.25
+        + (exp(-abs(rel.y) / 0.45) * exp(-abs(rel.x) / 4.5) + exp(-abs(rel.x) / 0.45) * exp(-abs(rel.y) / 4.5)) * 0.18);
+    let h = hash(k + vec2(13, 5));
+    let twinkle = 0.78 + 0.22 * sin(time * (1.5 + 3.0 * h) + h * 40.0);
+    let temp = hash(k + vec2(6, 11));
+    let colour = select(
+        mix(vec3(0.80, 0.87, 1.0), vec3(1.0), smoothstep(0.0, 0.5, temp)),
+        mix(vec3(1.0), vec3(1.0, 0.86, 0.70), smoothstep(0.5, 1.0, temp)),
+        temp > 0.5,
+    );
+    return colour * b * twinkle;
+}
+
+/// The Milky Way: how strong the band is here (0..1), and its glow (rgb, a).
+fn milkyWay(p: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
+    // A band rising from lower left to upper right across the card.
+    let centre = vec2(size.x * 0.55, size.y * 0.42);
+    let dir = normalize(vec2(1.0, -0.42));
+    let rel = p - centre;
+    let along = dot(rel, dir);
+    let across = dot(rel, vec2(-dir.y, dir.x));
+    let wobble = (fbm(vec2(along * 0.006, 1.7), 3) - 0.5) * 40.0;
+    let v = across - wobble;
+    let band = exp(-(v * v) / (2.0 * 34.0 * 34.0));
+    // Clumpy glow and a dark dust lane a little off the middle.
+    let clumps = fbm(vec2(along, v) * 0.018 + vec2(4.3, 8.1), 4);
+    let dust = smoothstep(0.5, 0.72, fbm(vec2(along * 0.012, v * 0.03) + vec2(1.1, 3.3), 4))
+             * exp(-((v - 6.0) * (v - 6.0)) / (2.0 * 12.0 * 12.0));
+    let glow = band * (0.5 + 0.8 * clumps) * (1.0 - 0.5 * dust);
+    let core = exp(-(v * v) / (2.0 * 14.0 * 14.0));
+    let colour = mix(vec3(0.78, 0.82, 1.0), vec3(1.0, 0.94, 0.86), core * 0.5);
+    let a = clamp(glow * 0.2, 0.0, 1.0);
+    return vec4(colour * a, band);
+}
+
+/// Shooting stars: in each 7-second slot there may be one, at a random time,
+/// place and angle: a thin streak with a bright head and a fading tail.
+fn shootingStar(p: vec2<f32>, size: vec2<f32>, time: f32, px: f32) -> f32 {
+    let SLOT = 7.0;
+    let slot = i32(floor(time / SLOT));
+    let k = vec2(slot, 77);
+    if (hash(k) > 0.45) {
+        return 0.0;
+    }
+    let start = SLOT * f32(slot) + hash(k + vec2(1, 0)) * (SLOT - 1.0);
+    let life = 0.55 + 0.35 * hash(k + vec2(2, 0));
+    let t = (time - start) / life;
+    if (t < 0.0 || t > 1.0) {
+        return 0.0;
+    }
+    let origin = vec2(size.x * (0.1 + 0.8 * hash(k + vec2(3, 0))), size.y * (0.05 + 0.35 * hash(k + vec2(4, 0))));
+    let side = select(-1.0, 1.0, hash(k + vec2(5, 0)) > 0.5);
+    let angle = 0.35 + 0.45 * hash(k + vec2(6, 0));
+    let dir = vec2(cos(angle) * side, sin(angle));
+    let travel = 120.0 + 80.0 * hash(k + vec2(7, 0));
+    let head = origin + dir * travel * t;
+    let tail = 30.0 + 40.0 * t;
+    let rel = p - head;
+    let s = -dot(rel, dir);                    // distance back along the tail
+    let off = abs(dot(rel, vec2(-dir.y, dir.x)));
+    if (s < -1.5 || s > tail) {
+        return 0.0;
+    }
+    let width = 0.5 + 0.4 * (1.0 - clamp(s / tail, 0.0, 1.0));
+    let line = 1.0 - smoothstep(width, width + px, off);
+    let fade = pow(1.0 - clamp(s / tail, 0.0, 1.0), 1.6);
+    let headGlow = exp(-length(rel) / 1.6) * 0.6;
+    let envelope = sin(3.14159265 * t);
+    return clamp(line * fade + headGlow, 0.0, 1.0) * envelope;
+}
+
+/// The whole night sky over the sky gradient (premultiplied).
+fn nightSkyLight(p: vec2<f32>, size: vec2<f32>, visible: f32, moonWash: f32, time: f32, px: f32) -> vec4<f32> {
+    let mw = milkyWay(p, size);
+    var light = vec3(0.0);
+    light += starLayer(p, 13.0, 0.45, 1, time, px);
+    light += starLayer(p + vec2(5.0, 3.0), 9.0, 0.22, 2, time, px) * 0.75;
+    // Many more faint stars inside the Milky Way, dimmed by moonlight.
+    light += starLayer(p + vec2(2.0, 7.0), 5.0, 0.55 * mw.w, 3, time, px) * 0.55 * (1.0 - moonWash * 0.8);
+    light += vec3(0.85, 0.90, 1.0) * shootingStar(p, size, time, px);
+    let a = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
+    let stars = vec4(light, a) * visible;
+    return over(stars, mw * (visible * (1.0 - moonWash * 0.85)));
+}
+
 // ---- lens flare ------------------------------------------------------------------
 // A gentle camera-lens flare from the sun: faint coloured ghosts strung along
 // the line from the sun through the middle of the card (and beyond it), and a
@@ -386,6 +492,12 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     var sky = vec4(0.0);
+    // Night sky: comes out as twilight deepens; haze and a bright moon wash
+    // out the faint part (clouds simply cover it).
+    let starsOut = (1.0 - smoothstep(-10.0, -3.0, elevation)) * (1.0 - veil * 0.85) * (1.0 - darkness * 0.8);
+    if (starsOut > 0.001) {
+        sky = nightSkyLight(p, size, starsOut, illum, u.e.w, 1.0 / ppp);
+    }
     // Sun: a near-white disc that melts into a tight bloom and a wide haze.
     // Its coverage falls steadily from the centre and its colour is at least
     // as light as any sky, so brightness only ever falls away from the middle
