@@ -1171,10 +1171,10 @@
         <DataBindContext sourcePathIds="0:600-0:693" propertyKey="33" converterId="0:2095"/>
         <DataBindContext sourcePathIds="0:600-0:692" propertyKey="34" converterId="0:2097"/>
         <DataBindContext sourcePathIds="0:600-0:693" propertyKey="35" converterId="0:2099"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
         <GradientStop colorValue="14FFFFFF" position="0.5"/>
         <GradientStop colorValue="1A000000" position="0.7"/>
-    </LinearGradient></Stroke>
+    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2103" name="Wind Icon" id="0:2104">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Wind Icon Style" id="0:2103"/>
     <Node  name="Wind Icon Art" id="0:2105"><Node x="7" y="7" name="Wind Arrow" id="0:2102">
@@ -1208,10 +1208,10 @@
         <DataBindContext sourcePathIds="0:600-0:695" propertyKey="33" converterId="0:2095"/>
         <DataBindContext sourcePathIds="0:600-0:694" propertyKey="34" converterId="0:2097"/>
         <DataBindContext sourcePathIds="0:600-0:695" propertyKey="35" converterId="0:2099"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
         <GradientStop colorValue="14FFFFFF" position="0.5"/>
         <GradientStop colorValue="1A000000" position="0.7"/>
-    </LinearGradient></Stroke>
+    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2107" name="Humidity Icon" id="0:2108">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Humidity Icon Style" id="0:2107"/>
     <Node  name="Humidity Icon Art" id="0:2109"><Shape  name="Drop" id="0:2106"><PointsPath isClosed="true" name="P">
@@ -1246,10 +1246,10 @@
         <DataBindContext sourcePathIds="0:600-0:697" propertyKey="33" converterId="0:2095"/>
         <DataBindContext sourcePathIds="0:600-0:696" propertyKey="34" converterId="0:2097"/>
         <DataBindContext sourcePathIds="0:600-0:697" propertyKey="35" converterId="0:2099"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
         <GradientStop colorValue="14FFFFFF" position="0.5"/>
         <GradientStop colorValue="1A000000" position="0.7"/>
-    </LinearGradient></Stroke>
+    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2112" name="Pressure Icon" id="0:2113">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Pressure Icon Style" id="0:2112"/>
     <Node  name="Pressure Icon Art" id="0:2114">
@@ -1281,10 +1281,10 @@
         <DataBindContext sourcePathIds="0:600-0:699" propertyKey="33" converterId="0:2095"/>
         <DataBindContext sourcePathIds="0:600-0:698" propertyKey="34" converterId="0:2097"/>
         <DataBindContext sourcePathIds="0:600-0:699" propertyKey="35" converterId="0:2099"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
         <GradientStop colorValue="14FFFFFF" position="0.5"/>
         <GradientStop colorValue="1A000000" position="0.7"/>
-    </LinearGradient></Stroke>
+    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
     
 <Text wrapValue="noWrap" name="UV Label" id="0:676">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="UV Label Layout"/>
@@ -6907,6 +6907,8 @@
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
+    <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
+    <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyNumber name="pill1LightX" id="0:692"/>
     <ViewModelPropertyNumber name="pill1LightY" id="0:693"/>
     <ViewModelPropertyNumber name="pill2LightX" id="0:694"/>
@@ -6945,6 +6947,8 @@
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
+        <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
+        <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:692"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:693"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:694"/>

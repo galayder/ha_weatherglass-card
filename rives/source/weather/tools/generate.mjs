@@ -758,10 +758,10 @@ const pillGlass = (n) => {
         ${bind(33, "y", PILL_RIM.startY)}
         ${bind(34, "x", PILL_RIM.endX)}
         ${bind(35, "y", PILL_RIM.endY)}
-        <GradientStop colorValue="8CFFFFFF" position="0.3"/>
+        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
         <GradientStop colorValue="14FFFFFF" position="0.5"/>
         <GradientStop colorValue="1A000000" position="0.7"/>
-    </LinearGradient></Stroke>`;
+    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>`;
 };
 const itemBox = (name, body, lid = id(), pill = 0) => {
   const sid = id();
@@ -1202,6 +1202,8 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
+    <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
+    <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
 ${[1, 2, 3, 4].map((n) => `    <ViewModelPropertyNumber name="pill${n}LightX" id="0:${690 + n * 2}"/>
     <ViewModelPropertyNumber name="pill${n}LightY" id="0:${691 + n * 2}"/>`).join("\n")}
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
@@ -1230,6 +1232,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
+        <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
+        <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
 ${[1, 2, 3, 4].map((n) => `        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:${690 + n * 2}"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:${691 + n * 2}"/>`).join("\n")}
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>

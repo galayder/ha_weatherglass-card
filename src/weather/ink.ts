@@ -59,6 +59,13 @@ export class LevelFade {
     this.frame = this.schedule(step);
   }
 
+  /** Jump to `value` without writing it (the next `to` eases from here). */
+  set(value: number): void {
+    this.stop();
+    this.current = value;
+    this.target = value;
+  }
+
   stop(): void {
     if (this.frame !== undefined) this.cancel(this.frame);
     this.frame = undefined;

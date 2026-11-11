@@ -8,6 +8,7 @@ import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherV
 import { buildDetailsValues, type DetailsValues } from "../weather/details";
 import { inkColors, LevelFade } from "../weather/ink";
 import { pillLightDirections } from "../weather/pill-light";
+import { mixRim, rimStyle, type RimStyle } from "../weather/rim-light";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 import type { RiveWeatherDetails } from "../dialogs/rive-weather-details";
 
@@ -63,6 +64,16 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.requestSync();
   });
   private syncGeneration = 0;
+  /** Pill rim highlight colour / blur eases between styles as the light changes. */
+  private rimShown?: RimStyle;
+  private rimFrom?: RimStyle;
+  private rimTo?: RimStyle;
+  private readonly rimFade = new LevelFade((t) => {
+    if (!this.rimFrom || !this.rimTo) return;
+    this.rimShown = mixRim(this.rimFrom, this.rimTo, t);
+    this.setVmColor("pillRimColor", this.rimShown.color);
+    this.setVmNumber("pillRimBlur", this.rimShown.blur);
+  });
   /** Text colour eases between white and dark as the sky behind it changes. */
   private readonly inkFade = new LevelFade((darkness) => {
     const ink = inkColors(darkness);
@@ -161,6 +172,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.inkFade.stop();
+    this.rimFade.stop();
     this.forecastSubscription.close();
     this.reveal.reset();
   }
@@ -252,6 +264,26 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmNumber(`pill${i + 1}LightX`, d.x);
       this.setVmNumber(`pill${i + 1}LightY`, d.y);
     });
+    // Colour and softness from the light: white sun, golden-hour orange /
+    // peach, faint blurred moonlight that follows the phase.
+    const illum = 0.5 - 0.5 * Math.cos(v.moonPhase * 2 * Math.PI);
+    const target = rimStyle(v.sunElevation, v.timeOfDay === "morning", illum);
+    const same = !!this.rimTo && this.rimTo.color === target.color && this.rimTo.blur === target.blur;
+    if (!this.rimShown) this.rimShown = this.rimFrom = this.rimTo = target;
+    if (!this.rimShown || same || this.rimShown === target) {
+      // Nothing new: leave a running blend alone; otherwise (re)write what's
+      // shown, in case the Rive file was reloaded with its defaults.
+      const settled = this.rimShown.color === this.rimTo!.color && this.rimShown.blur === this.rimTo!.blur;
+      if (settled) {
+        this.setVmColor("pillRimColor", this.rimShown.color);
+        this.setVmNumber("pillRimBlur", this.rimShown.blur);
+      }
+      return;
+    }
+    this.rimFrom = this.rimShown;
+    this.rimTo = target;
+    this.rimFade.set(0);
+    this.rimFade.to(1);
   }
 
   /** Third row: wind (speed + arrow from its bearing), humidity, pressure, UV. */
