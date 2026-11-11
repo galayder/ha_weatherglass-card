@@ -561,7 +561,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let moonColour = earthshine + (surface - earthshine) * lit;
         let glow = exp(-max(r - 1.0, 0.0) * radius / 30.0) * 0.28 * (0.2 + 0.8 * illum)
                  + exp(-r * radius / 110.0) * 0.08 * illum;
-        let discA = inside * 0.97;
+        // As twilight brightens the sky, the unlit side melts into it first
+        // (only the lit part stays), then the whole moon fades with moonVis.
+        let shadeFade = smoothstep(-14.0, -4.0, elevation);
+        let discA = inside * 0.97 * mix(1.0, lit, shadeFade);
         let rgb = moonColour * discA + vec3(0.80, 0.86, 1.0) * glow * (1.0 - discA);
         let a = clamp(discA + glow * (1.0 - discA), 0.0, 1.0) * moonVis;
         sky = over(vec4(rgb * moonVis, a), sky);
