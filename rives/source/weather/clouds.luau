@@ -51,7 +51,7 @@ type Clouds = {
     skyAngle: number,
 }
 
-local UNIFORM_BYTES = 96
+local UNIFORM_BYTES = 112
 
 -- Clouds are soft, so rendering below device resolution is invisible and
 -- cheap; never go under 1 pixel per point. Up to 3 keeps the moon's edge and
@@ -125,12 +125,26 @@ end
 
 local STRIKE_GAP = 0.3
 
--- Wind (km/h) → how far rain drifts sideways per point it falls.
-local function rainSlant(wind: number): number
+-- Rain and snow move sideways with the air and fall at their own terminal
+-- speed, so their slant is wind speed / fall speed: rain (~7 m/s) leans a
+-- little and only runs diagonal in a gale; snow (~1 m/s) is driven almost
+-- sideways by a modest wind. Unknown wind: a light breeze.
+local RAIN_FALL = 7.0  -- m/s
+local SNOW_FALL = 1.1  -- m/s
+
+local function windMs(wind: number): number
     if wind < 0 then
-        return 0.15
+        return 2
     end
-    return math.clamp(0.06 + wind * 0.008, 0.06, 0.6)
+    return wind / 3.6
+end
+
+local function rainSlant(wind: number): number
+    return math.clamp(windMs(wind) / RAIN_FALL, 0, 2.5)
+end
+
+local function snowSlant(wind: number): number
+    return math.clamp(windMs(wind) / SNOW_FALL, 0, 6)
 end
 
 local function advance(self: Clouds, seconds: number): boolean
@@ -189,6 +203,11 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 84, self.strike)
     buffer.writef32(data, 88, self.skyAngle)
     buffer.writef32(data, 92, math.clamp(self.fog, 0, 1))
+    buffer.writef32(data, 96, snowSlant(self.wind))
+    -- Gustiness grows with the wind (0 calm .. 1 gale).
+    buffer.writef32(data, 100, math.clamp(windMs(self.wind) / 15, 0, 1))
+    buffer.writef32(data, 104, 0)
+    buffer.writef32(data, 108, 0)
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({

@@ -30,11 +30,13 @@ struct U {
     // x: rain 0..1, y: downpour 0..1, z: snow 0..1,
     // w: seconds (real time, wraps every 10 minutes)
     e: vec4<f32>,
-    // x: how far rain slants sideways per point fallen (from the wind)
+    // x: rain's slant: sideways per point fallen (wind speed / fall speed)
     // y: lightning strike number (a new bolt shape and place for each strike)
     // z: night sky base angle (radians; the dome turns with the moon from there)
     // w: fog 0..1
     f: vec4<f32>,
+    // x: snow's slant (wind speed / its much slower fall); y: gustiness 0..1
+    g: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -127,8 +129,9 @@ fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
 
 /// Wind gusts: the slant wavers slowly over time and with height.
 fn gustSlant(p: vec2<f32>, time: f32, slant: f32) -> f32 {
-    let g = noise(vec2(time * 0.35, p.y * 0.004)) - 0.5;
-    return slant * (1.0 + g * 0.8) + g * 0.06;
+    let gusty = clamp(u.g.y, 0.0, 1.0);
+    let g = noise(vec2(time * (0.3 + 0.5 * gusty), p.y * 0.004)) - 0.5;
+    return slant * (1.0 + g * (0.4 + 0.8 * gusty)) + g * 0.04;
 }
 
 /// Rain: each drop seen as a motion-blurred streak, tapered at both ends,
@@ -137,8 +140,11 @@ fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
     let dir = normalize(vec2(slant, 1.0));
     let q = vec2(p.x * dir.y - p.y * dir.x, p.x * dir.x + p.y * dir.y);
     let cellW = 5.0 + 9.0 * depth;
-    let cellH = 50.0 + 110.0 * depth;
-    let speed = 360.0 + 640.0 * depth;
+    // Falling at a fixed vertical speed, a drop blown sideways covers more
+    // ground along its slanted path, and its streak is longer.
+    let along = sqrt(1.0 + slant * slant);
+    let cellH = (50.0 + 110.0 * depth) * along;
+    let speed = (360.0 + 640.0 * depth) * along;
     let y = q.y - time * speed;
     let cx = i32(floor(q.x / cellW));
     var a = 0.0;
@@ -149,7 +155,7 @@ fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
             continue;
         }
         let size = hash(key + vec2(11, 4));                  // drops differ in size
-        let len = (10.0 + 30.0 * depth) * (0.6 + 0.8 * size);
+        let len = (10.0 + 30.0 * depth) * (0.6 + 0.8 * size) * along;
         let halfW = (0.25 + 0.7 * depth) * (0.7 + 0.6 * size);
         let blur = px + halfW * 1.4 * depth * depth;         // near drops out of focus
         let ox = (0.15 + 0.7 * hash(key + vec2(13, 7))) * cellW;
@@ -158,8 +164,8 @@ fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
         let across = 1.0 - smoothstep(halfW - blur * 0.5, halfW + blur, abs(local.x));
         // Brightest just behind the head, fading towards the tail.
         let t = clamp(-local.y / len, 0.0, 1.0);
-        let along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.35, 1.0, t)) * step(local.y, 1.0);
-        a = max(a, across * along * (0.45 + 0.55 * hash(key + vec2(3, 3))));
+        let lengthwise = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.35, 1.0, t)) * step(local.y, 1.0);
+        a = max(a, across * lengthwise * (0.45 + 0.55 * hash(key + vec2(3, 3))));
     }
     return a;
 }
@@ -189,7 +195,8 @@ fn snowLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
             let h = hash(key + vec2(17, 3));
             // Its own eddy: smooth noise rather than a regular sway.
             let eddy = vec2(noise(vec2(time * (0.3 + 0.4 * h), h * 31.0)) - 0.5,
-                            noise(vec2(time * (0.25 + 0.3 * h), h * 57.0 + 5.0)) - 0.5) * (5.0 + 12.0 * depth);
+                            noise(vec2(time * (0.25 + 0.3 * h), h * 57.0 + 5.0)) - 0.5) * (5.0 + 12.0 * depth)
+                     * (1.0 + 1.5 * clamp(u.g.y, 0.0, 1.0));
             let centre = (vec2<f32>(cell) + vec2(0.15 + 0.7 * hash(key + vec2(2, 9)), 0.15 + 0.7 * hash(key + vec2(8, 1)))) * cellSize + eddy;
             let radius = (0.6 + 2.4 * depth) * (0.5 + 1.0 * pow(hash(key + vec2(4, 4)), 1.5));
             // Tumbling: a flake seen turning is a disc that flattens and
@@ -236,7 +243,7 @@ fn precipitation(p: vec2<f32>, ppp: f32, night: f32) -> vec4<f32> {
         acc = vec4(col * a, a);
     }
     if (snow > 0.001) {
-        let drift = gust * 2.2;
+        let drift = gustSlant(p, time, u.g.x);
         var a = 0.0;
         a = max(a, snowLayer(p, time, 0.0, 0.6, drift * 0.8, 4, px) * 0.5);
         a = max(a, snowLayer(p, time, 0.35, 0.5, drift, 5, px) * 0.7);
