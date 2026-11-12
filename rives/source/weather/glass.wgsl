@@ -20,7 +20,7 @@ struct U {
     a: vec4<f32>,
     // x: rain, y: downpour, z: daylight 0..1, w: drop count
     b: vec4<f32>,
-    // x, y: the part of the offscreen canvas the scene fills
+    // x, y: the part of the offscreen canvas the scene fills; z: haze 0..1
     c: vec4<f32>,
     drops: array<Drop, 96>,
 };
@@ -184,7 +184,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let FINE = 7.0;
     let fcell = vec2<i32>(floor(p / FINE));
     let fk = fcell + vec2(17, 3);
-    if (hash(fk) < 0.32 * rain * (1.0 - wiped)) {
+    if (hash(fk) < 0.32 * u.c.z * (1.0 - wiped)) {
         let fineC = (vec2<f32>(fcell) + vec2(0.2 + 0.6 * hash(fk + vec2(1, 1)), 0.2 + 0.6 * hash(fk + vec2(2, 2)))) * FINE;
         let fineR = 0.3 + 1.1 * pow(hash(fk + vec2(3, 3)), 1.5);
         let fineD = dropDist(p - fineC, fineR, 1.0, hash(fk + vec2(5, 5)) * 6.28);
@@ -194,7 +194,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
             centre = fineC;
             radius = fineR;
             stretch = 1.0;
-            opacity = rain;
+            opacity = 1.0;
             onTrail = 0.0;
         }
     }

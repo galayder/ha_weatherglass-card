@@ -12,7 +12,10 @@
 -- - drops that touch merge into one, keeping their total volume;
 -- - a drop heavy enough breaks loose and slides down in fits and starts,
 --   swallowing the drops in its way and leaving a wet trail that dries;
--- - when the rain stops, drops slowly dry off.
+-- - rain keeps feeding the drops on the glass, and each one's grip weakens
+--   with time, so every drop drains sooner or later (big ones soon, small
+--   stubborn ones much later, creeping slowly); none just vanishes;
+-- - the fine haze builds up in rain and thins out slowly after it.
 
 type Glass = {
     scene: Input<Artboard>,
@@ -36,6 +39,7 @@ type Glass = {
     time: number,
     drops: { Drop },
     spawnDebt: number,
+    haze: number,
     -- Frames drawn straight through so far: the scene's own scripts (the
     -- cloud shader) must draw normally once before they can draw offscreen,
     -- or the offscreen image comes out as a missing texture.
@@ -52,14 +56,14 @@ type Drop = {
     trailTop: number,  -- y where the wet trail above it starts
     trailX: number,    -- x where the trail starts
     seed: number,
-    dry: number,       -- 0..1, how far it has dried off
+    age: number,       -- seconds on the glass
+    grip: number,      -- radius at which it lets go, when new (weakens with age)
+    gain: number,      -- how fast landing rain feeds it (area per second)
 }
 
 local MAX_DROPS = 96
 -- Header (3 vec4) + 2 vec4 per drop.
 local UNIFORM_BYTES = 48 + MAX_DROPS * 32
--- Radius (points) from which a drop is heavy enough to slide.
-local SLIDE_RADIUS = 3.2
 
 -- The offscreen canvas the scene is drawn into (see resizeTargets).
 local SCENE_CANVAS_W = 2048
@@ -162,7 +166,10 @@ local function newDrop(self: Glass): Drop
         trailTop = y,  -- no trail until it slides
         trailX = x,
         seed = rand() * 1000,
-        dry = 0,
+        age = 0,
+        -- Some cling hard, some let go easily.
+        grip = 2.4 + 2.2 * rand(),
+        gain = 0.15 + 1.4 * rand() ^ 2,
     }
 end
 
@@ -188,7 +195,6 @@ local function merge(into: Drop, other: Drop)
         into.trailTop = into.y
     end
     into.r = math.sqrt(total)
-    into.dry = math.min(into.dry, other.dry)
 end
 
 local function simulate(self: Glass, dt: number)
@@ -196,49 +202,52 @@ local function simulate(self: Glass, dt: number)
     local wet = math.clamp(self.rain, 0, 1) * (0.7 + 0.6 * math.clamp(self.pour, 0, 1))
     local h = self.size.y
 
-    -- New drops land.
+    -- New drops land (when the glass is full, rain feeds the drops already
+    -- there instead, below).
     self.spawnDebt += dt * wet * 9
     while self.spawnDebt >= 1 do
         self.spawnDebt -= 1
-        local drop = newDrop(self)
         if #drops < MAX_DROPS then
-            table.insert(drops, drop)
-        elseif #drops > 0 then
-            -- The glass is full: the new drop lands on one already there.
-            merge(drops[math.random(1, #drops)], drop)
+            table.insert(drops, newDrop(self))
         end
     end
+    -- The fine haze builds up in rain and only slowly thins out after it.
+    self.haze = math.clamp(self.haze + dt * (wet * 0.5 - 0.006), 0, 1)
 
     for _, d in drops do
+        d.age += dt
         if d.sliding then
             if d.stuck > 0 then
                 d.stuck -= dt
             else
-                -- Heavier drops slide faster; now and then the glass holds
-                -- them for a moment (fits and starts).
-                d.vy = 10 + (d.r - SLIDE_RADIUS) * 22
+                -- Heavier drops run faster, small ones creep; now and then
+                -- the glass holds them for a moment (fits and starts).
+                d.vy = 3 + math.max(d.r - 1.2, 0) ^ 1.6 * 9
                 d.y += d.vy * dt
                 d.x = course(d, d.y)
-                -- A sliding drop leaves water behind and shrinks a little.
-                d.r = math.max(d.r - dt * 0.12, 1.5)
-                if rand() < dt * 0.8 then
-                    d.stuck = 0.15 + rand() * 0.6
-                end
-                if d.r < SLIDE_RADIUS - 0.6 then
-                    d.sliding = false
+                -- It leaves a little water behind, but keeps going: once a
+                -- drop lets go it drains off the glass.
+                d.r = math.max(d.r - dt * 0.08, 1.3)
+                if rand() < dt * (0.9 - math.min(d.r, 6) * 0.1) then
+                    d.stuck = 0.1 + rand() * 0.9 / d.r
                 end
             end
-        elseif d.r >= SLIDE_RADIUS then
-            d.sliding = true
-            d.trailTop = d.y
-            d.trailX = d.x
-            d.trailX = d.x - (course(d, d.y) - d.trailX)
-            d.stuck = rand() * 0.4
+        else
+            -- Rain landing on it feeds it, each drop at its own pace.
+            d.r = math.sqrt(d.r * d.r + dt * wet * d.gain)
+            -- Its grip weakens with time, so every drop lets go sooner or
+            -- later: big ones soon, small stubborn ones much later.
+            local grip = math.max(d.grip - d.age * 0.012, 0.7)
+            if d.r >= grip then
+                d.sliding = true
+                d.trailTop = d.y
+                d.trailX = d.x
+                d.trailX = d.x - (course(d, d.y) - d.trailX)
+                d.stuck = rand() * 0.4
+            end
         end
-        -- The trail behind dries from the top (also once the drop has stopped).
+        -- The trail behind dries from the top.
         d.trailTop = math.min(d.trailTop + dt * 6, d.y)
-        -- With little rain, drops dry off.
-        d.dry = math.clamp(d.dry + dt * (0.04 - wet * 0.08), 0, 1)
     end
 
     -- Touching drops merge (a sliding drop swallows what it runs into).
@@ -269,10 +278,10 @@ local function simulate(self: Glass, dt: number)
         i += 1
     end
 
-    -- Drops gone off the bottom or dried off.
+    -- Drops that have drained off the bottom.
     for k = #drops, 1, -1 do
         local d = drops[k]
-        if d.y - d.r > h + 4 or d.dry >= 1 then
+        if d.y - d.r > h + 4 then
             table.remove(drops, k)
         end
     end
@@ -308,13 +317,13 @@ local function writeUniforms(self: Glass)
     -- The part of the offscreen canvas the scene fills, as a fraction of it.
     buffer.writef32(data, 32, 1)
     buffer.writef32(data, 36, 1)
-    buffer.writef32(data, 40, 0)
+    buffer.writef32(data, 40, self.haze)
     buffer.writef32(data, 44, 0)
     for k = 1, MAX_DROPS do
         local o = 48 + (k - 1) * 32
         local d = self.drops[k]
         if d ~= nil then
-            local fade = 1 - d.dry
+            local fade = 1
             buffer.writef32(data, o, d.x)
             buffer.writef32(data, o + 4, d.y)
             buffer.writef32(data, o + 8, d.r * (0.6 + 0.4 * fade))
@@ -337,7 +346,7 @@ local function draw(self: Glass, renderer: Renderer)
     if inst == nil then
         return
     end
-    local raining = self.rain > 0.01 or #self.drops > 0
+    local raining = self.rain > 0.01 or #self.drops > 0 or self.haze > 0.01
     local sc = self.sceneCanvas
     local gpu = self.gpu
     local pipeline = self.pipeline
@@ -406,6 +415,7 @@ return function(context: Context): Layout<Glass>
         time = 0,
         drops = {},
         spawnDebt = 0,
+        haze = 0,
         warmup = 0,
 
         init = init,
