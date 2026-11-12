@@ -25,7 +25,7 @@ struct Drop {
 struct Seg {
     // x0, y0, x1, y1 (points)
     a: vec4<f32>,
-    // x: width; y: dryness 0..1; z: seed
+    // x: width when laid; y: dryness 0..1; z: seed; w: age (s)
     b: vec4<f32>,
 };
 
@@ -47,7 +47,7 @@ struct U {
 // How far (points) from a drop's centre x or a segment's middle x a pixel can
 // still be affected.
 const DROP_REACH: f32 = 18.0;
-const SEG_REACH: f32 = 10.0;
+const SEG_REACH: f32 = 14.0;
 
 @vertex
 fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
@@ -82,9 +82,15 @@ fn scene(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
     return textureSampleLevel(sceneTex, sceneSamp, uv, 0.0);
 }
 
-/// Distance to an irregular drop outline (negative inside).
+/// Distance to an irregular drop outline (negative inside). A stretched
+/// (sliding) drop is a teardrop: blunt and round at the front (bottom), drawn
+/// out upwards into its trail.
 fn dropDist(rel: vec2<f32>, r: f32, stretch: f32, seed: f32) -> f32 {
-    let q = vec2(rel.x, rel.y / stretch);
+    let tail = max(stretch - 1.0, 0.0);
+    let sy = select(1.0 + tail * 0.3, stretch + tail * 1.6, rel.y < 0.0);
+    // Narrower towards the top, like a drop being pulled out behind.
+    let pinch = 1.0 - clamp(-rel.y / (r * sy), 0.0, 1.0) * min(tail * 0.9, 0.35);
+    let q = vec2(rel.x / pinch, rel.y / sy);
     let ang = atan2(q.y, q.x);
     let wob = 0.04 + 0.08 * fract(seed * 7.13);
     let rr = r * (1.0 + wob * (0.6 * sin(2.0 * ang + seed) + 0.4 * sin(3.0 * ang + seed * 1.7)));
@@ -179,8 +185,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         var lw = tw;
         if (tw > 0.0) {
             let f = segField(p, last, c);
-            // A neck: it widens into the drop.
-            lw = mix(tw, r * 0.55, smoothstep(0.6, 1.0, f.z));
+            // The fresh water just behind the head is wide and blends into it.
+            lw = mix(tw, r * 0.85, smoothstep(0.5, 1.0, f.z));
             dl = f.x - lw;
             nx = clamp(f.y / max(lw, 0.1), -1.0, 1.0);
             wiped = max(wiped, smoothstep(lw + 3.0, lw, f.x));
@@ -215,7 +221,10 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let f = segField(p, s.a.xy, s.a.zw);
         let dry = s.b.y;
         let patchy = clamp(((noise(vec2(p.y * 0.15, s.b.z)) * 0.9 + 0.35) - dry * 1.2) * 3.0, 0.0, 1.0);
-        let w = s.b.x * (0.65 + 0.7 * noise(vec2(p.y * 0.12, s.b.z + 3.0))) * patchy * (1.0 - 0.3 * dry);
+        // Laid wide behind the head, the film drains to about half that
+        // within a second or so; then it dries in patches.
+        let drained = mix(1.0, 0.62, smoothstep(0.0, 1.5, s.b.w));
+        let w = s.b.x * drained * (0.8 + 0.4 * noise(vec2(p.y * 0.12, s.b.z + 3.0))) * patchy * (1.0 - 0.3 * dry);
         if (w < 0.1) {
             continue;
         }
@@ -257,13 +266,16 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     var seenA: f32;
     if (onTrail > 0.5) {
         // A trail: a thin cylinder lens.
-        let src = vec2(p.x - trailNx * trailW * 0.6, p.y);
+        // A flat band of water: it magnifies the view a little, its edges
+        // curve down to the glass and darken like a lens rim, and the side
+        // facing the light catches a soft sheen.
+        let src = vec2(p.x - trailNx * trailW * 0.35, p.y - 0.6);
         let seen = scene(src, sizePts);
         seenA = seen.a;
-        col = seen.rgb * 1.03;
-        let lit = exp(-(trailNx + 0.65) * (trailNx + 0.65) / 0.04) * mix(0.28, 0.5, daylight);
-        let shadow = smoothstep(0.5, 1.0, trailNx) * 0.24;
-        col = col * (1.0 - shadow) + vec3(0.95, 0.97, 1.0) * lit;
+        let edge = smoothstep(0.55, 1.0, abs(trailNx));
+        col = seen.rgb * (1.0 - edge * 0.28) * 1.02;
+        let sheen = exp(-(trailNx + 0.45) * (trailNx + 0.45) / 0.06) * mix(0.10, 0.2, daylight);
+        col = col + vec3(0.95, 0.97, 1.0) * sheen;
     } else {
         // A drop: a lens showing the scene upside down and smaller.
         let depth = clamp(-dist / max(radius, 0.3), 0.0, 1.0);

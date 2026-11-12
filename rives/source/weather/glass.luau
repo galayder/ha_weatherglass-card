@@ -95,7 +95,7 @@ local CRITICAL_R = 4.3
 -- Terminal speed (points/s) = SPEED × r² × excess.
 local SPEED = 3.2
 -- Film left behind per point travelled, as volume per (trail width).
-local FILM = 0.16
+local FILM = 0.05
 -- Seconds for the grip to weaken to its floor (keeps the glass clearing).
 local GRIP_FADE = 240
 
@@ -222,8 +222,16 @@ local function newDrop(x: number, y: number, r: number): Drop
     }
 end
 
+-- The settled film's half-width (sets film loss and bead spacing).
 local function trailWidth(d: Drop): number
     return 0.3 * d.r
+end
+
+-- Freshly laid water right behind the head is much wider (about two thirds
+-- of the drop); it narrows to trailWidth as it drains (glass.wgsl narrows
+-- each segment with its age).
+local function freshWidth(d: Drop): number
+    return 0.8 * d.r
 end
 
 -- How far gravity exceeds pinning for drop d where it is (> 0: it slides).
@@ -270,7 +278,7 @@ local function pushSeg(self: Glass, d: Drop)
     end
     table.insert(segs, {
         x0 = d.lastX, y0 = d.lastY, x1 = d.x, y1 = d.y,
-        w = trailWidth(d), born = self.time, life = d.trailLife, seed = d.seed,
+        w = freshWidth(d), born = self.time, life = d.trailLife, seed = d.seed,
     })
     d.lastX = d.x
     d.lastY = d.y
@@ -338,14 +346,14 @@ local function simulate(self: Glass, dt: number)
                     if d.beadIn <= 0 then
                         -- Only a drop big enough to leave a real film sheds
                         -- beads; a bead was part of it, so it is as old.
-                        local br = 0.9 * tw * (0.7 + 0.5 * rand())
+                        local br = 0.55 * tw * (0.7 + 0.5 * rand())
                         if d.r > 2.1 and d.r ^ 3 - br ^ 3 > 0.5 then
                             d.r = (d.r ^ 3 - br ^ 3) ^ (1 / 3)
                             local bead = newDrop(d.x + (rand() - 0.5) * tw, d.y - d.r * 1.3, br)
                             bead.age = d.age
                             table.insert(added, bead)
                         end
-                        d.beadIn = 9 * tw * (0.7 + 0.6 * rand())
+                        d.beadIn = 12 * tw * (0.7 + 0.6 * rand())
                     end
                     if math.abs(d.x - d.lastX) + math.abs(d.y - d.lastY) > 5 then
                         pushSeg(self, d)
@@ -482,7 +490,7 @@ local function writeUniforms(self: Glass)
         if d ~= nil then
             -- Shape: big resting drops sag; moving ones stretch with speed;
             -- a merge leaves a wobble.
-            local stretch = (1 + 0.025 * d.r + math.min(d.vy / 80, 0.45)) * (1 + d.wob * math.sin(d.wobPhase) * 0.5)
+            local stretch = (1 + 0.025 * d.r + (if d.moving then 0.25 + math.min(d.vy / 40, 0.5) else 0)) * (1 + d.wob * math.sin(d.wobPhase) * 0.5)
             buffer.writef32(data, o, d.x)
             buffer.writef32(data, o + 4, d.y)
             buffer.writef32(data, o + 8, d.r)
@@ -491,7 +499,7 @@ local function writeUniforms(self: Glass)
             buffer.writef32(data, o + 16, d.lastX)
             buffer.writef32(data, o + 20, d.lastY)
             buffer.writef32(data, o + 24, d.seed)
-            buffer.writef32(data, o + 28, if d.moving then trailWidth(d) else 0)
+            buffer.writef32(data, o + 28, if d.moving then freshWidth(d) else 0)
         else
             for b = 0, 28, 4 do
                 buffer.writef32(data, o + b, 0)
@@ -510,7 +518,7 @@ local function writeUniforms(self: Glass)
             buffer.writef32(data, o + 16, g.w)
             buffer.writef32(data, o + 20, math.clamp((self.time - g.born) / g.life, 0, 1))
             buffer.writef32(data, o + 24, g.seed)
-            buffer.writef32(data, o + 28, 0)
+            buffer.writef32(data, o + 28, self.time - g.born)
         else
             for b = 0, 28, 4 do
                 buffer.writef32(data, o + b, 0)
