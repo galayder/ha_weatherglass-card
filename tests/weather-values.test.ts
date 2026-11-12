@@ -326,3 +326,20 @@ test("text darkens on bright daytime skies, gradually around sunset, white on st
   expect(sky("sunny", -3)).toBe(0);
   expect(sky("clear-night", -20)).toBe(0);
 });
+
+// Fog can come with any condition: low visibility adds it, the "fog"
+// condition is full fog.
+test("fog amount comes from the fog condition or from low visibility", () => {
+  const fog = (state: string, attributes: Record<string, unknown> = {}) =>
+    buildWeatherValues(fakeHass({ "weather.forecast_home": { state, attributes: { temperature: 3, ...attributes } } }),
+      "weather.forecast_home", undefined).fogAmount;
+  expect(fog("fog")).toBe(1);
+  expect(fog("cloudy")).toBe(0);
+  expect(fog("cloudy", { visibility: 0.4, visibility_unit: "km" })).toBe(1);
+  const mist = fog("rainy", { visibility: 3, visibility_unit: "km" });
+  expect(mist).toBeGreaterThan(0.2);
+  expect(mist).toBeLessThan(0.8);
+  expect(fog("cloudy", { visibility: 12, visibility_unit: "km" })).toBe(0);
+  // Miles are converted: 0.5 mi ≈ 0.8 km is fog.
+  expect(fog("cloudy", { visibility: 0.5, visibility_unit: "mi" })).toBe(1);
+});

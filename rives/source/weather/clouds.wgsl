@@ -595,7 +595,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         let bloom = exp(-edge / (radius * 0.35)) * 0.7;
         let halo = exp(-edge / (radius * 1.6)) * 0.24 + exp(-dist / 190.0) * 0.09;
         let a = clamp(disc + (bloom + halo) * (1.0 - disc), 0.0, 1.0);
-        let col = mix(glowCol, discCol, disc);
+        // Close in, the glow is the disc's colour; it warms only further out,
+        // so no coloured ring shows (through thin cloud especially).
+        let col = mix(glowCol, discCol, max(disc, bloom / 0.7));
         sky = vec4(col * a, a) * sunVis;
     }
     // Moon: a sphere lit by the sun from the direction its phase implies, with

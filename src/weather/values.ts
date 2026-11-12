@@ -67,6 +67,12 @@ export interface WeatherValues {
    * under storm skies.
    */
   textDarkness: number;
+  /**
+   * How foggy, 0..1: 1 for the "fog" condition, otherwise from the entity's
+   * visibility (full fog under 1 km, light mist around 3 km, none from 5 km),
+   * so any condition can come with fog.
+   */
+  fogAmount: number;
   conditionLabel: string;
   location: string;
   temperature: string;
@@ -144,6 +150,7 @@ export function buildWeatherValues(
     sunPath: paths.sun,
     moonPath: paths.moon,
     textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time)),
+    fogAmount: fogAmount(entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     temperature: hasTemperature(entity)
@@ -320,6 +327,21 @@ function dateAttr(entity: HassEntity | undefined, attribute: string): Date | und
   const value = entity?.attributes[attribute];
   const date = typeof value === "string" ? new Date(value) : undefined;
   return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
+
+/** Visibility (km) at or under which it's full fog, and from which there's none. */
+const FOG_VISIBILITY = 1;
+const CLEAR_VISIBILITY = 5;
+const KM_PER = { km: 1, m: 0.001, mi: 1.609344, ft: 0.0003048 } as Record<string, number>;
+
+function fogAmount(entity: HassEntity | undefined): number {
+  if (entity?.state === "fog") return 1;
+  const visibility = entity?.attributes.visibility;
+  if (typeof visibility !== "number" || !Number.isFinite(visibility)) return 0;
+  const unit = typeof entity?.attributes.visibility_unit === "string" ? entity.attributes.visibility_unit : "km";
+  const km = visibility * (KM_PER[unit] ?? 1);
+  const x = Math.min(1, Math.max(0, (CLEAR_VISIBILITY - km) / (CLEAR_VISIBILITY - FOG_VISIBILITY)));
+  return Math.round(x * x * (3 - 2 * x) * 1000) / 1000;
 }
 
 /** Conditions whose daytime sky is dark enough for white text. */

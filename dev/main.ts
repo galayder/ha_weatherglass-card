@@ -49,6 +49,7 @@ const state = {
   wind: 7.6,
   bearing: 283,
   humidity: 85,
+  visibility: 10,
   pressure: 1029.5,
   uv: 2,
   phase: moonPhase(new Date()),
@@ -147,6 +148,8 @@ function buildHass(): HomeAssistant {
       temperature: state.temperature,
       temperature_unit: "°C",
       humidity: state.humidity,
+      visibility: state.visibility,
+      visibility_unit: "km",
       pressure: state.pressure,
       pressure_unit: "hPa",
       wind_speed: state.wind,
@@ -351,6 +354,7 @@ const details = group("Wind, air, sky");
 slider(details, "wind", "Wind speed", 0, 120, 0.5, (v) => `${v} km/h`);
 slider(details, "bearing", "Wind from", 0, 359, 1, (v) => `${v}°`);
 slider(details, "humidity", "Humidity", 0, 100, 1, (v) => `${v}%`);
+slider(details, "visibility", "Visibility", 0, 20, 0.1, (v) => `${v} km`);
 slider(details, "pressure", "Pressure", 960, 1050, 0.5, (v) => `${v}`);
 slider(details, "uv", "UV index", 0, 11, 1);
 

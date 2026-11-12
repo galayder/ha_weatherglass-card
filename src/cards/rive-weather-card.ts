@@ -244,6 +244,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunElevation", v.sunElevation);
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
+    this.setVmNumber("fogAmount", v.fogAmount);
     this.inkFade.to(v.textDarkness);
     this.writePillLight(v);
     v.days.forEach((day, i) => {

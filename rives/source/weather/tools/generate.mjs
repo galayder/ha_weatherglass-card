@@ -218,8 +218,8 @@ const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
 // View-model paths the scene and icons bind to. Both artboards share the
 // scene, so this is switched before each one is built.
-const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630", sun: "0:600-0:638", sunPath: "0:600-0:639", moonPath: "0:600-0:640" };
-const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640", sun: "0:1600-0:1641", sunPath: "0:1600-0:1642", moonPath: "0:1600-0:1643" };
+const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630", sun: "0:600-0:638", sunPath: "0:600-0:639", moonPath: "0:600-0:640", fog: "0:600-0:649" };
+const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640", sun: "0:1600-0:1641", sunPath: "0:1600-0:1642", moonPath: "0:1600-0:1643", fog: "0:1600-0:1644" };
 let VM = CARD_VM;
 const bindOpacity = (path, converter) =>
   `<DataBindContext sourcePathIds="${path}" propertyKey="18" converterId="${converter}"/>`;
@@ -415,7 +415,7 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("rain", VM.cond, setConverter.rain)}
         ${scriptInput("pour", VM.cond, setConverter.pour)}
         ${scriptInput("snow", VM.cond, setConverter.snow)}
-        ${scriptInput("fog", VM.cond, setConverter.fog)}
+        ${scriptInput("fog", VM.fog, EASE)}
         <ScriptInputNumber propertyValue="0" name="flash" id="${cloudFlashInput}"/>
         ${scriptInput("sunElevation", VM.sun, EASE)}
         ${scriptInput("sunPath", VM.sunPath, EASE)}
@@ -1234,7 +1234,10 @@ const timePreset = (label, tod, elevation, sunPath, moonPath, night, text, rimSt
 ], selectedWhen(PG_W(639), sunPath));
 
 const playgroundControls = [
-  section("Condition", CONDS.map((c, i) => chip(PG_LABELS[c], [write.enum(601, condId(c)), write.string(603, PG_LABELS[c])],
+  // A condition brings its own fog (only "Fog" has any); the Fog row below
+  // adds mist or fog to any condition, as low visibility does on the card.
+  section("Condition", CONDS.map((c, i) => chip(PG_LABELS[c], [write.enum(601, condId(c)), write.string(603, PG_LABELS[c]),
+    write.number(649, c === "fog" ? 1 : 0)],
     selectedWhen(PG_W(601), i, true)))),
   section("Time of day", [
     timePreset("Morning", "morning", 5, 0.08, 1.3, false, DARK_TEXT, ["6AFFCCA8", "38A89CE8", 0.9]),
@@ -1248,6 +1251,8 @@ const playgroundControls = [
     chip(l, [write.number(608, v)], selectedWhen(PG_W(608), v)))),
   section("Moon position", [["Rising", 0.1], ["High", 0.5], ["Setting", 0.9]].map(([l, v]) =>
     chip(l, [write.number(640, v)], selectedWhen(PG_W(640), v)))),
+  section("Fog", [["None", 0], ["Mist", 0.5], ["Fog", 1]].map(([l, v]) =>
+    chip(l, [write.number(649, v)], selectedWhen(PG_W(649), v)))),
   section("Wind", [["Calm", 0], ["Light", 8], ["Breeze", 25], ["Gale", 70]].map(([l, v]) =>
     chip(l, [write.number(607, v), write.string(631, `${v} km/h`)], selectedWhen(PG_W(607), v)))),
   section("Text", [
@@ -1261,9 +1266,9 @@ const playground = (() => {
   const bgs = id();
   const col = id();
   const cols = id();
-  return `<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1200" y="0" width="420" height="680" name="Playground" id="0:1804">
+  return `<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1200" y="0" width="420" height="730" name="Playground" id="0:1804">
     <LayoutComponentStyle name="Playground Artboard Style" id="0:1803"/>
-    <LayoutComponent clip="true" width="420" height="680" styleId="${bgs}" name="Panel" id="${bg}">
+    <LayoutComponent clip="true" width="420" height="730" styleId="${bgs}" name="Panel" id="${bg}">
         <LayoutComponentStyle flexDirectionValue="column" gapVertical="12"
             paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${bgs}"/>
@@ -1374,6 +1379,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyBoolean name="showDetails" id="0:636"/>
     <ViewModelPropertyString name="uvLabel" id="0:637"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
+    <ViewModelPropertyNumber name="fogAmount" id="0:649"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -1405,6 +1411,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:636"/>
         <ViewModelInstanceString propertyValue="UV" viewModelPropertyId="0:637"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:649"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
@@ -1429,6 +1436,7 @@ ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue=
     <ViewModelPropertyNumber name="moonPhase" id="0:1607"/>
     <ViewModelPropertyEnumCustom enumId="0:820" name="timeOfDay" id="0:1640"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:1641"/>
+    <ViewModelPropertyNumber name="fogAmount" id="0:1644"/>
     <ViewModelPropertyNumber name="sunPath" id="0:1642"/>
     <ViewModelPropertyNumber name="moonPath" id="0:1643"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour${i}" id="0:${1610 + i}"/>`).join("\n")}
@@ -1446,6 +1454,7 @@ ${DETAIL_STRINGS.map(([name, n]) => `    <ViewModelPropertyString name="${name}"
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:1607"/>
         <ViewModelInstanceEnum propertyValue="0:822" viewModelPropertyId="0:1640"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:1641"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1644"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1642"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:1643"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${720 + i}" viewModelPropertyId="0:${1610 + i}"/>`).join("\n")}

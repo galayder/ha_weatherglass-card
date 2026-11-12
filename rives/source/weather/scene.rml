@@ -1374,7 +1374,7 @@
             <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2024"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="fog">
-            <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2012"/>
+            <DataBindContext sourcePathIds="0:600-0:649" propertyKey="243" converterId="0:2000"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="flash" id="0:2771"/>
         <ScriptInputNumber propertyValue="0" name="sunElevation">
@@ -4232,7 +4232,7 @@
             <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2024"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="fog">
-            <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2012"/>
+            <DataBindContext sourcePathIds="0:1600-0:1644" propertyKey="243" converterId="0:2000"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="flash" id="0:3973"/>
         <ScriptInputNumber propertyValue="0" name="sunElevation">
@@ -4470,29 +4470,29 @@
     </LayoutComponent>
 
     <StateMachine name="Details SM" id="0:1502">
-            <StateMachineLayer name="Sun Spin" id="0:4257">
+            <StateMachineLayer name="Sun Spin" id="0:4278">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4256"/></EntryState>
-                <AnimationState x="200" animationId="0:2796" id="0:4256"/>
+                <EntryState><StateTransition stateToId="0:4277"/></EntryState>
+                <AnimationState x="200" animationId="0:2796" id="0:4277"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Cloud Bob" id="0:4259">
+            <StateMachineLayer name="Cloud Bob" id="0:4280">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4258"/></EntryState>
-                <AnimationState x="200" animationId="0:2797" id="0:4258"/>
+                <EntryState><StateTransition stateToId="0:4279"/></EntryState>
+                <AnimationState x="200" animationId="0:2797" id="0:4279"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Glow Pulse" id="0:4261">
+            <StateMachineLayer name="Glow Pulse" id="0:4282">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4260"/></EntryState>
-                <AnimationState x="200" animationId="0:2798" id="0:4260"/>
+                <EntryState><StateTransition stateToId="0:4281"/></EntryState>
+                <AnimationState x="200" animationId="0:2798" id="0:4281"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Lightning" id="0:4263">
+            <StateMachineLayer name="Lightning" id="0:4284">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4262"/></EntryState>
-                <AnimationState x="200" animationId="0:2799" id="0:4262"/>
+                <EntryState><StateTransition stateToId="0:4283"/></EntryState>
+                <AnimationState x="200" animationId="0:2799" id="0:4283"/>
             </StateMachineLayer>
     </StateMachine>
     <LinearAnimation loopValue="loop" duration="1800" name="Sun Spin" id="0:2796">
@@ -4829,20 +4829,20 @@
     </LinearAnimation>
 </Artboard>
 
-<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="0:1800" viewModelInstanceId="0:1850" x="1200" y="0" width="420" height="680" name="Playground" id="0:1804">
+<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="0:1800" viewModelInstanceId="0:1850" x="1200" y="0" width="420" height="730" name="Playground" id="0:1804">
     <LayoutComponentStyle name="Playground Artboard Style" id="0:1803"/>
-    <LayoutComponent clip="true" width="420" height="680" styleId="0:4253" name="Panel" id="0:4252">
+    <LayoutComponent clip="true" width="420" height="730" styleId="0:4274" name="Panel" id="0:4273">
         <LayoutComponentStyle flexDirectionValue="column" gapVertical="12"
             paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
-            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4253"/>
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4274"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
         <NestedArtboardLayout artboardId="0:2" dataBindPathIds="0:1800-0:1801"
             instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
             <NestedStateMachine animationId="0:7" name="Weather SM" id="0:1806"/>
         </NestedArtboardLayout>
-        <LayoutComponent clip="false" styleId="0:4255" name="Controls" id="0:4254">
+        <LayoutComponent clip="false" styleId="0:4276" name="Controls" id="0:4275">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
-                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="0:4255"/>
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="0:4276"/>
             <LayoutComponent clip="false" styleId="0:4088" name="Condition" id="0:4090">
     <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
         layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Condition Style" id="0:4088"/>
@@ -5554,24 +5554,102 @@
 </LayoutComponent>
     </LayoutComponent>
 </LayoutComponent>
-            <LayoutComponent clip="false" styleId="0:4229" name="Wind" id="0:4231">
+            <LayoutComponent clip="false" styleId="0:4222" name="Fog" id="0:4224">
     <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
-        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Style" id="0:4229"/>
-    <Text wrapValue="noWrap" name="Wind Title" id="0:4233">
-    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wind Title Layout"/>
-    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Wind Title Style" id="0:4232">
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Fog Style" id="0:4222"/>
+    <Text wrapValue="noWrap" name="Fog Title" id="0:4226">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Fog Title Layout"/>
+    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Fog Title Style" id="0:4225">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4232" text="WIND" name="Wind Title Run"/>
+    <TextValueRun styleId="0:4225" text="FOG" name="Fog Title Run"/>
 </Text>
-    <LayoutComponent clip="false" styleId="0:4230" name="Wind Chips" id="0:4234">
+    <LayoutComponent clip="false" styleId="0:4223" name="Fog Chips" id="0:4227">
         <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
-            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Chips Style" id="0:4230"/>
-        <LayoutComponent clip="false" styleId="0:4207" name="Chip Calm" id="0:4206">
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Fog Chips Style" id="0:4223"/>
+        <LayoutComponent clip="false" styleId="0:4207" name="Chip None" id="0:4206">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Calm Style" id="0:4207"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip None Style" id="0:4207"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4130"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4130"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="None Label" id="0:4210">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="None Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="None Label Style" id="0:4209">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4209" text="None" name="None Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4212" name="Chip Mist" id="0:4211">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Mist Style" id="0:4212"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4100"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4100"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Mist Label" id="0:4215">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Mist Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Mist Label Style" id="0:4214">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4214" text="Mist" name="Mist Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4218" name="Chip Fog" id="0:4217">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Fog Style" id="0:4218"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4216"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="46" converterId="0:4216"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Fog Label" id="0:4221">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Fog Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Fog Label Style" id="0:4220">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4220" text="Fog" name="Fog Label Run"/>
+</Text>
+</LayoutComponent>
+    </LayoutComponent>
+</LayoutComponent>
+            <LayoutComponent clip="false" styleId="0:4251" name="Wind" id="0:4253">
+    <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Style" id="0:4251"/>
+    <Text wrapValue="noWrap" name="Wind Title" id="0:4255">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wind Title Layout"/>
+    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Wind Title Style" id="0:4254">
+        <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4254" text="WIND" name="Wind Title Run"/>
+</Text>
+    <LayoutComponent clip="false" styleId="0:4252" name="Wind Chips" id="0:4256">
+        <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Chips Style" id="0:4252"/>
+        <LayoutComponent clip="false" styleId="0:4229" name="Chip Calm" id="0:4228">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Calm Style" id="0:4229"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
     <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4130"/>
@@ -5580,97 +5658,97 @@
     <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4130"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Calm Label" id="0:4210">
+    <Text wrapValue="noWrap" name="Calm Label" id="0:4232">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Calm Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Calm Label Style" id="0:4209">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Calm Label Style" id="0:4231">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4209" text="Calm" name="Calm Label Run"/>
+    <TextValueRun styleId="0:4231" text="Calm" name="Calm Label Run"/>
 </Text>
 </LayoutComponent>
-        <LayoutComponent clip="false" styleId="0:4213" name="Chip Light" id="0:4212">
+        <LayoutComponent clip="false" styleId="0:4235" name="Chip Light" id="0:4234">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Light Style" id="0:4213"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Light Style" id="0:4235"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
-    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4211"/>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4233"/>
         <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
     </LinearGradient></Fill>
-    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4211"/>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4233"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Light Label" id="0:4216">
+    <Text wrapValue="noWrap" name="Light Label" id="0:4238">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Light Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Light Label Style" id="0:4215">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Light Label Style" id="0:4237">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4215" text="Light" name="Light Label Run"/>
+    <TextValueRun styleId="0:4237" text="Light" name="Light Label Run"/>
 </Text>
 </LayoutComponent>
-        <LayoutComponent clip="false" styleId="0:4219" name="Chip Breeze" id="0:4218">
+        <LayoutComponent clip="false" styleId="0:4241" name="Chip Breeze" id="0:4240">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Breeze Style" id="0:4219"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Breeze Style" id="0:4241"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
-    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4217"/>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4239"/>
         <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
     </LinearGradient></Fill>
-    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4217"/>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4239"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Breeze Label" id="0:4222">
+    <Text wrapValue="noWrap" name="Breeze Label" id="0:4244">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Breeze Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Breeze Label Style" id="0:4221">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Breeze Label Style" id="0:4243">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4221" text="Breeze" name="Breeze Label Run"/>
+    <TextValueRun styleId="0:4243" text="Breeze" name="Breeze Label Run"/>
 </Text>
 </LayoutComponent>
-        <LayoutComponent clip="false" styleId="0:4225" name="Chip Gale" id="0:4224">
+        <LayoutComponent clip="false" styleId="0:4247" name="Chip Gale" id="0:4246">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Gale Style" id="0:4225"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Gale Style" id="0:4247"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
-    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4223"/>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4245"/>
         <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
     </LinearGradient></Fill>
-    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4223"/>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="46" converterId="0:4245"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Gale Label" id="0:4228">
+    <Text wrapValue="noWrap" name="Gale Label" id="0:4250">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Gale Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Gale Label Style" id="0:4227">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Gale Label Style" id="0:4249">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4227" text="Gale" name="Gale Label Run"/>
+    <TextValueRun styleId="0:4249" text="Gale" name="Gale Label Run"/>
 </Text>
 </LayoutComponent>
     </LayoutComponent>
 </LayoutComponent>
-            <LayoutComponent clip="false" styleId="0:4246" name="Text" id="0:4248">
+            <LayoutComponent clip="false" styleId="0:4267" name="Text" id="0:4269">
     <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
-        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Text Style" id="0:4246"/>
-    <Text wrapValue="noWrap" name="Text Title" id="0:4250">
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Text Style" id="0:4267"/>
+    <Text wrapValue="noWrap" name="Text Title" id="0:4271">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Text Title Layout"/>
-    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Text Title Style" id="0:4249">
+    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Text Title Style" id="0:4270">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4249" text="TEXT" name="Text Title Run"/>
+    <TextValueRun styleId="0:4270" text="TEXT" name="Text Title Run"/>
 </Text>
-    <LayoutComponent clip="false" styleId="0:4247" name="Text Chips" id="0:4251">
+    <LayoutComponent clip="false" styleId="0:4268" name="Text Chips" id="0:4272">
         <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
-            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Text Chips Style" id="0:4247"/>
-        <LayoutComponent clip="false" styleId="0:4236" name="Chip Dark text" id="0:4235">
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Text Chips Style" id="0:4268"/>
+        <LayoutComponent clip="false" styleId="0:4258" name="Chip Dark text" id="0:4257">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Dark text Style" id="0:4236"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Dark text Style" id="0:4258"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
     <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4130"/>
@@ -5679,33 +5757,33 @@
     <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4130"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Dark text Label" id="0:4239">
+    <Text wrapValue="noWrap" name="Dark text Label" id="0:4261">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Dark text Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Dark text Label Style" id="0:4238">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Dark text Label Style" id="0:4260">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4238" text="Dark text" name="Dark text Label Run"/>
+    <TextValueRun styleId="0:4260" text="Dark text" name="Dark text Label Run"/>
 </Text>
 </LayoutComponent>
-        <LayoutComponent clip="false" styleId="0:4242" name="Chip Light text" id="0:4241">
+        <LayoutComponent clip="false" styleId="0:4263" name="Chip Light text" id="0:4262">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
         paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
         cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
-        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Light text Style" id="0:4242"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Light text Style" id="0:4263"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
-    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4240"/>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4216"/>
         <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
     </LinearGradient></Fill>
-    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4240"/>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="46" converterId="0:4216"/>
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>
-    <Text wrapValue="noWrap" name="Light text Label" id="0:4245">
+    <Text wrapValue="noWrap" name="Light text Label" id="0:4266">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Light text Label Layout"/>
-    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Light text Label Style" id="0:4244">
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Light text Label Style" id="0:4265">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
     </TextStylePaint>
-    <TextValueRun styleId="0:4244" text="Light text" name="Light text Label Run"/>
+    <TextValueRun styleId="0:4265" text="Light text" name="Light text Label Run"/>
 </Text>
 </LayoutComponent>
     </LayoutComponent>
@@ -5717,62 +5795,77 @@
         <StateMachineListenerSingle targetId="0:3985" listenerTypeValue="click" name="Sunny" id="0:3987">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:801"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Sunny"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:3992" listenerTypeValue="click" name="Clear night" id="0:3994">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:802"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Clear night"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:3999" listenerTypeValue="click" name="Partly cloudy" id="0:4001">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:803"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Partly cloudy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4006" listenerTypeValue="click" name="Cloudy" id="0:4008">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:804"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Cloudy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4013" listenerTypeValue="click" name="Fog" id="0:4015">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:805"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Fog"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4020" listenerTypeValue="click" name="Rainy" id="0:4022">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:806"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Rainy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4027" listenerTypeValue="click" name="Pouring" id="0:4029">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:807"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Pouring"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4034" listenerTypeValue="click" name="Snowy" id="0:4036">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:808"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Snowy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4041" listenerTypeValue="click" name="Sleet" id="0:4043">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:809"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Sleet"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4048" listenerTypeValue="click" name="Hail" id="0:4050">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:810"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Hail"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4055" listenerTypeValue="click" name="Lightning" id="0:4057">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:811"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Lightning"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4062" listenerTypeValue="click" name="Thunderstorm" id="0:4064">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:812"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Thunderstorm"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4069" listenerTypeValue="click" name="Windy" id="0:4071">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:813"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Windy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4076" listenerTypeValue="click" name="Windy, cloudy" id="0:4078">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:814"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Windy, cloudy"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4083" listenerTypeValue="click" name="Exceptional" id="0:4085">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:815"><DataBindContext sourcePathIds="0:1800-0:1801-0:601" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="Exceptional"><DataBindContext sourcePathIds="0:1800-0:1801-0:603" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="0:4095" listenerTypeValue="click" name="Morning" id="0:4097">
         <ListenerViewModelChange><BindablePropertyEnum propertyValue="0:821"><DataBindContext sourcePathIds="0:1800-0:1801-0:630" propertyKey="637" direction="true"/></BindablePropertyEnum></ListenerViewModelChange>
@@ -5872,28 +5965,37 @@
         <StateMachineListenerSingle targetId="0:4195" listenerTypeValue="click" name="Setting" id="0:4197">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="0.9"><DataBindContext sourcePathIds="0:1800-0:1801-0:640" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4206" listenerTypeValue="click" name="Calm" id="0:4208">
+        <StateMachineListenerSingle targetId="0:4206" listenerTypeValue="click" name="None" id="0:4208">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4211" listenerTypeValue="click" name="Mist" id="0:4213">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0.5"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4217" listenerTypeValue="click" name="Fog" id="0:4219">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="0:1800-0:1801-0:649" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4228" listenerTypeValue="click" name="Calm" id="0:4230">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="0 km/h"><DataBindContext sourcePathIds="0:1800-0:1801-0:631" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4212" listenerTypeValue="click" name="Light" id="0:4214">
+        <StateMachineListenerSingle targetId="0:4234" listenerTypeValue="click" name="Light" id="0:4236">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="8"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="8 km/h"><DataBindContext sourcePathIds="0:1800-0:1801-0:631" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4218" listenerTypeValue="click" name="Breeze" id="0:4220">
+        <StateMachineListenerSingle targetId="0:4240" listenerTypeValue="click" name="Breeze" id="0:4242">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="25"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="25 km/h"><DataBindContext sourcePathIds="0:1800-0:1801-0:631" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4224" listenerTypeValue="click" name="Gale" id="0:4226">
+        <StateMachineListenerSingle targetId="0:4246" listenerTypeValue="click" name="Gale" id="0:4248">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="70"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="70 km/h"><DataBindContext sourcePathIds="0:1800-0:1801-0:631" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4235" listenerTypeValue="click" name="Dark text" id="0:4237">
+        <StateMachineListenerSingle targetId="0:4257" listenerTypeValue="click" name="Dark text" id="0:4259">
         <ListenerViewModelChange><BindablePropertyColor propertyValue="FF1A2230"><DataBindContext sourcePathIds="0:1800-0:1801-0:643" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyColor propertyValue="C21A2230"><DataBindContext sourcePathIds="0:1800-0:1801-0:644" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
-        <StateMachineListenerSingle targetId="0:4241" listenerTypeValue="click" name="Light text" id="0:4243">
+        <StateMachineListenerSingle targetId="0:4262" listenerTypeValue="click" name="Light text" id="0:4264">
         <ListenerViewModelChange><BindablePropertyColor propertyValue="FFFFFFFF"><DataBindContext sourcePathIds="0:1800-0:1801-0:643" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyColor propertyValue="D9FFFFFF"><DataBindContext sourcePathIds="0:1800-0:1801-0:644" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="0:1800-0:1808" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
@@ -8635,7 +8737,32 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
-<DataConverterFormula name="Equals 8" id="0:4211">
+<DataConverterFormula name="Equals 1" id="0:4216">
+    <FormulaTokenFunction functionType="0"/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenFunction functionType="1"/>
+    <FormulaTokenValue operationValue="0"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenParenthesisOpen/>
+    <FormulaTokenFunction functionType="5"/>
+    <FormulaTokenFunction functionType="6"/>
+    <FormulaTokenInput/>
+    <FormulaTokenOperation operationType="1"/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenValue operationValue="2"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenOperation operationType="2"/>
+    <FormulaTokenValue operationValue="100"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>
+</DataConverterFormula>
+<DataConverterFormula name="Equals 8" id="0:4233">
     <FormulaTokenFunction functionType="0"/>
     <FormulaTokenValue operationValue="1"/>
     <FormulaTokenArgumentSeparator/>
@@ -8660,7 +8787,7 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
-<DataConverterFormula name="Equals 25" id="0:4217">
+<DataConverterFormula name="Equals 25" id="0:4239">
     <FormulaTokenFunction functionType="0"/>
     <FormulaTokenValue operationValue="1"/>
     <FormulaTokenArgumentSeparator/>
@@ -8685,7 +8812,7 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
-<DataConverterFormula name="Equals 70" id="0:4223">
+<DataConverterFormula name="Equals 70" id="0:4245">
     <FormulaTokenFunction functionType="0"/>
     <FormulaTokenValue operationValue="1"/>
     <FormulaTokenArgumentSeparator/>
@@ -8700,31 +8827,6 @@
     <FormulaTokenInput/>
     <FormulaTokenOperation operationType="1"/>
     <FormulaTokenValue operationValue="70"/>
-    <FormulaTokenArgumentSeparator/>
-    <FormulaTokenValue operationValue="2"/>
-    <FormulaTokenParenthesisClose/>
-    <FormulaTokenParenthesisClose/>
-    <FormulaTokenOperation operationType="2"/>
-    <FormulaTokenValue operationValue="100"/>
-    <FormulaTokenParenthesisClose/>
-    <FormulaTokenParenthesisClose/>
-    <FormulaTokenParenthesisClose/>
-</DataConverterFormula>
-<DataConverterFormula name="Equals 1" id="0:4240">
-    <FormulaTokenFunction functionType="0"/>
-    <FormulaTokenValue operationValue="1"/>
-    <FormulaTokenArgumentSeparator/>
-    <FormulaTokenFunction functionType="1"/>
-    <FormulaTokenValue operationValue="0"/>
-    <FormulaTokenArgumentSeparator/>
-    <FormulaTokenValue operationValue="1"/>
-    <FormulaTokenOperation operationType="1"/>
-    <FormulaTokenParenthesisOpen/>
-    <FormulaTokenFunction functionType="5"/>
-    <FormulaTokenFunction functionType="6"/>
-    <FormulaTokenInput/>
-    <FormulaTokenOperation operationType="1"/>
-    <FormulaTokenValue operationValue="1"/>
     <FormulaTokenArgumentSeparator/>
     <FormulaTokenValue operationValue="2"/>
     <FormulaTokenParenthesisClose/>
@@ -8900,6 +9002,7 @@
     <ViewModelPropertyBoolean name="showDetails" id="0:636"/>
     <ViewModelPropertyString name="uvLabel" id="0:637"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
+    <ViewModelPropertyNumber name="fogAmount" id="0:649"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -8941,6 +9044,7 @@
         <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="0:636"/>
         <ViewModelInstanceString propertyValue="UV" viewModelPropertyId="0:637"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:649"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
@@ -8975,6 +9079,7 @@
     <ViewModelPropertyNumber name="moonPhase" id="0:1607"/>
     <ViewModelPropertyEnumCustom enumId="0:820" name="timeOfDay" id="0:1640"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:1641"/>
+    <ViewModelPropertyNumber name="fogAmount" id="0:1644"/>
     <ViewModelPropertyNumber name="sunPath" id="0:1642"/>
     <ViewModelPropertyNumber name="moonPath" id="0:1643"/>
     <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour1" id="0:1611"/>
@@ -9011,6 +9116,7 @@
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:1607"/>
         <ViewModelInstanceEnum propertyValue="0:822" viewModelPropertyId="0:1640"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:1641"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1644"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1642"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:1643"/>
         <ViewModelInstanceViewModel propertyValue="0:721" viewModelPropertyId="0:1611"/>
