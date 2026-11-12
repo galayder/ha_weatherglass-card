@@ -136,7 +136,7 @@ ${terms.join("\n    <FormulaTokenOperation operationType=\"0\"/>\n")}
 
 // How much of the sky is cloud, and how stormy the clouds look, per condition.
 const CLOUD_COVERAGE = weightedConverter("Cloud Coverage", {
-  partlyCloudy: 0.42, cloudy: 0.85, fog: 0.55, rainy: 0.9, pouring: 1, snowy: 0.8,
+  partlyCloudy: 0.42, cloudy: 0.85, fog: 0.2, rainy: 0.9, pouring: 1, snowy: 0.8,
   snowyRainy: 0.9, hail: 0.9, lightning: 0.92, lightningRainy: 1, windy: 0.25,
   windyVariant: 0.6, exceptional: 0.75,
 });
@@ -242,7 +242,6 @@ const resetAnims = () => {
   bob: anim("Cloud Bob", 240),
   glow: anim("Glow Pulse", 360),
   flash: anim("Lightning", 420),
-  fog: anim("Fog Drift", 960),
   };
 };
 resetAnims();
@@ -363,12 +362,7 @@ const nightSky = node("Night Sky", `${bindOpacity(VM.sun, NIGHT_SKY)}${moonlessD
 
 // Rain and snow are drawn by the cloud shader (clouds.wgsl), with depth.
 
-// Fog bands
-const fogInner = id();
-key(A.fog, fogInner, "x", [[0, -40], [480, 40], [960, -40]]);
-const fog = node("Fog", `${showFor("fog")}
-    ${node("Fog Drift", [55, 100, 145, 190].map((y, i) =>
-      shape(`Band ${i + 1}`, rect(-80 + r(-30, 30), y, W + 160, 26, 13) + softFill("59EEF1F4", 16))).join("\n    "), "", fogInner)}`);
+// Fog is drawn by the cloud shader: an even veil over the scene.
 
 // Lightning: the bolts themselves are drawn by the cloud shader (a new
 // branching channel for every strike), lit through the clouds; the shader's
@@ -421,6 +415,7 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("rain", VM.cond, setConverter.rain)}
         ${scriptInput("pour", VM.cond, setConverter.pour)}
         ${scriptInput("snow", VM.cond, setConverter.snow)}
+        ${scriptInput("fog", VM.cond, setConverter.fog)}
         <ScriptInputNumber propertyValue="0" name="flash" id="${cloudFlashInput}"/>
         ${scriptInput("sunElevation", VM.sun, EASE)}
         ${scriptInput("sunPath", VM.sunPath, EASE)}
@@ -438,7 +433,6 @@ return absBox("Scene", `
     <Fill name="Base">${`<SolidColor colorValue="FF4A5868" name="C"/>`}</Fill>
     ${scrim}
     ${lightning}
-    ${node("FX Front", fog)}
     ${clouds}
     ${nightSky}
     ${blueSky}

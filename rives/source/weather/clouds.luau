@@ -23,6 +23,7 @@ type Clouds = {
     rain: Input<number>,
     pour: Input<number>,
     snow: Input<number>,
+    fog: Input<number>,
     wind: Input<number>,
 
     canvas: GPUCanvas?,
@@ -187,7 +188,7 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 80, rainSlant(self.wind))
     buffer.writef32(data, 84, self.strike)
     buffer.writef32(data, 88, self.skyAngle)
-    buffer.writef32(data, 92, 0)
+    buffer.writef32(data, 92, math.clamp(self.fog, 0, 1))
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -222,6 +223,7 @@ return function(context: Context): Layout<Clouds>
         rain = 0,
         pour = 0,
         snow = 0,
+        fog = 0,
         wind = -1,
         canvas = nil,
         pipeline = nil,

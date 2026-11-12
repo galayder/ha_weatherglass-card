@@ -32,6 +32,7 @@ struct U {
     // x: how far rain slants sideways per point fallen (from the wind)
     // y: lightning strike number (a new bolt shape and place for each strike)
     // z: night sky base angle (radians; the dome turns with the moon from there)
+    // w: fog 0..1
     f: vec4<f32>,
 };
 
@@ -474,6 +475,24 @@ fn moonAlbedo(q: vec2<f32>) -> f32 {
     return albedo;
 }
 
+// ---- fog -----------------------------------------------------------------------------
+/// An even, milky veil over the whole scene: a little denser towards the
+/// ground, with only a faint, very slow drift so it never looks streaky. Lit
+/// by the sky: pale grey by day, warm in twilight, dim blue-grey at night.
+fn fogVeil(p: vec2<f32>, height: f32, t: f32, amount: f32, elevation: f32, twilight: f32, illum: f32) -> vec4<f32> {
+    if (amount < 0.001) {
+        return vec4(0.0);
+    }
+    let daylight = smoothstep(-6.0, 4.0, elevation);
+    let nightCol = vec3(0.20, 0.23, 0.29) * (0.75 + 0.25 * illum);
+    let dayCol = mix(vec3(0.80, 0.82, 0.85), vec3(0.92, 0.82, 0.72), twilight * 0.6);
+    let col = mix(nightCol, dayCol, daylight);
+    let depth = 0.52 + 0.28 * smoothstep(0.05, 1.0, p.y / height);
+    let drift = fbm(vec2((p.x - t * 2.5) * 0.004, p.y * 0.006 + 3.7), 3) - 0.5;
+    let a = clamp(amount * depth * (1.0 + drift * 0.12), 0.0, 1.0);
+    return vec4(col * a, a);
+}
+
 // The sun and moon travel an arc across the card: rising at the left edge just
 // above the forecast row, over the top centre, setting at the right edge.
 // `t` is 0 at rise, 0.5 at the top, 1 at set; past either end the light sinks
@@ -514,7 +533,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let overcast = 1.0 - darkness * 0.85 - smoothstep(0.7, 1.0, coverage) * 0.5;
     // Through a veil of cloud the sun / moon is a diffuse bright patch, not a
     // crisp disc: its edge (and the moon's surface) blur as coverage rises.
-    let veil = smoothstep(0.3, 0.8, coverage);
+    // Fog veils them the same way.
+    let veil = max(smoothstep(0.3, 0.8, coverage), clamp(u.f.w, 0.0, 1.0) * 0.85);
     // The sun's disc is gone once it has set (its afterglow is in the sky
     // gradient); the moon is up from around sunset, so blue hour has it.
     let sunVis = smoothstep(-1.0, 0.8, elevation) * max(overcast, 0.0);
@@ -550,7 +570,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     var sky = vec4(0.0);
     // Night sky: comes out as twilight deepens; haze and a bright moon wash
     // out the faint part (clouds simply cover it).
-    let starsOut = (1.0 - smoothstep(-10.0, -3.0, elevation)) * (1.0 - veil * 0.85) * (1.0 - darkness * 0.8);
+    let starsOut = (1.0 - smoothstep(-10.0, -3.0, elevation)) * (1.0 - veil * 0.85) * (1.0 - darkness * 0.8)
+                 * (1.0 - clamp(u.f.w, 0.0, 1.0));
     if (starsOut > 0.001) {
         sky = nightSkyLight(p, size, starsOut, illum, u.e.w, 1.0 / ppp);
     }
@@ -643,8 +664,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     if (flareStrength > 0.01) {
         flare = lensFlare(p, size, sunPos, flareStrength);
     }
+    let fogLayer = fogVeil(p, height, t, clamp(u.f.w, 0.0, 1.0), elevation, twilight, illum);
     if (coverage <= 0.001) {
-        return over(precip, over(flare, sky));
+        return over(precip, over(fogLayer, over(flare, sky)));
     }
 
     // ---- cloud colours ----------------------------------------------------------
@@ -713,5 +735,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     if (flash > 0.01) {
         bolt = lightningBolt(p, size, u.f.y, flash, 1.0 / ppp);
     }
-    return over(precip, over(flare, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky)))));
+    return over(precip, over(fogLayer, over(flare, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky))))));
 }
