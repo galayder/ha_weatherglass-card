@@ -203,13 +203,14 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         let slope = 1.0 - depthIn;                           // steepest at the rim
         let bend = pow(slope, 2.2) * 10.0;
         let fringe = pow(slope, 4.0) * 1.2;
-        // What's behind the pill: the window (its print and the wet world).
+        // What's behind the pill (the wet world) is bent; the pill's own icon
+        // and text lie on top of it and are not (the print layer has nothing
+        // else under a pill).
         let q = p + n * bend;
-        let behindPill = over(face(q, sizePts), waterAt(q, sizePts, px, daylight));
+        let behindPill = waterAt(q, sizePts, px, daylight);
         let qr = p + n * (bend - fringe);
         let qb = p + n * (bend + fringe);
-        var col = vec3(over(face(qr, sizePts), world(qr, sizePts)).r, behindPill.g,
-                       over(face(qb, sizePts), world(qb, sizePts)).b);
+        var col = vec3(world(qr, sizePts).r, behindPill.g, world(qb, sizePts).b);
         col = mix(col, behindPill.rgb, 0.5);
         // A touch brighter and more saturated, like looking through clear glass.
         let grey = dot(col, vec3(0.299, 0.587, 0.114));
@@ -221,8 +222,11 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         let spec = rimLine * (pow(max(facing, 0.0), 1.5) * 0.85 + pow(max(-facing, 0.0), 2.0) * 0.35 + 0.08)
                  * mix(0.55, 1.0, daylight);
         col = col + vec3(1.0) * spec;
+        // The pill's contents, crisp, on the glass.
+        let onTop = face(p, sizePts);
+        let glassCol = onTop.rgb + min(col, vec3(1.0)) * (1.0 - onTop.a);
         let edge = 1.0 - smoothstep(-px, px, d);
-        return vec4(mix(base.rgb, min(col, vec3(1.0)), edge), base.a);
+        return vec4(mix(base.rgb, glassCol, edge), base.a);
     }
     return base;
 }
