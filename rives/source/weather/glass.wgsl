@@ -51,6 +51,9 @@ struct U {
 // How far (points) from a drop's centre x or a segment's middle x a pixel can
 // still be affected.
 const DROP_REACH: f32 = 18.0;
+// How far behind the glass the scene is (points): sets how wide a view each
+// drop takes in, and so how small and inverted its image is.
+const SCENE_DEPTH: f32 = 200.0;
 const SEG_REACH: f32 = 14.0;
 
 @vertex
@@ -324,35 +327,59 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     let cover = 1.0 - smoothstep(-px, px, dist);
-    var col: vec3<f32>;
-    var seenA: f32;
+    // ---- physically based refraction -------------------------------------------
+    // The water is a cap on the outside of the window. Looking through it, a
+    // ray crosses the flat glass and the water undeflected, then bends where
+    // it leaves the curved water surface (Snell, n = 1.333) and travels on
+    // to the scene behind. Where the surface is steeper than the critical
+    // angle (48.6°) the light is totally internally reflected and you see the
+    // dim room behind you instead: that is the dark rim of a real drop.
+    // `a`: the cap's base half-width; `rho`: how far this point is from its
+    // middle; `axis`: unit direction from the middle (outwards).
+    var a: f32;
+    var rho: f32;
+    var axis: vec2<f32>;
+    var contact: f32;
     if (onTrail > 0.5) {
-        // A trail: a thin cylinder lens.
-        // A flat band of water: it magnifies the view a little, its edges
-        // curve down to the glass and darken like a lens rim, and the side
-        // facing the light catches a soft sheen.
-        let src = vec2(p.x - trailNx * trailW * 0.35, p.y - 0.6);
-        let seen = scene(src, sizePts);
-        seenA = seen.a;
-        let edge = smoothstep(0.55, 1.0, abs(trailNx));
-        col = seen.rgb * (1.0 - edge * 0.28) * 1.02;
-        let sheen = exp(-(trailNx + 0.45) * (trailNx + 0.45) / 0.06) * mix(0.10, 0.2, daylight);
-        col = col + vec3(0.95, 0.97, 1.0) * sheen;
+        // A trail is a half-cylinder of thin film: curved across only.
+        a = max(trailW, 0.3);
+        rho = clamp(abs(trailNx) * a, 0.0, a);
+        axis = vec2(select(-1.0, 1.0, trailNx >= 0.0), 0.0);
+        contact = 0.61;                                   // ~35°: a thin film
     } else {
-        // A drop: a lens showing the scene upside down and smaller.
-        let depth = clamp(-dist / max(radius, 0.3), 0.0, 1.0);
-        let rel = (p - centre) / vec2(radius, radius * stretch);
-        let src = centre - (p - centre) * 2.6 + vec2(0.0, -radius * 1.5);
-        let seen = scene(src, sizePts);
-        seenA = seen.a;
-        col = seen.rgb * mix(0.8, 1.06, smoothstep(0.0, 0.45, depth));
-        col = col * (1.0 - (1.0 - smoothstep(0.0, 0.12, depth)) * 0.3);
-        let crescent = smoothstep(0.1, 0.75, rel.y) * smoothstep(0.15, 0.5, depth);
-        let g = rel - vec2(-0.3, -0.5);
-        let glint = exp(-dot(g, g) / 0.02) * mix(0.35, 0.8, daylight);
-        col = col + vec3(0.95, 0.97, 1.0) * (crescent * 0.16 * mix(0.5, 1.0, daylight) + glint);
+        a = max(radius, 0.3);
+        rho = clamp(a + dist, 0.0, a);                    // dist < 0 inside
+        let rel = (p - centre) * vec2(1.0, 1.0 / max(stretch, 0.2));
+        axis = rel / max(length(rel), 1e-4);
+        contact = 0.96;                                   // ~55°: rain on window glass
     }
-    let a = max(seenA, behind.a);
-    let water = vec4(min(col, vec3(1.0)) * a, a);
+    let sphereR = a / sin(contact);
+    let nz = sqrt(max(sphereR * sphereR - rho * rho, 0.0)) / sphereR;
+    // Outward normal of the water surface (z: away from the viewer).
+    let normal = normalize(vec3(axis * (rho / sphereR), nz));
+    // Refract the view ray (0, 0, 1) from water into air.
+    let eta = 1.333;
+    let cosI = normal.z;
+    let k = 1.0 - eta * eta * (1.0 - cosI * cosI);
+    // Fresnel (Schlick) for how much reflects back; all of it past the
+    // critical angle.
+    let f0 = pow((eta - 1.0) / (eta + 1.0), 2.0);
+    var reflect = 1.0;
+    var src = p;
+    if (k > 0.0) {
+        let cosT = sqrt(k);
+        reflect = f0 + (1.0 - f0) * pow(1.0 - cosT, 5.0);
+        let t = eta * vec3(0.0, 0.0, 1.0) - (eta * cosI - cosT) * normal;
+        // Where the ray meets the scene, SCENE_DEPTH points behind the glass.
+        src = p + t.xy / max(t.z, 0.05) * SCENE_DEPTH;
+    }
+    let seen = scene(src, sizePts);
+    let seenA = seen.a;
+    // What reflects back is the room behind the viewer: dim, a little brighter
+    // by day.
+    let room = mix(vec3(0.03, 0.035, 0.05), vec3(0.16, 0.17, 0.19), daylight);
+    let col = seen.rgb * (1.0 - reflect) + room * reflect;
+    let alpha = max(seenA, behind.a);
+    let water = vec4(min(col, vec3(1.0)) * alpha, alpha);
     return mix(behind, water, cover);
 }
