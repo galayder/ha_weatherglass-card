@@ -45,8 +45,11 @@ struct U {
 };
 
 @group(0) @binding(0) var<uniform> u: U;
-@group(0) @binding(1) var sceneTex: texture_2d<f32>;
-@group(0) @binding(2) var sceneSamp: sampler;
+// The world behind the window (sky, clouds, sun, rain...) and what's on the
+// glass (text, icons, the pills' contents), rendered separately by glass.luau.
+@group(0) @binding(1) var worldTex: texture_2d<f32>;
+@group(0) @binding(2) var faceTex: texture_2d<f32>;
+@group(0) @binding(3) var sceneSamp: sampler;
 
 // How far (points) from a drop's centre x or a segment's middle x a pixel can
 // still be affected.
@@ -84,9 +87,19 @@ fn smin(a: f32, b: f32, k: f32) -> f32 {
     return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-fn scene(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
+fn world(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
     let uv = clamp(p / sizePts, vec2(0.0), vec2(1.0)) * u.c.xy;
-    return textureSampleLevel(sceneTex, sceneSamp, uv, 0.0);
+    return textureSampleLevel(worldTex, sceneSamp, uv, 0.0);
+}
+
+fn face(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
+    let uv = clamp(p / sizePts, vec2(0.0), vec2(1.0)) * u.c.xy;
+    return textureSampleLevel(faceTex, sceneSamp, uv, 0.0);
+}
+
+/// Premultiplied "over".
+fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
+    return vec4(top.rgb + below.rgb * (1.0 - top.a), top.a + below.a * (1.0 - top.a));
 }
 
 /// Distance to an irregular drop outline (negative inside). A stretched
@@ -190,9 +203,14 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         let slope = 1.0 - depthIn;                           // steepest at the rim
         let bend = pow(slope, 2.2) * 10.0;
         let fringe = pow(slope, 4.0) * 1.2;
-        var col = vec3(scene(p + n * (bend - fringe), sizePts).r,
-                       scene(p + n * bend, sizePts).g,
-                       scene(p + n * (bend + fringe), sizePts).b);
+        // What's behind the pill: the window (its print and the wet world).
+        let q = p + n * bend;
+        let behindPill = over(face(q, sizePts), waterAt(q, sizePts, px, daylight));
+        let qr = p + n * (bend - fringe);
+        let qb = p + n * (bend + fringe);
+        var col = vec3(over(face(qr, sizePts), world(qr, sizePts)).r, behindPill.g,
+                       over(face(qb, sizePts), world(qb, sizePts)).b);
+        col = mix(col, behindPill.rgb, 0.5);
         // A touch brighter and more saturated, like looking through clear glass.
         let grey = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(vec3(grey), col, 1.12) * 1.04 + vec3(0.015);
@@ -209,17 +227,13 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
     return base;
 }
 
-@fragment
-fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
-    let ppp = max(u.a.z, 0.0001);
-    let sizePts = u.a.xy / ppp;
-    let p = fc.xy / ppp;
-    let px = 1.0 / ppp;
-    let daylight = clamp(u.b.z, 0.0, 1.0);
+/// The world behind the window as seen at `p` through the window's outer
+/// surface: refracted by whatever water sits there.
+fn waterAt(p: vec2<f32>, sizePts: vec2<f32>, px: f32, daylight: f32) -> vec4<f32> {
     let dropCount = i32(u.b.w);
     let segCount = i32(u.c.w);
 
-    let behind = liquidGlass(p, sizePts, scene(p, sizePts), px, daylight);
+    let behind = world(p, sizePts);
 
     var dist = 1e4;          // the water as one body
     var best = 1e4;          // the nearest single piece, for shading
@@ -373,7 +387,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         // Where the ray meets the scene, SCENE_DEPTH points behind the glass.
         src = p + t.xy / max(t.z, 0.05) * SCENE_DEPTH;
     }
-    let seen = scene(src, sizePts);
+    let seen = world(src, sizePts);
     let seenA = seen.a;
     // What reflects back is the room behind the viewer: dim, a little brighter
     // by day.
@@ -382,4 +396,18 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let alpha = max(seenA, behind.a);
     let water = vec4(min(col, vec3(1.0)) * alpha, alpha);
     return mix(behind, water, cover);
+}
+
+@fragment
+fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
+    let ppp = max(u.a.z, 0.0001);
+    let sizePts = u.a.xy / ppp;
+    let p = fc.xy / ppp;
+    let px = 1.0 / ppp;
+    let daylight = clamp(u.b.z, 0.0, 1.0);
+    // Back to front: the world through the wet window, then what's printed on
+    // the glass (drops are on the outside, so they never bend it), then the
+    // glass pills lying on the window, bending everything behind them.
+    let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
+    return liquidGlass(p, sizePts, window, px, daylight);
 }

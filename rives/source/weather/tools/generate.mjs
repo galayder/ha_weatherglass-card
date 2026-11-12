@@ -847,16 +847,36 @@ const detailsRow = (() => {
 </LayoutComponent>`;
 })();
 
+// Physical layers, drawn separately by glass.luau (Weather.layerMode: 0 all,
+// 1 the world behind the window, 2 what's on the glass) so its shader can
+// refract each correctly.
+const WORLD_VISIBLE = formula("World Visible", clamp01([T.open, T.v(1.5), T.op("-"), T.input, T.close, T.op("*"), T.v(10)]));
+const GLASS_VISIBLE = formula("Glass Visible", clamp01([T.fn("sqrt"), T.fn("pow"), T.input, T.op("-"), T.v(1), T.sep, T.v(2), T.close, T.close, T.op("*"), T.v(10)]));
+const layerBox = (name, conv, body) => {
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="${name}" id="${id()}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="${name} Style" id="${sid}"/>
+    <DataBindContext sourcePathIds="0:600-0:642" propertyKey="18" converterId="${conv}"/>
+    ${body}
+</LayoutComponent>`;
+};
+const worldLayer = (body) => layerBox("World Layer", WORLD_VISIBLE, body);
+const glassLayer = (name, body) => layerBox(name, GLASS_VISIBLE, body);
+
 const card = `
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
-      ${buildLightBleed(CARD_LIGHT_BLEED)}
+      ${glassLayer("Light Bleed Layer", buildLightBleed(CARD_LIGHT_BLEED))}
       <LayoutComponent clip="false" styleId="0:23" name="Content" id="0:22">
         <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="spaceBetweenStart"
             paddingLeft="16" paddingRight="16" paddingTop="16" paddingBottom="16"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Content Style" id="0:23"/>
+        <DataBindContext sourcePathIds="0:600-0:642" propertyKey="18" converterId="${GLASS_VISIBLE}"/>
 
         <LayoutComponent clip="false" styleId="0:31" name="Top Row" id="0:30">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="14"
@@ -884,7 +904,7 @@ const card = `
         </LayoutComponent>
         ${detailsRow}
       </LayoutComponent>
-        ${buildScene(CARD_SCENE)}
+        ${worldLayer(buildScene(CARD_SCENE))}
     </LayoutComponent>`;
 
 // ---- state machine: one layer per looping animation ---------------------------------
@@ -1443,6 +1463,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
     <ViewModelPropertyColor name="textHalo" id="0:645"/>
     <ViewModelPropertyNumber name="humidity" id="0:641"/>
+    <ViewModelPropertyNumber name="layerMode" id="0:642"/>
     <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
     <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyColor name="pillRimShade" id="0:648"/>
@@ -1477,6 +1498,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
         <ViewModelInstanceColor propertyValue="18000000" viewModelPropertyId="0:645"/>
         <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:641"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:642"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>

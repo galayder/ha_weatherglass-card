@@ -45,7 +45,11 @@ type Glass = {
     instance: Artboard?,
     size: Vector,
     scale: number,
-    sceneCanvas: Canvas?,
+    sceneCanvas: Canvas?,  -- the world behind the window
+    faceCanvas: Canvas?,   -- what's on the glass: text, icons, the pills' contents
+    -- Weather.layerMode: which part of Weather Scene draws (0 all, 1 the
+    -- world, 2 the glass's contents).
+    layerMode: Property<number>?,
     gpu: GPUCanvas?,
     pipeline: GPUPipeline?,
     ubo: GPUBuffer?,
@@ -151,6 +155,28 @@ local function ensureInstance(self: Glass)
         return
     end
     self.instance = self.scene:instance(vm)
+    self.layerMode = vm:getNumber('layerMode')
+end
+
+-- Show one layer of Weather Scene (0 all, 1 world, 2 glass contents) and let
+-- its bindings catch up before it's drawn.
+local function showLayer(self: Glass, mode: number)
+    local lm = self.layerMode
+    local inst = self.instance
+    if lm == nil or inst == nil or lm.value == mode then
+        return
+    end
+    lm.value = mode
+    inst:advance(0)
+end
+
+local function drawInto(inst: Artboard, canvas: Canvas, s: number)
+    local r = canvas:beginFrame()
+    r:save()
+    r:transform(Mat2D.withScale(s, s))
+    inst:draw(r)
+    r:restore()
+    canvas:endFrame()
 end
 
 local function layoutInstance(self: Glass)
@@ -195,6 +221,12 @@ local function resizeTargets(self: Glass)
         self.sceneCanvas = ctx:canvas({ width = w, height = h })
     elseif sc.width ~= w or sc.height ~= h then
         sc:resize(w, h)
+    end
+    local fc = self.faceCanvas
+    if fc == nil then
+        self.faceCanvas = ctx:canvas({ width = w, height = h })
+    elseif fc.width ~= w or fc.height ~= h then
+        fc:resize(w, h)
     end
     local gpu = self.gpu
     if gpu ~= nil and (gpu.width ~= w or gpu.height ~= h) then
@@ -576,30 +608,31 @@ local function draw(self: Glass, renderer: Renderer)
     -- The glass pass runs for the liquid-glass pills and for water.
     local wetGlass = self.pills > 0.5 or self.rain > 0.01 or #self.drops > 0 or #self.segs > 0 or self.haze > 0.01
     local sc = self.sceneCanvas
+    local fc = self.faceCanvas
     local gpu = self.gpu
     local pipeline = self.pipeline
-    if not wetGlass or sc == nil or gpu == nil or pipeline == nil or gpu.width < 1 or self.warmup < 1 then
+    if not wetGlass or sc == nil or fc == nil or gpu == nil or pipeline == nil or gpu.width < 1 or self.warmup < 1 then
+        showLayer(self, 0)
         inst:draw(renderer)
         self.warmup += 1
         return
     end
     local s = renderScale(self)
 
-    -- 1. The scene into the offscreen canvas.
-    local r2 = sc:beginFrame()
-    r2:save()
-    r2:transform(Mat2D.withScale(s, s))
-    inst:draw(r2)
-    r2:restore()
-    sc:endFrame()
+    -- 1. The world behind the window, and what's on the glass, each into its
+    --    own offscreen canvas.
+    showLayer(self, 1)
+    drawInto(inst, sc, s)
+    showLayer(self, 2)
+    drawInto(inst, fc, s)
 
     -- 2. The glass: the scene with the water refracting it.
     if self.bind == nil then
         self.bind = GPUBindGroup.new({
             layout = pipeline:getBindGroupLayout(0),
             ubos = { { slot = 0, buffer = self.ubo :: GPUBuffer } },
-            textures = { { slot = 1, view = sc.image:view() } },
-            samplers = { { slot = 2, sampler = self.gpuSampler :: GPUSampler } },
+            textures = { { slot = 1, view = sc.image:view() }, { slot = 2, view = fc.image:view() } },
+            samplers = { { slot = 3, sampler = self.gpuSampler :: GPUSampler } },
         })
     end
     writeUniforms(self)
@@ -631,6 +664,8 @@ return function(context: Context): Layout<Glass>
         size = Vector.xy(0, 0),
         scale = 1,
         sceneCanvas = nil,
+        faceCanvas = nil,
+        layerMode = nil,
         gpu = nil,
         pipeline = nil,
         ubo = nil,
