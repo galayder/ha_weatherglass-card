@@ -41,6 +41,12 @@ type Clouds = {
     -- Real time for falling rain / snow, wrapped every 10 minutes to keep
     -- the shader's coordinates precise.
     time: number,
+    -- Rain and snow positions, integrated over time so wind changes (gusts
+    -- included) bend their motion smoothly instead of shearing it.
+    rainSlantNow: number,
+    snowSlantNow: number,
+    rainTravel: number,  -- seconds of fall along the slanted path
+    snowDrift: number,   -- seconds of sideways drift (× each layer's speed)
     -- Counts lightning strikes, so each one gets its own bolt; a strike is a
     -- flash after at least STRIKE_GAP seconds of darkness (its re-strikes
     -- flicker within that and keep the same bolt).
@@ -156,6 +162,16 @@ local function advance(self: Clouds, seconds: number): boolean
     -- daily jump is lost in the evolving clouds.
     self.drift = (self.drift + dt * self.speed) % 86400
     self.time = (self.time + dt) % 600
+    -- Gusts: the wind wavers over time (smooth, from mixed sines), more so
+    -- the windier it is.
+    local gusty = math.clamp(windMs(self.wind) / 15, 0, 1)
+    local t = self.time
+    local g = (math.sin(t * 0.53) * 0.5 + math.sin(t * 1.31 + 1.7) * 0.3 + math.sin(t * 2.9 + 4.1) * 0.2)
+        * (0.15 + 0.35 * gusty)
+    self.rainSlantNow = rainSlant(self.wind) * (1 + g)
+    self.snowSlantNow = snowSlant(self.wind) * (1 + g)
+    self.rainTravel = (self.rainTravel + dt * math.sqrt(1 + self.rainSlantNow ^ 2)) % 600
+    self.snowDrift = (self.snowDrift + dt * self.snowSlantNow) % 600
     if self.flash < 0.02 then
         self.dark += dt
     else
@@ -199,15 +215,15 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 68, math.clamp(self.pour, 0, 1))
     buffer.writef32(data, 72, math.clamp(self.snow, 0, 1))
     buffer.writef32(data, 76, self.time)
-    buffer.writef32(data, 80, rainSlant(self.wind))
+    buffer.writef32(data, 80, self.rainSlantNow)
     buffer.writef32(data, 84, self.strike)
     buffer.writef32(data, 88, self.skyAngle)
     buffer.writef32(data, 92, math.clamp(self.fog, 0, 1))
-    buffer.writef32(data, 96, snowSlant(self.wind))
+    buffer.writef32(data, 96, self.snowSlantNow)
     -- Gustiness grows with the wind (0 calm .. 1 gale).
     buffer.writef32(data, 100, math.clamp(windMs(self.wind) / 15, 0, 1))
-    buffer.writef32(data, 104, 0)
-    buffer.writef32(data, 108, 0)
+    buffer.writef32(data, 104, self.rainTravel)
+    buffer.writef32(data, 108, self.snowDrift)
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -255,6 +271,10 @@ return function(context: Context): Layout<Clouds>
         drift = 0,
         speed = 1,
         time = 0,
+        rainSlantNow = 0,
+        snowSlantNow = 0,
+        rainTravel = 0,
+        snowDrift = 0,
         strike = math.random(0, 9999),
         dark = 1,
         skyAngle = math.random() * 2 * math.pi,
