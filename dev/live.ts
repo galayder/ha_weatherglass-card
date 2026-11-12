@@ -11,6 +11,8 @@ export interface Place {
   label: string;
   latitude: number;
   longitude: number;
+  /** 0 when unknown. */
+  population: number;
 }
 
 export interface LiveWeather {
@@ -48,16 +50,26 @@ function condition(code: number, isDay: boolean): string {
   return "exceptional";
 }
 
+/**
+ * Towns and cities matching `query`, biggest first. Open-Meteo's search only
+ * knows places, not regions: "California" finds the towns called California.
+ */
 export async function searchPlaces(query: string): Promise<Place[]> {
   const url = `https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=${encodeURIComponent(query)}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
-  const data = (await res.json()) as { results?: { name: string; admin1?: string; country?: string; latitude: number; longitude: number }[] };
-  return (data.results ?? []).map((r) => ({
+  const data = (await res.json()) as {
+    results?: { name: string; admin1?: string; country?: string; latitude: number; longitude: number; population?: number }[];
+  };
+  // Most likely first: the biggest places (a search for a common name finds
+  // many small towns before the city you probably mean).
+  const ranked = [...(data.results ?? [])].sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
+  return ranked.map((r) => ({
     name: r.name,
     label: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
     latitude: r.latitude,
     longitude: r.longitude,
+    population: r.population ?? 0,
   }));
 }
 

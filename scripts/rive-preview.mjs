@@ -148,7 +148,11 @@ async function placeData(query, pick) {
     const entityId = "weather.open_meteo";
     const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
     const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    console.log(`rive:preview: ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h`);
+    console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h`);
+    // The best match is only a small town: probably a region was meant.
+    if (chosen.population < 30000) {
+      console.log(`  Not the place you meant? The search only knows towns and cities, not states or countries: try a city, e.g. \`place Los Angeles\`.`);
+    }
     if (found.length > 1) console.log(`  (also: ${found.filter((p) => p !== chosen).map((p) => p.label).join("; ")} — \`place <n> ${query}\` to pick)`);
     if (details) {
       const { buildDetailsValues } = await vite.ssrLoadModule("/src/weather/details.ts");
