@@ -12,6 +12,9 @@
             <ScriptInputNumber propertyValue="0" name="pour">
                 <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2022"/>
             </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="1" name="pills">
+                <DataBindContext sourcePathIds="0:600-0:636" propertyKey="243" converterId="0:850"/>
+            </ScriptInputNumber>
             <ScriptInputNumber propertyValue="1" name="daylight">
                 <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="0:4267"/>
             </ScriptInputNumber>
@@ -1219,14 +1222,14 @@
         <LayoutComponent clip="false" styleId="0:661" name="Details Row" id="0:660">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="spaceBetweenCenter" paddingTop="8"
         layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Details Row Style" id="0:661"><DataBindContext sourcePathIds="0:600-0:636" propertyKey="596" converterId="0:2004"/></LayoutComponentStyle>
-    <LayoutComponent clip="false" height="26" styleId="0:2121" name="Wind Item" id="0:680">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
-        paddingLeft="10" paddingRight="11"
+    <LayoutComponent clip="false" width="23.5" height="26" styleId="0:2121" name="Wind Item" id="0:680">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
+        widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
-        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="Wind Item Style" id="0:2121"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Wind Item Style" id="0:2121"/>
     <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="38FFFFFF" position="0"/>
-        <GradientStop colorValue="1AFFFFFF" position="1"/>
+        <GradientStop colorValue="14FFFFFF" position="0"/>
+        <GradientStop colorValue="08FFFFFF" position="1"/>
     </LinearGradient></Fill>
     <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
         <DataBindContext sourcePathIds="0:600-0:692" propertyKey="42" converterId="0:2094"/>
@@ -1258,14 +1261,14 @@
 </Text>
 </LayoutComponent>
 
-    <LayoutComponent clip="false" height="26" styleId="0:2122" name="Humidity Item" id="0:681">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
-        paddingLeft="10" paddingRight="11"
+    <LayoutComponent clip="false" width="23.5" height="26" styleId="0:2122" name="Humidity Item" id="0:681">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
+        widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
-        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="Humidity Item Style" id="0:2122"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Humidity Item Style" id="0:2122"/>
     <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="38FFFFFF" position="0"/>
-        <GradientStop colorValue="1AFFFFFF" position="1"/>
+        <GradientStop colorValue="14FFFFFF" position="0"/>
+        <GradientStop colorValue="08FFFFFF" position="1"/>
     </LinearGradient></Fill>
     <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
         <DataBindContext sourcePathIds="0:600-0:694" propertyKey="42" converterId="0:2094"/>
@@ -1309,14 +1312,14 @@
 </Text>
 </LayoutComponent>
 
-    <LayoutComponent clip="false" height="26" styleId="0:2123" name="Pressure Item" id="0:682">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
-        paddingLeft="10" paddingRight="11"
+    <LayoutComponent clip="false" width="23.5" height="26" styleId="0:2123" name="Pressure Item" id="0:682">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
+        widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
-        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="Pressure Item Style" id="0:2123"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Pressure Item Style" id="0:2123"/>
     <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="38FFFFFF" position="0"/>
-        <GradientStop colorValue="1AFFFFFF" position="1"/>
+        <GradientStop colorValue="14FFFFFF" position="0"/>
+        <GradientStop colorValue="08FFFFFF" position="1"/>
     </LinearGradient></Fill>
     <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
         <DataBindContext sourcePathIds="0:600-0:696" propertyKey="42" converterId="0:2094"/>
@@ -1346,14 +1349,14 @@
 </Text>
 </LayoutComponent>
 
-    <LayoutComponent clip="false" height="26" styleId="0:2124" name="UV Item" id="0:683">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
-        paddingLeft="10" paddingRight="11"
+    <LayoutComponent clip="false" width="23.5" height="26" styleId="0:2124" name="UV Item" id="0:683">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
+        widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
-        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="UV Item Style" id="0:2124"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="UV Item Style" id="0:2124"/>
     <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="38FFFFFF" position="0"/>
-        <GradientStop colorValue="1AFFFFFF" position="1"/>
+        <GradientStop colorValue="14FFFFFF" position="0"/>
+        <GradientStop colorValue="08FFFFFF" position="1"/>
     </LinearGradient></Fill>
     <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
         <DataBindContext sourcePathIds="0:600-0:698" propertyKey="42" converterId="0:2094"/>

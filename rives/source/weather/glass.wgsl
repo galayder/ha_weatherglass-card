@@ -36,6 +36,10 @@ struct U {
     b: vec4<f32>,
     // x, y: the part of the offscreen canvas the scene fills; z: haze; w: segment count
     c: vec4<f32>,
+    // The details row's pills: x, y, width, height (points)
+    pills: array<vec4<f32>, 4>,
+    // x: how many pills are shown
+    pillMeta: vec4<f32>,
     drops: array<Drop, 96>,
     segs: array<Seg, 96>,
 };
@@ -144,6 +148,78 @@ fn firstSeg(x: f32, count: i32) -> i32 {
     return lo;
 }
 
+// ---- liquid glass pills ------------------------------------------------------------
+// Each pill is a slab of glass: across a bevel along its rounded edge it bends
+// the scene behind it inwards (magnifying it, with a little colour fringing),
+// frosts it slightly and catches light — a bright specular rim on the top-left,
+// a soft sheen inside the bevel, a faint shade on the bottom-right. Inside the
+// bevel the glass is flat, so the pill's icon and text stay crisp.
+
+/// Signed distance to a rounded rectangle (negative inside).
+fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
+    let half = r.zw * 0.5;
+    let c = r.xy + half;
+    let rad = half.y;
+    let q = abs(p - c) - half + vec2(rad);
+    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
+}
+
+fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
+    let count = i32(u.pillMeta.x);
+    for (var i = 0; i < 4; i++) {
+        if (i >= count) {
+            break;
+        }
+        let r = u.pills[i];
+        if (r.z < 1.0) {
+            continue;
+        }
+        let d = pillDist(p, r);
+        if (d > 6.0) {
+            continue;
+        }
+        if (d > 0.0) {
+            // A soft contact shadow just outside, lower edge mostly.
+            let below = clamp((p.y - (r.y + r.w * 0.5)) / (r.w * 0.5), 0.0, 1.0);
+            let shadow = exp(-d / 2.5) * 0.10 * (0.4 + 0.6 * below);
+            return vec4(base.rgb * (1.0 - shadow), base.a);
+        }
+        // Outward normal from the distance field.
+        let e = 0.5;
+        let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
+                               pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
+        let BEVEL = 7.0;
+        let t = clamp(-d / BEVEL, 0.0, 1.0);          // 0 at the edge, 1 where the glass is flat
+        let curve = (1.0 - t) * (1.0 - t);
+        // Refraction: the edge pulls in the scene from further out.
+        let bend = curve * 12.0;
+        let rs = scene(p + n * bend * 1.00, sizePts).r;
+        let gs = scene(p + n * bend * 1.08, sizePts).g;
+        let bs = scene(p + n * bend * 1.16, sizePts).b;
+        var col = vec3(rs, gs, bs);
+        // A slight frost in the bevel (a small blur), clear in the middle.
+        if (curve > 0.02) {
+            let o = 1.6;
+            let frost = (scene(p + n * bend + vec2(o, 0.0), sizePts).rgb + scene(p + n * bend - vec2(o, 0.0), sizePts).rgb
+                       + scene(p + n * bend + vec2(0.0, o), sizePts).rgb + scene(p + n * bend - vec2(0.0, o), sizePts).rgb) * 0.25;
+            col = mix(col, frost, curve * 0.6);
+        }
+        // Glass tint: a touch brighter.
+        col = col * 1.03 + vec3(0.025);
+        // Light from the upper left.
+        let toLight = normalize(vec2(-0.55, -0.83));
+        let facing = dot(n, toLight);
+        let rim = exp(-(-d) / 0.8) * (0.25 + 0.75 * max(facing, 0.0)) * mix(0.4, 0.8, daylight);
+        let sheen = curve * max(facing, 0.0) * 0.26;
+        let shade = curve * max(-facing, 0.0) * 0.14;
+        col = col * (1.0 - shade) + vec3(1.0) * (rim + sheen);
+        // Antialias the glass edge into the scene.
+        let edge = 1.0 - smoothstep(-px, px, d);
+        return vec4(mix(base.rgb, min(col, vec3(1.0)), edge), base.a);
+    }
+    return base;
+}
+
 @fragment
 fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let ppp = max(u.a.z, 0.0001);
@@ -154,7 +230,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let dropCount = i32(u.b.w);
     let segCount = i32(u.c.w);
 
-    let behind = scene(p, sizePts);
+    let behind = liquidGlass(p, sizePts, scene(p, sizePts), px, daylight);
 
     var dist = 1e4;          // the water as one body
     var best = 1e4;          // the nearest single piece, for shading

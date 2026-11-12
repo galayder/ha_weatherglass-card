@@ -4,7 +4,8 @@
 -- The card's contents are the "Weather Scene" artboard. This script draws it
 -- (with the same view model, so the card's data and animations run in it)
 -- into an offscreen canvas, then glass.wgsl draws that image with the water
--- on top. With no water on the glass the scene is drawn straight through.
+-- on top, and the details row's pills as liquid glass. With neither, the
+-- scene is drawn straight through.
 --
 -- The water is simulated here, as physically as is practical (1 point of the
 -- card ≈ 0.25 mm of glass); glass.wgsl only draws it.
@@ -38,6 +39,7 @@ type Glass = {
     rain: Input<number>,
     pour: Input<number>,
     daylight: Input<number>,
+    pills: Input<number>,  -- 1 while the details row (its glass pills) shows
 
     context: Context?,
     instance: Artboard?,
@@ -88,7 +90,15 @@ type Seg = {
 local MAX_DROPS = 96
 local MAX_SEGS = 96
 -- Header (3 vec4) + 2 vec4 per drop + 2 vec4 per trail segment.
-local UNIFORM_BYTES = 48 + MAX_DROPS * 32 + MAX_SEGS * 32
+-- Header (3 vec4) + 4 pill rects + 1 pill meta, then drops and segments.
+local PILLS_AT = 48
+local DROPS_AT = PILLS_AT + 5 * 16
+local UNIFORM_BYTES = DROPS_AT + MAX_DROPS * 32 + MAX_SEGS * 32
+-- The details row's glass pills (names of their boxes in Weather Scene).
+local PILL_NAMES = { 'Wind Item', 'Humidity Item', 'Pressure Item', 'UV Item' }
+local PILL_WIDTH = 0.235  -- share of the row (generate.mjs PILL_WIDTH)
+local PILL_HEIGHT = 26
+local PADDING = 16
 
 -- Radius (points) at which an average drop's weight matches its pinning.
 local CRITICAL_R = 4.3
@@ -491,8 +501,31 @@ local function writeUniforms(self: Glass)
     buffer.writef32(data, 36, 1)
     buffer.writef32(data, 40, self.haze)
     buffer.writef32(data, 44, #segs)
+    -- Pill rectangles (points): x, y, width, height.
+    local inst = self.instance
+    local shown = 0
+    for k, name in PILL_NAMES do
+        local o = PILLS_AT + (k - 1) * 16
+        local node = if inst ~= nil and self.pills > 0.5 then inst:node(name) else nil
+        if node ~= nil then
+            local m = node.worldTransform
+            buffer.writef32(data, o, m.tx)
+            buffer.writef32(data, o + 4, m.ty)
+            buffer.writef32(data, o + 8, (self.size.x - 2 * PADDING) * PILL_WIDTH)
+            buffer.writef32(data, o + 12, PILL_HEIGHT)
+            shown += 1
+        else
+            for b = 0, 12, 4 do
+                buffer.writef32(data, o + b, 0)
+            end
+        end
+    end
+    buffer.writef32(data, PILLS_AT + 64, shown)
+    buffer.writef32(data, PILLS_AT + 68, 0)
+    buffer.writef32(data, PILLS_AT + 72, 0)
+    buffer.writef32(data, PILLS_AT + 76, 0)
     for k = 1, MAX_DROPS do
-        local o = 48 + (k - 1) * 32
+        local o = DROPS_AT + (k - 1) * 32
         local d = drops[k]
         if d ~= nil then
             -- Shape: big resting drops sag; moving ones stretch with speed;
@@ -513,7 +546,7 @@ local function writeUniforms(self: Glass)
             end
         end
     end
-    local base = 48 + MAX_DROPS * 32
+    local base = DROPS_AT + MAX_DROPS * 32
     for k = 1, MAX_SEGS do
         local o = base + (k - 1) * 32
         local g = segs[k]
@@ -540,7 +573,8 @@ local function draw(self: Glass, renderer: Renderer)
     if inst == nil then
         return
     end
-    local wetGlass = self.rain > 0.01 or #self.drops > 0 or #self.segs > 0 or self.haze > 0.01
+    -- The glass pass runs for the liquid-glass pills and for water.
+    local wetGlass = self.pills > 0.5 or self.rain > 0.01 or #self.drops > 0 or #self.segs > 0 or self.haze > 0.01
     local sc = self.sceneCanvas
     local gpu = self.gpu
     local pipeline = self.pipeline
@@ -590,6 +624,7 @@ return function(context: Context): Layout<Glass>
         rain = 0,
         pour = 0,
         daylight = 1,
+        pills = 1,
 
         context = nil,
         instance = nil,

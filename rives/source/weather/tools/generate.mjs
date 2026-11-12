@@ -745,6 +745,8 @@ const glass = (h) => `<Fill name="Glass"><LinearGradient startX="0" startY="0" e
         <GradientStop colorValue="1A000000" position="1"/>
     </LinearGradient></Stroke>`;
 const PILL_H = 26;
+// Width of each pill, % of the row (glass.luau uses the same value).
+const PILL_WIDTH = 23.5;
 // Each pill's rim highlight faces the sun / moon: the card writes the unit
 // vector from the pill to the light (pillNLightX / Y), and the rim gradient
 // runs from the side facing the light (bright) to the far side (shadow).
@@ -765,8 +767,8 @@ const pillLightPath = (n, axis) => `0:600-0:${690 + n * 2 + (axis === "y" ? 1 : 
 const pillGlass = (n) => {
   const bind = (key, axis, conv) => `<DataBindContext sourcePathIds="${pillLightPath(n, axis)}" propertyKey="${key}" converterId="${conv}"/>`;
   return `<Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="${PILL_H}" name="G">
-        <GradientStop colorValue="38FFFFFF" position="0"/>
-        <GradientStop colorValue="1AFFFFFF" position="1"/>
+        <GradientStop colorValue="14FFFFFF" position="0"/>
+        <GradientStop colorValue="08FFFFFF" position="1"/>
     </LinearGradient></Fill>
     <Stroke thickness="1" name="Rim"><LinearGradient startX="${PILL_MID.x}" startY="${PILL_MID.y - PILL_REACH}" endX="${PILL_MID.x}" endY="${PILL_MID.y + PILL_REACH}" name="G">
         ${bind(42, "x", PILL_RIM.startX)}
@@ -781,11 +783,13 @@ const pillGlass = (n) => {
 const itemBox = (name, body, lid = id(), pill = 0) => {
   const sid = id();
   const radius = PILL_H / 2;
-  return `<LayoutComponent clip="false" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
-        paddingLeft="10" paddingRight="11"
+  // A fixed share of the row, so glass.luau knows each pill's exact rectangle
+  // (liquid glass, drawn in glass.wgsl).
+  return `<LayoutComponent clip="false" width="${PILL_WIDTH}" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
+        widthUnitsValue="percent"
         cornerRadiusTL="${radius}" cornerRadiusTR="${radius}" cornerRadiusBL="${radius}" cornerRadiusBR="${radius}"
-        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
     ${pill ? pillGlass(pill) : glass(PILL_H)}
     ${body}
 </LayoutComponent>`;
@@ -1324,6 +1328,9 @@ const glassArtboard = `<Artboard defaultStateMachineId="0:1901" styleId="0:1902"
             </ScriptInputNumber>
             <ScriptInputNumber propertyValue="0" name="pour">
                 <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="${setConverter.pour}"/>
+            </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="1" name="pills">
+                <DataBindContext sourcePathIds="0:600-0:636" propertyKey="243" converterId="0:850"/>
             </ScriptInputNumber>
             <ScriptInputNumber propertyValue="1" name="daylight">
                 <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="${DAYLIGHT}"/>
