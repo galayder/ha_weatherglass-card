@@ -495,27 +495,39 @@ fn fogVeil(p: vec2<f32>, height: f32, t: f32, amount: f32, elevation: f32, twili
 }
 
 // ---- water drops on the glass -------------------------------------------------------
-// In rain the card looks like a window: drops cling to it, drawn in the
-// overlay pass so they sit over the text. Each drop is a little lens: a dark
-// rim, a lighter lower half (it shows the bright sky upside down) and a
-// bright specular spot. Small drops appear and dry off over a few seconds,
-// each time somewhere new; a few big ones slide down, leaving a thin trail
-// with tiny beads.
+// In rain the card looks like a window, drawn in the overlay pass so the
+// water sits over the text:
+// - a dense haze of tiny droplets;
+// - clinging drops, each a lens: it shows the scene behind darker and upside
+//   down, so a dark body with a crisp dark outline, the light gathered in a
+//   bright crescent low inside it, and a small glint on top; bigger ones a
+//   little egg-shaped. They form and dry off, each time somewhere new;
+// - rivulets: a drop slides down in fits and starts (pause, slip, pause),
+//   leaving a long wavy wet trail behind it, ending in a bulb.
 
-/// One drop of radius `r` at offset `rel` from its centre (premultiplied).
-fn dropShade(rel: vec2<f32>, r: f32, px: f32, glint: f32) -> vec4<f32> {
-    let d = length(rel) / r;
-    if (d > 1.0 + 2.0 * px / r) {
+/// A drop of radius `r` (taller by `stretch`) at offset `rel` from its centre.
+fn dropShade(rel: vec2<f32>, r: f32, stretch: f32, px: f32, glint: f32) -> vec4<f32> {
+    let q = vec2(rel.x, rel.y / stretch) / r;
+    let d = length(q);
+    let edge = px / r;
+    if (d > 1.0 + 2.0 * edge) {
         return vec4(0.0);
     }
-    let cover = 1.0 - smoothstep(1.0 - px / r, 1.0 + px / r, d);
-    let rimA = smoothstep(0.5, 1.0, d) * 0.32;
-    let lowerA = smoothstep(-0.3, 0.9, rel.y / r) * (1.0 - smoothstep(0.6, 1.0, d)) * 0.16;
-    let spot = exp(-dot(rel / r - vec2(-0.32, -0.42), rel / r - vec2(-0.32, -0.42)) / 0.03) * glint;
-    let dark = vec3(0.04, 0.07, 0.11) * rimA;
-    let light = vec3(1.0) * (lowerA + spot);
-    let a = clamp(rimA + lowerA + spot, 0.0, 1.0) * cover;
-    return vec4((dark + light) * cover, a);
+    let cover = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, d);
+    // Dark lens body and a crisp darker outline.
+    // The body darkens towards the edge like a lens (not a flat ring).
+    let body = 0.18 + 0.22 * smoothstep(0.0, 0.95, d);
+    let outline = smoothstep(0.8, 0.98, d) * 0.3;
+    // The light behind, refracted to a crescent low inside the drop.
+    let crescent = smoothstep(0.05, 0.6, q.y) * (1.0 - smoothstep(0.55, 0.88, d)) * 0.75;
+    // A small glint where the drop catches the light from above.
+    let g = q - vec2(-0.25, -0.5);
+    let spot = exp(-dot(g, g) / 0.018) * glint;
+    let darkA = clamp(body + outline, 0.0, 1.0);
+    let lightA = clamp(crescent * 0.6 + spot, 0.0, 1.0);
+    let a = clamp(darkA + lightA * (1.0 - darkA), 0.0, 1.0) * cover;
+    let rgb = (vec3(0.05, 0.06, 0.08) * darkA * (1.0 - lightA) + vec3(0.92, 0.94, 0.97) * lightA) * cover;
+    return vec4(rgb, a);
 }
 
 fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32, px: f32) -> vec4<f32> {
@@ -523,54 +535,79 @@ fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32,
         return vec4(0.0);
     }
     var acc = vec4(0.0);
+
+    // Tiny droplets: dense, long-lived.
+    let FINE = 7.0;
+    let fc = vec2<i32>(floor(p / FINE));
+    let fk = fc + vec2(17, 3);
+    if (hash(fk) < 0.5 * amount) {
+        let c = (vec2<f32>(fc) + vec2(0.25 + 0.5 * hash(fk + vec2(1, 1)), 0.25 + 0.5 * hash(fk + vec2(2, 2)))) * FINE;
+        let r = 0.45 + 0.9 * hash(fk + vec2(3, 3));
+        acc = over(dropShade(p - c, r, 1.0, px, glint * 0.6) * 0.8, acc);
+    }
+
     // Clinging drops: one candidate per cell, re-placed every life cycle.
-    let CELL = 24.0;
+    let CELL = 22.0;
     let base = vec2<i32>(floor(p / CELL));
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
             let cell = base + vec2(i, j);
             let h0 = hash(cell + vec2(311, 17));
-            let period = 5.0 + 8.0 * h0;
+            let period = 6.0 + 9.0 * h0;
             let shifted = time + h0 * 97.0;
             let cycle = i32(floor(shifted / period));
             let age = fract(shifted / period);
             let k = cell + vec2(cycle * 131, cycle * 71);
-            if (hash(k) > 0.55 * amount) {
+            if (hash(k) > 0.5 * amount) {
                 continue;
             }
-            let r = 1.5 + 4.8 * pow(hash(k + vec2(5, 1)), 2.0);
+            let size01 = pow(hash(k + vec2(5, 1)), 2.0);
+            let r = 1.3 + 3.6 * size01;
             let centre = (vec2<f32>(cell) + vec2(0.2 + 0.6 * hash(k + vec2(1, 9)), 0.2 + 0.6 * hash(k + vec2(7, 3)))) * CELL;
-            let life = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.8, 1.0, age));
-            acc = over(dropShade(p - centre, r * (0.85 + 0.15 * life), px, glint) * life, acc);
+            let life = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.85, 1.0, age));
+            acc = over(dropShade(p - centre, r * (0.8 + 0.2 * life), 1.0 + 0.2 * size01, px, glint) * life, acc);
         }
     }
-    // Sliding drops, one lane per column, with a trail behind them.
-    let LANE = 58.0;
+
+    // Rivulets: one lane per column. The drop slips down in fits and starts,
+    // leaving a wavy trail all the way back up.
+    let LANE = 44.0;
     let lane = i32(floor(p.x / LANE));
     for (var i = -1; i <= 1; i++) {
         let l = lane + i;
         let hl = hash(vec2(l, 907));
-        if (hl > 0.55 * amount) {
+        if (hl > 0.6 * amount) {
             continue;
         }
-        let speed = 16.0 + 26.0 * hash(vec2(l, 13));
-        let span = size.y + 80.0;
-        let y = fract((time * speed + hl * 1000.0) / span) * span - 40.0;
-        let x = (f32(l) + 0.25 + 0.5 * hash(vec2(l, 29))) * LANE + sin(y * 0.05 + hl * 6.0) * 1.5;
-        let r = 3.2 + 1.8 * hash(vec2(l, 41));
-        acc = over(dropShade(p - vec2(x, y), r, px, glint), acc);
-        // Trail: a thin wet line above the drop, fading, with a few beads.
+        let span = size.y + 90.0;
+        let rate = 0.35 + 0.5 * hash(vec2(l, 13));            // slips per second
+        let steps = time * rate + hl * 400.0;
+        let slip = floor(steps) + smoothstep(0.55, 1.0, fract(steps));
+        let travel = slip * (9.0 + 8.0 * hash(vec2(l, 21)));
+        let lap = floor(travel / span);
+        let y = travel - lap * span - 50.0;
+        let seed = l * 37 + i32(lap);
+        let x0 = (f32(l) + 0.2 + 0.6 * hash(vec2(seed, 29))) * LANE;
+        let r = 2.6 + 1.6 * hash(vec2(seed, 41));
+        let xAt = x0 + sin(y * 0.08 + hl * 6.0) * 1.4 + (noise(vec2(y * 0.04, hl * 9.0)) - 0.5) * 4.0;
+        acc = over(dropShade(p - vec2(xAt, y), r, 1.25, px, glint), acc);
+        // The trail above it: thin, wavy, darker edges with a light core,
+        // fading towards where the drop started.
         let above = y - p.y;
-        let trailLen = 46.0;
-        if (above > r * 0.5 && above < trailLen) {
-            let fade = 1.0 - above / trailLen;
-            let line = (1.0 - smoothstep(0.5, 0.5 + px, abs(p.x - x))) * 0.14 * fade;
-            acc = over(vec4(vec3(0.85, 0.9, 1.0) * line, line), acc);
-            let beadY = y - (0.25 + 0.6 * hash(vec2(l, i32(floor((time * speed + hl * 1000.0) / span)) + 3))) * trailLen;
-            acc = over(dropShade(p - vec2(x, beadY), 1.1, px, glint * 0.7) * fade, acc);
+        if (above > r * 0.8 && above < y + 50.0) {
+            let tx = x0 + sin(p.y * 0.08 + hl * 6.0) * 1.4 + (noise(vec2(p.y * 0.04, hl * 9.0)) - 0.5) * 4.0;
+            let dx = abs(p.x - tx);
+            let w = 0.9 + 0.4 * noise(vec2(p.y * 0.2, hl * 3.0));
+            let fade = 0.35 + 0.65 * exp(-above / 140.0);
+            // One soft wet streak: slightly dark, with a faint light sheen
+            // down its middle.
+            let streak = exp(-dx * dx / (w * w * 0.7)) * fade;
+            let sheen = exp(-dx * dx / (w * w * 0.12)) * fade;
+            acc = over(vec4(vec3(0.05, 0.06, 0.08) * streak * 0.22, streak * 0.22), acc);
+            acc = over(vec4(vec3(0.9) * sheen * 0.14, sheen * 0.14), acc);
         }
     }
-    return acc * min(amount * 1.4, 1.0);
+    return acc * min(amount * 1.3, 1.0);
 }
 
 // The sun and moon travel an arc across the card: rising at the left edge just
