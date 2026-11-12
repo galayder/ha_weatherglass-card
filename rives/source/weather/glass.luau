@@ -100,9 +100,8 @@ local DROPS_AT = PILLS_AT + 5 * 16
 local UNIFORM_BYTES = DROPS_AT + MAX_DROPS * 32 + MAX_SEGS * 32
 -- The details row's glass pills (names of their boxes in Weather Scene).
 local PILL_NAMES = { 'Wind Item', 'Humidity Item', 'Pressure Item', 'UV Item' }
-local PILL_WIDTH = 0.235  -- share of the row (generate.mjs PILL_WIDTH)
 local PILL_HEIGHT = 26
-local PADDING = 16
+
 
 -- Radius (points) at which an average drop's weight matches its pinning.
 local CRITICAL_R = 4.3
@@ -539,11 +538,13 @@ local function writeUniforms(self: Glass)
     for k, name in PILL_NAMES do
         local o = PILLS_AT + (k - 1) * 16
         local node = if inst ~= nil and self.pills > 0.5 then inst:node(name) else nil
-        if node ~= nil then
+        -- The pill hugs its contents; a marker on its right edge gives its width.
+        local finish = if node ~= nil then (inst :: Artboard):node(name .. ' End') else nil
+        if node ~= nil and finish ~= nil then
             local m = node.worldTransform
             buffer.writef32(data, o, m.tx)
             buffer.writef32(data, o + 4, m.ty)
-            buffer.writef32(data, o + 8, (self.size.x - 2 * PADDING) * PILL_WIDTH)
+            buffer.writef32(data, o + 8, math.max(finish.worldTransform.tx - m.tx, 0))
             buffer.writef32(data, o + 12, PILL_HEIGHT)
             shown += 1
         else

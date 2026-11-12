@@ -745,8 +745,6 @@ const glass = (h) => `<Fill name="Glass"><LinearGradient startX="0" startY="0" e
         <GradientStop colorValue="1A000000" position="1"/>
     </LinearGradient></Stroke>`;
 const PILL_H = 26;
-// Width of each pill, % of the row (glass.luau uses the same value).
-const PILL_WIDTH = 23.5;
 // (Unused while the pills are liquid glass, drawn by glass.wgsl.) Each
 // pill's rim highlight faces the sun / moon: the card writes the unit
 // vector from the pill to the light (pillNLightX / Y), and the rim gradient
@@ -784,13 +782,20 @@ const pillGlass = (n) => {
 const itemBox = (name, body, lid = id(), pill = 0) => {
   const sid = id();
   const radius = PILL_H / 2;
-  // A fixed share of the row, so glass.luau knows each pill's exact rectangle
-  // (liquid glass, drawn in glass.wgsl).
-  return `<LayoutComponent clip="false" width="${PILL_WIDTH}" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
-    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center" gapHorizontal="5"
-        widthUnitsValue="percent"
+  // Sized to its contents. A zero-size marker pinned to its right edge lets
+  // glass.luau read the pill's width (scripts see positions, not sizes) to
+  // draw it as liquid glass.
+  const endSid = id();
+  return `<LayoutComponent clip="false" height="${PILL_H}" styleId="${sid}" name="${name}" id="${lid}">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="5"
+        paddingLeft="11" paddingRight="12"
         cornerRadiusTL="${radius}" cornerRadiusTR="${radius}" cornerRadiusBL="${radius}" cornerRadiusBR="${radius}"
-        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
+        layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
+    <LayoutComponent clip="false" width="0" height="0" styleId="${endSid}" name="${name} End" id="${id()}">
+        <LayoutComponentStyle positionTypeValue="absolute" positionRight="0" positionRightUnitsValue="points"
+            positionTop="0" positionTopUnitsValue="points"
+            layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} End Style" id="${endSid}"/>
+    </LayoutComponent>
     ${pill ? "" : glass(PILL_H)}
     ${body}
 </LayoutComponent>`;
