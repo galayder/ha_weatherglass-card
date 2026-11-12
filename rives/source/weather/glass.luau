@@ -59,6 +59,8 @@ type Drop = {
     age: number,       -- seconds on the glass
     grip: number,      -- radius at which it lets go, when new (weakens with age)
     gain: number,      -- how fast landing rain feeds it (area per second)
+    trailDry: number,  -- how fast its trail dries from the top (points per second)
+    trailMax: number,  -- the longest its trail gets (points)
 }
 
 local MAX_DROPS = 96
@@ -170,6 +172,10 @@ local function newDrop(self: Glass): Drop
         -- Some cling hard, some let go easily.
         grip = 2.4 + 2.2 * rand(),
         gain = 0.15 + 1.4 * rand() ^ 2,
+        -- Trails differ a lot: mostly short stubs that dry fast, some long
+        -- ones that linger.
+        trailDry = 3 + 45 * rand() ^ 2,
+        trailMax = 10 + 200 * rand() ^ 2.2,
     }
 end
 
@@ -246,8 +252,9 @@ local function simulate(self: Glass, dt: number)
                 d.stuck = rand() * 0.4
             end
         end
-        -- The trail behind dries from the top.
-        d.trailTop = math.min(d.trailTop + dt * 6, d.y)
+        -- The trail behind dries from the top, each at its own pace and
+        -- never longer than its own limit.
+        d.trailTop = math.min(math.max(d.trailTop + dt * d.trailDry, d.y - d.trailMax), d.y)
     end
 
     -- Touching drops merge (a sliding drop swallows what it runs into).
