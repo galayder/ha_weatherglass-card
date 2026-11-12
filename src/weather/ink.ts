@@ -54,8 +54,8 @@ export function inkColors(ink: Ink): { text: number; muted: number; halo: number
     text: pack(0xff, rgb),
     muted: pack(mix(MUTED_ALPHA.light, MUTED_ALPHA.dark, t), rgb),
     halo: t < 0.5
-      ? pack(0x2e * (1 - 2 * t), shade(tint, 30, 1.2))
-      : pack(0x38 * (2 * t - 1), light),
+      ? pack(0x1a * (1 - 2 * t), shade(tint, 30, 1.2))
+      : pack(0x20 * (2 * t - 1), light),
   };
 }
 

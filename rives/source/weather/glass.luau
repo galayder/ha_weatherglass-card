@@ -299,11 +299,14 @@ local function simulate(self: Glass, dt: number)
             table.insert(drops, newDrop(rand() * w, rand() * h, 0.7 + 2.6 * rand() ^ 1.8))
         end
     end
-    self.haze = math.clamp(self.haze + dt * (wet * 0.5 - 0.006), 0, 1)
+    -- Once it stops raining the glass clears in well under a minute: the
+    -- haze thins and every drop's grip weakens fast (see `ageRate`).
+    self.haze = math.clamp(self.haze + dt * (wet * 0.5 - 0.04), 0, 1)
+    local ageRate = if wet > 0.05 then 1 else 7
 
     local added = {}
     for _, d in drops do
-        d.age += dt
+        d.age += dt * ageRate
         if d.into == nil then
             local feed = dt * wet * 0.18 * d.r * d.r * (0.6 + 0.8 * ((d.seed * 0.71) % 1))
             d.r = (d.r ^ 3 + feed) ^ (1 / 3)
@@ -440,6 +443,10 @@ local function simulate(self: Glass, dt: number)
     end
     local segs = self.segs
     for k = #segs, 1, -1 do
+        if wet <= 0.05 then
+            -- No rain: trails dry faster too.
+            segs[k].born -= dt * 2
+        end
         if self.time - segs[k].born > segs[k].life then
             table.remove(segs, k)
         end

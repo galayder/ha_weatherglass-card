@@ -120,45 +120,61 @@ fn over(top: vec4<f32>, below: vec4<f32>) -> vec4<f32> {
 }
 
 // ---- rain and snow ---------------------------------------------------------------
-// Both fall in three layers for depth: far layers are smaller, fainter, denser
-// and slower; near ones larger and faster. Each layer is a grid of cells that
-// slides down over time; a hash decides whether a cell holds a drop / flake
-// and where. `depth` runs from 0 (far) to 1 (near).
+// Both fall in layers for depth (`depth` 0 far .. 1 near): far layers are
+// small, faint, dense and slow on screen; near ones large, fast and out of
+// focus. Each layer is a grid of cells sliding along the fall direction; a
+// hash decides whether a cell holds a drop / flake, where, and its size.
 
-/// Rain: thin motion-blurred streaks, slanted by the wind, brighter at the head.
+/// Wind gusts: the slant wavers slowly over time and with height.
+fn gustSlant(p: vec2<f32>, time: f32, slant: f32) -> f32 {
+    let g = noise(vec2(time * 0.35, p.y * 0.004)) - 0.5;
+    return slant * (1.0 + g * 0.8) + g * 0.06;
+}
+
+/// Rain: each drop seen as a motion-blurred streak, tapered at both ends,
+/// thin and faint far away, wider, softer and fainter close up.
 fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed: i32, px: f32) -> f32 {
-    // Rotate so y runs along the fall direction.
     let dir = normalize(vec2(slant, 1.0));
     let q = vec2(p.x * dir.y - p.y * dir.x, p.x * dir.x + p.y * dir.y);
-    let cellW = 6.0 + 8.0 * depth;
-    let cellH = 60.0 + 90.0 * depth;
-    let speed = 420.0 + 520.0 * depth;
-    let len = 14.0 + 20.0 * depth;
-    let halfWidth = 0.35 + 0.45 * depth;
+    let cellW = 5.0 + 9.0 * depth;
+    let cellH = 50.0 + 110.0 * depth;
+    let speed = 360.0 + 640.0 * depth;
     let y = q.y - time * speed;
     let cx = i32(floor(q.x / cellW));
     var a = 0.0;
     for (var k = 0; k < 2; k++) {
         let cell = vec2<i32>(cx, i32(floor(y / cellH)) - k);
-        let cellKey = cell + vec2(seed * 7919, seed * 104729);
-        if (hash(cellKey) > density) {
+        let key = cell + vec2(seed * 7919, seed * 104729);
+        if (hash(key) > density) {
             continue;
         }
-        let ox = (0.15 + 0.7 * hash(cellKey + vec2(13, 7))) * cellW;
-        let oy = hash(cellKey + vec2(5, 29)) * cellH;
+        let size = hash(key + vec2(11, 4));                  // drops differ in size
+        let len = (10.0 + 30.0 * depth) * (0.6 + 0.8 * size);
+        let halfW = (0.25 + 0.7 * depth) * (0.7 + 0.6 * size);
+        let blur = px + halfW * 1.4 * depth * depth;         // near drops out of focus
+        let ox = (0.15 + 0.7 * hash(key + vec2(13, 7))) * cellW;
+        let oy = hash(key + vec2(5, 29)) * cellH;
         let local = vec2(q.x - (f32(cell.x) * cellW + ox), y - (f32(cell.y) * cellH + oy));
-        let across = 1.0 - smoothstep(halfWidth, halfWidth + px, abs(local.x));
-        let along = smoothstep(-len, 0.0, local.y) * (1.0 - smoothstep(0.0, 1.5, local.y));
-        a = max(a, across * along * (0.55 + 0.45 * hash(cellKey + vec2(3, 3))));
+        let across = 1.0 - smoothstep(halfW - blur * 0.5, halfW + blur, abs(local.x));
+        // Brightest just behind the head, fading towards the tail.
+        let t = clamp(-local.y / len, 0.0, 1.0);
+        let along = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.35, 1.0, t)) * step(local.y, 1.0);
+        a = max(a, across * along * (0.45 + 0.55 * hash(key + vec2(3, 3))));
     }
     return a;
 }
 
-/// Snow: soft round flakes swaying as they fall; near flakes are big and
-/// out of focus, far ones small and sharp.
+/// Sheets of heavier and lighter rain drifting through (0.5 .. 1.2).
+fn rainSheets(p: vec2<f32>, time: f32, slant: f32) -> f32 {
+    let q = vec2(p.x - p.y * slant, p.y);
+    return 0.5 + 0.7 * smoothstep(0.25, 0.75, fbm(vec2(q.x * 0.006 - time * 0.08, q.y * 0.002 - time * 0.5), 3));
+}
+
+/// Snow: irregular flakes tumbling down, each drifting on its own eddy;
+/// far ones small and sharp, near ones large, soft and translucent.
 fn snowLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed: i32, px: f32) -> f32 {
-    let cellSize = 18.0 + 26.0 * depth;
-    let speed = 14.0 + 34.0 * depth;
+    let cellSize = 16.0 + 30.0 * depth;
+    let speed = 12.0 + 38.0 * depth;
     let fallen = time * speed;
     let q = vec2(p.x - fallen * slant, p.y - fallen);
     let base = vec2<i32>(floor(q / cellSize));
@@ -166,19 +182,30 @@ fn snowLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
     for (var j = -1; j <= 0; j++) {
         for (var i = -1; i <= 1; i++) {
             let cell = base + vec2(i, j);
-            let cellKey = cell + vec2(seed * 7919, seed * 104729);
-            if (hash(cellKey) > density) {
+            let key = cell + vec2(seed * 7919, seed * 104729);
+            if (hash(key) > density) {
                 continue;
             }
-            let h = hash(cellKey + vec2(17, 3));
-            let sway = sin(time * (0.7 + 0.6 * h) + h * 6.2831853) * (2.0 + 5.0 * depth);
-            let centre = (vec2<f32>(cell) + vec2(0.15 + 0.7 * hash(cellKey + vec2(2, 9)), 0.15 + 0.7 * hash(cellKey + vec2(8, 1)))) * cellSize
-                       + vec2(sway, 0.0);
-            let radius = (0.7 + 2.0 * depth) * (0.6 + 0.8 * hash(cellKey + vec2(4, 4)));
-            let blur = px + radius * 0.8 * depth * depth;
-            let d = length(q - centre);
-            let flake = 1.0 - smoothstep(max(radius - blur, 0.0), radius + blur, d);
-            a = max(a, flake * mix(1.0, 0.55, depth * depth));
+            let h = hash(key + vec2(17, 3));
+            // Its own eddy: smooth noise rather than a regular sway.
+            let eddy = vec2(noise(vec2(time * (0.3 + 0.4 * h), h * 31.0)) - 0.5,
+                            noise(vec2(time * (0.25 + 0.3 * h), h * 57.0 + 5.0)) - 0.5) * (5.0 + 12.0 * depth);
+            let centre = (vec2<f32>(cell) + vec2(0.15 + 0.7 * hash(key + vec2(2, 9)), 0.15 + 0.7 * hash(key + vec2(8, 1)))) * cellSize + eddy;
+            let radius = (0.6 + 2.4 * depth) * (0.5 + 1.0 * pow(hash(key + vec2(4, 4)), 1.5));
+            // Tumbling: a flake seen turning is a disc that flattens and
+            // widens as it turns, with a faintly six-fold, ragged edge.
+            let spin = time * (0.8 + 1.6 * h) * select(-1.0, 1.0, h > 0.5) + h * 6.28;
+            let flat = 0.55 + 0.45 * abs(cos(spin * 0.7));
+            let ca = cos(spin);
+            let sa = sin(spin);
+            let rel0 = q - centre;
+            let rel = vec2(rel0.x * ca - rel0.y * sa, (rel0.x * sa + rel0.y * ca) / flat);
+            let ang = atan2(rel.y, rel.x);
+            let rr = radius * (1.0 + 0.07 * sin(6.0 * ang + h * 9.0) + 0.05 * sin(2.0 * ang + h * 4.0));
+            let blur = px + radius * 0.9 * depth * depth;
+            let d = length(rel);
+            let flake = 1.0 - smoothstep(max(rr - blur, 0.0), rr + blur, d);
+            a = max(a, flake * mix(0.95, 0.45, depth * depth));
         }
     }
     return a;
@@ -193,22 +220,28 @@ fn precipitation(p: vec2<f32>, ppp: f32, night: f32) -> vec4<f32> {
     let slant = u.f.x;
     let px = 1.0 / ppp;
     var acc = vec4(0.0);
+    let gust = gustSlant(p, time, slant);
     if (rain > 0.001) {
         let density = 0.30 + 0.45 * pour;
+        let sheets = rainSheets(p, time, gust);
         var a = 0.0;
-        a = max(a, rainLayer(p, time, 0.0, density, slant, 1, px) * 0.22);
-        a = max(a, rainLayer(p, time, 0.5, density, slant, 2, px) * 0.32);
-        a = max(a, rainLayer(p, time, 1.0, density * 0.8, slant, 3, px) * (0.42 + 0.12 * pour));
-        a *= rain;
+        a = max(a, rainLayer(p, time, 0.0, min(density * 1.3, 0.95), gust * 0.9, 1, px) * 0.16);
+        a = max(a, rainLayer(p, time, 0.35, density, gust, 2, px) * 0.26);
+        a = max(a, rainLayer(p, time, 0.7, density * 0.8, gust * 1.05, 3, px) * 0.34);
+        a = max(a, rainLayer(p, time, 1.0, density * 0.45, gust * 1.1, 7, px) * (0.24 + 0.1 * pour));
+        // A faint veil of distant rain, heavier in a downpour.
+        let veil = 0.04 + 0.08 * pour;
+        a = clamp(a * sheets + veil * sheets, 0.0, 1.0) * rain;
         let col = mix(vec3(0.86, 0.91, 1.0), vec3(0.62, 0.68, 0.80), night);
         acc = vec4(col * a, a);
     }
     if (snow > 0.001) {
-        let drift = slant * 2.2;
+        let drift = gust * 2.2;
         var a = 0.0;
-        a = max(a, snowLayer(p, time, 0.0, 0.55, drift, 4, px) * 0.55);
-        a = max(a, snowLayer(p, time, 0.5, 0.45, drift, 5, px) * 0.75);
-        a = max(a, snowLayer(p, time, 1.0, 0.35, drift, 6, px) * 0.85);
+        a = max(a, snowLayer(p, time, 0.0, 0.6, drift * 0.8, 4, px) * 0.5);
+        a = max(a, snowLayer(p, time, 0.35, 0.5, drift, 5, px) * 0.7);
+        a = max(a, snowLayer(p, time, 0.7, 0.4, drift * 1.1, 6, px) * 0.85);
+        a = max(a, snowLayer(p, time, 1.0, 0.18, drift * 1.2, 8, px) * 0.7);
         a *= snow;
         let col = mix(vec3(1.0), vec3(0.80, 0.84, 0.92), night);
         acc = over(vec4(col * a, a), acc);

@@ -15038,7 +15038,7 @@ function Hn(e) {
 	return {
 		text: In(255, i),
 		muted: In(Ln(Fn.light, Fn.dark, t), i),
-		halo: t < .5 ? In(46 * (1 - 2 * t), Bn(n, 30, 1.2)) : In(56 * (2 * t - 1), r)
+		halo: t < .5 ? In(26 * (1 - 2 * t), Bn(n, 30, 1.2)) : In(32 * (2 * t - 1), r)
 	};
 }
 var Un = class {
@@ -15660,7 +15660,7 @@ var Tr = "rive-weather-card", Er = [
 		this.rimShown ||= this.rimFrom = this.rimTo = a, !this.rimShown || o || this.rimShown === a ? this.rimShown.color === this.rimTo.color && this.rimShown.shade === this.rimTo.shade && this.rimShown.blur === this.rimTo.blur && (this.setVmColor("pillRimColor", this.rimShown.color), this.setVmColor("pillRimShade", this.rimShown.shade), this.setVmNumber("pillRimBlur", this.rimShown.blur)) : (this.rimFrom = this.rimShown, this.rimTo = a, this.rimFade.set(0), this.rimFade.to(1));
 	}
 	writeDetailsRow(e) {
-		this.setVmString("windValue", e.wind.value), this.setVmNumber("windBearing", e.wind.bearing), this.setVmString("humidityValue", e.humidity.value), this.setVmString("pressureValue", e.pressure.value), this.setVmString("uvValue", e.uv.value);
+		this.setVmString("windValue", e.wind.value), this.setVmNumber("windBearing", e.wind.bearing), this.setVmString("humidityValue", e.humidity.value), this.setVmNumber("humidity", e.humidity.level), this.setVmString("pressureValue", e.pressure.value), this.setVmString("uvValue", e.uv.value);
 	}
 	supportsForecast() {
 		return !!this.hass && !!this.config && Mt(this.hass, this.config.entity, this.forecastType());

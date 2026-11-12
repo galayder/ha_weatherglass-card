@@ -653,7 +653,7 @@ const solid = (color) => INK_PATHS[color]
 // behind white text, a faint glow behind dark), so it keeps its contrast on
 // mid-grey skies and passing clouds. Colour from Weather.textHalo.
 const halo = (size) => `
-        <Stroke thickness="${f(Math.max(1.5, size * 0.09))}" join="round" name="Halo"><SolidColor colorValue="2E000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="${f(Math.max(2, size * 0.13))}" name="F"/></Stroke>`;
+        <Stroke thickness="${f(Math.max(1, size * 0.06))}" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="${f(Math.max(1.5, size * 0.1))}" name="F"/></Stroke>`;
 const text = (tid, styleId, name, size, color, path, literal, truncate = false) => `
 <Text ${truncate ? 'wrapValue="noWrap" ' : ""}${truncate === true ? 'overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
     <LayoutParticipant layoutWidthScaleType="${truncate === true ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
@@ -802,12 +802,27 @@ const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
     ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
     ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`));
-const dropIcon = iconBox("Humidity Icon", shape("Drop", `<PointsPath isClosed="true" name="P">
+// The humidity drop fills from the bottom to the humidity level, inside a
+// faint outline of the drop.
+const DROP_PATH = `<PointsPath isClosed="true" name="P">
         <StraightVertex x="7" y="1"/>
         <CubicDetachedVertex x="11.5" y="8.5" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
         <CubicMirroredVertex x="7" y="13" rotation="3.1415927" distance="2.5"/>
         <CubicDetachedVertex x="2.5" y="8.5" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
-    </PointsPath>${fill("FF8EC5FF")}`));
+    </PointsPath>`;
+// Humidity 0..100 → fill height in the drop (it spans y 1..13), eased.
+const HUMIDITY_FILL = group("Humidity Fill Eased", [
+  formula("Humidity Fill", [T.fn("max"), T.v(0), T.sep, T.input, T.close, T.op("*"), T.v(0.12)]),
+  EASE,
+]);
+const dropClip = id();
+const dropIcon = iconBox("Humidity Icon", `
+    ${node("Level", `<ClippingShape sourceId="${dropClip}" fillRule="nonZero" name="Clip"/>
+        ${shape("Water", `<Rectangle x="0" y="13" width="14" height="7.2" originX="0" originY="1" name="R">
+            <DataBindContext sourcePathIds="0:600-0:641" propertyKey="21" converterId="${HUMIDITY_FILL}"/>
+        </Rectangle>${fill("FF8EC5FF")}`)}`)}
+    ${shape("Drop Outline", DROP_PATH + `<Stroke thickness="1.1" join="round" name="S"><SolidColor colorValue="FF8EC5FF" name="C"/></Stroke>`)}
+    ${shape("Drop Clip", DROP_PATH + fill("FFFFFFFF"), `opacity="0"`, dropClip)}`);
 const gaugeIcon = iconBox("Pressure Icon", `
     ${shape("Needle", `<Rectangle x="6.4" y="3" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`, `rotation="0.7" x="0" y="0"`)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
@@ -1419,6 +1434,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyColor name="textColor" id="0:643"/>
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
     <ViewModelPropertyColor name="textHalo" id="0:645"/>
+    <ViewModelPropertyNumber name="humidity" id="0:641"/>
     <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
     <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyColor name="pillRimShade" id="0:648"/>
@@ -1451,7 +1467,8 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
-        <ViewModelInstanceColor propertyValue="2E000000" viewModelPropertyId="0:645"/>
+        <ViewModelInstanceColor propertyValue="18000000" viewModelPropertyId="0:645"/>
+        <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:641"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>

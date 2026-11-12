@@ -328,6 +328,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmString("windValue", t.wind.value);
     this.setVmNumber("windBearing", t.wind.bearing);
     this.setVmString("humidityValue", t.humidity.value);
+    this.setVmNumber("humidity", t.humidity.level);
     this.setVmString("pressureValue", t.pressure.value);
     this.setVmString("uvValue", t.uv.value);
   }
