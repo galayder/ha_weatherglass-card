@@ -5,7 +5,7 @@ import { moonPhase } from "../src/weather/moon";
 import type { ForecastItem, ForecastType } from "../src/weather/values";
 import type { HassEntity, HomeAssistant } from "../src/types";
 import type { RiveWeatherCardConfig } from "../src/cards/rive-weather-card";
-import { fetchWeather, searchPlaces, sunState, type LiveWeather, type Place } from "./live";
+import { fetchWeather, liveEntities, searchPlaces, type LiveWeather, type Place } from "./live";
 
 /** Real weather for a chosen place (Location panel); null for the manual controls. */
 let live: LiveWeather | null = null;
@@ -144,27 +144,7 @@ function sunTimes(now: number): { next_rising: string; next_setting: string } {
 }
 
 function liveStates(w: LiveWeather): Record<string, HassEntity> {
-  const sun = sunState(w, Date.now());
-  const { state: sunUp, ...sunAttrs } = sun;
-  return {
-    [ENTITY]: entity(ENTITY, w.condition, {
-      friendly_name: w.place.name,
-      temperature: w.temperature,
-      temperature_unit: "°C",
-      humidity: w.humidity,
-      visibility: w.visibility,
-      visibility_unit: "km",
-      pressure: w.pressure,
-      pressure_unit: "hPa",
-      wind_speed: w.windSpeed,
-      wind_speed_unit: "km/h",
-      wind_bearing: w.windBearing,
-      uv_index: w.uvIndex,
-      precipitation_unit: "mm",
-      supported_features: 7,
-    }),
-    "sun.sun": entity("sun.sun", sunUp, sunAttrs),
-  };
+  return liveEntities(w, ENTITY);
 }
 
 function buildHass(): HomeAssistant {

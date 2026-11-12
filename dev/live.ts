@@ -3,6 +3,7 @@
 // a Home Assistant weather entity, sun.sun and forecast subscriptions would.
 // Dev only; not part of the bundle.
 import type { ForecastItem, ForecastType } from "../src/weather/values";
+import type { HassEntity } from "../src/types";
 
 export interface Place {
   name: string;
@@ -150,5 +151,31 @@ export function sunState(live: LiveWeather, now: number) {
     rising: later > elevation,
     next_rising: new Date(next(live.sunrises)).toISOString(),
     next_setting: new Date(next(live.sunsets)).toISOString(),
+  };
+}
+
+/** The weather entity (as `entityId`) and sun.sun Home Assistant would show for it now. */
+export function liveEntities(w: LiveWeather, entityId: string, now = Date.now()): Record<string, HassEntity> {
+  const make = (entity_id: string, state: string, attributes: Record<string, unknown>): HassEntity =>
+    ({ entity_id, state, attributes, last_changed: "", last_updated: new Date(now).toISOString() });
+  const { state: sunUp, ...sunAttrs } = sunState(w, now);
+  return {
+    [entityId]: make(entityId, w.condition, {
+      friendly_name: w.place.name,
+      temperature: w.temperature,
+      temperature_unit: "°C",
+      humidity: w.humidity,
+      visibility: w.visibility,
+      visibility_unit: "km",
+      pressure: w.pressure,
+      pressure_unit: "hPa",
+      wind_speed: w.windSpeed,
+      wind_speed_unit: "km/h",
+      wind_bearing: w.windBearing,
+      uv_index: w.uvIndex,
+      precipitation_unit: "mm",
+      supported_features: 7,
+    }),
+    "sun.sun": make("sun.sun", sunUp, sunAttrs),
   };
 }

@@ -5,9 +5,14 @@
 //   npm run rive:preview                       # the card, first weather.* entity
 //   npm run rive:preview -- --details          # the details dialog artboard
 //   npm run rive:preview -- weather.other      # another weather entity
+//   npm run rive:preview -- --place "Tromsø"   # real weather for a place (Open-Meteo)
 //
-// Reads HA_URL and HA_TOKEN from .env.local. Without them it opens the
-// previewer with the file's built-in sample data.
+// With --place, typing `place <city>` in this terminal reopens the preview
+// with that place's weather (`places <city>` lists the matches; `place 2
+// <city>` picks the 2nd).
+//
+// Without --place it reads HA_URL and HA_TOKEN from .env.local. Without them
+// it opens the previewer with the file's built-in sample data.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -24,29 +29,65 @@ const { createServer } = await import("vite");
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 loadEnvFile(resolve(ROOT, ".env.local"));
 const PROJECT = resolve(ROOT, "rives/source/weather");
+/** Weather state names, for when there are no HA translations (--place). */
+const ENGLISH_STATES = {
+  "clear-night": "Clear, night", cloudy: "Cloudy", exceptional: "Exceptional", fog: "Fog", hail: "Hail",
+  lightning: "Lightning", "lightning-rainy": "Lightning, rainy", partlycloudy: "Partly cloudy", pouring: "Pouring",
+  rainy: "Rainy", snowy: "Snowy", "snowy-rainy": "Snowy, rainy", sunny: "Sunny", windy: "Windy", "windy-variant": "Windy",
+};
+
 const args = process.argv.slice(2);
 const details = args.includes("--details");
 const wantedEntity = args.find((a) => a.startsWith("weather."));
+const placeAt = args.indexOf("--place");
+let place = placeAt >= 0 ? args[placeAt + 1] : undefined;
+let placePick = 0;
 
-const data = await liveData().catch((err) => {
-  console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
-  return [];
-});
-
-const riveArgs = [".", ...(details ? ["--artboard=Details"] : []), ...data.map((d) => `--data=${d}`)];
-if (process.env.PREVIEW_DRY_RUN) {
-  // For checks: print the previewer arguments instead of opening the window.
-  console.log(JSON.stringify(riveArgs));
-  process.exit(0);
+let child;
+async function launch() {
+  const data = await (place ? placeData(place, placePick) : liveData()).catch((err) => {
+    console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
+    return [];
+  });
+  const riveArgs = [".", ...(details ? ["--artboard=Details"] : []), ...data.map((d) => `--data=${d}`)];
+  if (process.env.PREVIEW_DRY_RUN) {
+    // For checks: print the previewer arguments instead of opening the window.
+    console.log(JSON.stringify(riveArgs));
+    process.exit(0);
+  }
+  // The card reveals itself shortly after the scene starts.
+  child = spawn("rive", riveArgs, { cwd: PROJECT, stdio: ["ignore", "inherit", "inherit"] });
+  child.on("exit", (code, signal) => {
+    if (signal !== "SIGTERM") process.exit(code ?? 0);
+  });
 }
-// The card's text fades in when the card fires `reveal`. Setting it with
-// --data at launch leaves the fade stuck, so fire it once after the scene has
-// started, through the previewer's command input, as the card does on HA.
-// Your own typing is passed through afterwards (e.g. `data condition=rainy`).
-const child = spawn("rive", riveArgs, { cwd: PROJECT, stdio: ["pipe", "inherit", "inherit"] });
-child.on("exit", (code) => process.exit(code ?? 0));
-if (!details) setTimeout(() => child.stdin.write("data reveal=1\n"), 1500);
-process.stdin.pipe(child.stdin);
+await launch();
+
+// `place <city>` / `place <n> <city>` reopens the preview for another place;
+// `places <city>` lists the matches.
+process.stdin.setEncoding("utf8");
+let pendingLine = "";
+process.stdin.on("data", async (chunk) => {
+  pendingLine += chunk;
+  let nl;
+  while ((nl = pendingLine.indexOf("\n")) >= 0) {
+    const line = pendingLine.slice(0, nl).trim();
+    pendingLine = pendingLine.slice(nl + 1);
+    const list = line.match(/^places\s+(.+)$/);
+    if (list) {
+      const found = await withLive((m) => m.searchPlaces(list[1]));
+      found.forEach((p, k) => console.log(`  ${k + 1}. ${p.label}`));
+      continue;
+    }
+    const pick = line.match(/^place\s+(?:(\d+)\s+)?(.+)$/);
+    if (pick) {
+      place = pick[2];
+      placePick = pick[1] ? Number(pick[1]) - 1 : 0;
+      child?.kill("SIGTERM");
+      await launch();
+    }
+  }
+});
 
 // -----------------------------------------------------------------------------
 
@@ -77,14 +118,75 @@ async function liveData() {
         const { buildDetailsValues } = await vite.ssrLoadModule("/src/weather/details.ts");
         return detailsData(buildDetailsValues(hass, entityId, hourly ?? daily));
       }
-      const { buildWeatherValues } = await vite.ssrLoadModule("/src/weather/values.ts");
-      return cardData(buildWeatherValues(hass, entityId, daily));
+      const hourlyForCard = await ha.firstForecast(entityId, "hourly");
+      return fullCardData(vite, hass, entityId, daily, hourlyForCard);
     } finally {
       await vite.close();
     }
   } finally {
     ha.close();
   }
+}
+
+/** Loads dev/live.ts (Open-Meteo) through Vite. */
+async function withLive(use) {
+  const vite = await createServer({ root: ROOT, logLevel: "error", server: { middlewareMode: true }, appType: "custom" });
+  try {
+    return await use(await vite.ssrLoadModule("/dev/live.ts"), vite);
+  } finally {
+    await vite.close();
+  }
+}
+
+/** Real weather for a place (Open-Meteo), through the card's own code. */
+async function placeData(query, pick) {
+  return withLive(async (live, vite) => {
+    const found = await live.searchPlaces(query);
+    if (!found.length) throw new Error(`no place called "${query}"`);
+    const chosen = found[Math.min(pick, found.length - 1)];
+    const w = await live.fetchWeather(chosen);
+    const entityId = "weather.open_meteo";
+    const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
+    const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
+    console.log(`rive:preview: ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h`);
+    if (found.length > 1) console.log(`  (also: ${found.filter((p) => p !== chosen).map((p) => p.label).join("; ")} — \`place <n> ${query}\` to pick)`);
+    if (details) {
+      const { buildDetailsValues } = await vite.ssrLoadModule("/src/weather/details.ts");
+      return detailsData(buildDetailsValues(hass, entityId, w.forecasts.hourly));
+    }
+    return fullCardData(vite, hass, entityId, w.forecasts.daily, w.forecasts.hourly);
+  });
+}
+
+/**
+ * Everything the card writes to the Weather view model, computed by the
+ * card's own modules (as rive-weather-card.ts does).
+ */
+async function fullCardData(vite, hass, entityId, daily, hourly) {
+  const { buildWeatherValues } = await vite.ssrLoadModule("/src/weather/values.ts");
+  const { buildDetailsValues } = await vite.ssrLoadModule("/src/weather/details.ts");
+  const { inkColors } = await vite.ssrLoadModule("/src/weather/ink.ts");
+  const { rimStyle } = await vite.ssrLoadModule("/src/weather/rim-light.ts");
+  const { pillLightDirections } = await vite.ssrLoadModule("/src/weather/pill-light.ts");
+  const v = buildWeatherValues(hass, entityId, daily);
+  const t = buildDetailsValues(hass, entityId, hourly ?? daily);
+  const hex = (n) => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  const ink = inkColors({ darkness: v.textDarkness, tint: v.textTint });
+  const illum = 0.5 - 0.5 * Math.cos(v.moonPhase * 2 * Math.PI);
+  const rim = rimStyle(v.sunElevation, v.timeOfDay === "morning", illum);
+  const clear = new Set(["sunny", "clearNight", "partlyCloudy", "windy", "windyVariant"]).has(v.condition);
+  const dirs = pillLightDirections(400, 262, v.sunElevation <= -3 ? v.moonPath : v.sunPath, clear);
+  return [
+    ...cardData(v),
+    `timeOfDay=${v.timeOfDay}`, `sunElevation=${v.sunElevation}`, `sunPath=${v.sunPath}`, `moonPath=${v.moonPath}`,
+    `fogAmount=${v.fogAmount}`, "showDetails=true",
+    `textColor=${hex(ink.text)}`, `textMuted=${hex(ink.muted)}`, `textHalo=${hex(ink.halo)}`,
+    `windValue=${t.wind.value}`, `windBearing=${t.wind.bearing}`, `humidityValue=${t.humidity.value}`,
+    `humidity=${t.humidity.level}`, `pressureValue=${t.pressure.value}`, `uvValue=${t.uv.value}`,
+    `pillRimColor=${hex(rim.color)}`, `pillRimShade=${hex(rim.shade)}`, `pillRimBlur=${rim.blur}`,
+    ...dirs.flatMap((d, i) => [`pill${i + 1}LightX=${d.x}`, `pill${i + 1}LightY=${d.y}`]),
+    ...v.days.map((d, i) => `day${i + 1}/graph=${d.graph}`),
+  ];
 }
 
 function cardData(v) {
@@ -118,6 +220,7 @@ function slots(prefix, list) {
   });
 }
 
+
 /** Just enough of the frontend's `hass` for the card's value builders. */
 function fakeHass(states, config, language, resources) {
   const t = (key) => resources[key];
@@ -135,7 +238,7 @@ function fakeHass(states, config, language, resources) {
     callService: async () => undefined,
     formatEntityState: (e, state = e.state) => {
       const domain = e.entity_id.split(".")[0];
-      return t(`component.${domain}.entity_component._.state.${state}`) ?? state;
+      return t(`component.${domain}.entity_component._.state.${state}`) ?? ENGLISH_STATES[state] ?? state;
     },
     formatEntityAttributeValue: (e, attribute, value = e.attributes[attribute]) => {
       const text = typeof value === "number" ? number.format(value) : String(value);
