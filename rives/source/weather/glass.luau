@@ -61,6 +61,7 @@ type Drop = {
     gain: number,      -- how fast landing rain feeds it (area per second)
     trailDry: number,  -- how fast its trail dries from the top (points per second)
     trailMax: number,  -- the longest its trail gets (points)
+    into: Drop?,       -- the drop it is flowing into while merging
 }
 
 local MAX_DROPS = 96
@@ -187,22 +188,6 @@ local function course(d: Drop, y: number): number
     return d.trailX + amp * math.sin(y * freq + d.seed)
 end
 
-local function merge(into: Drop, other: Drop)
-    -- Keep the total volume (area): r² adds; the centre moves by weight.
-    local a1 = into.r * into.r
-    local a2 = other.r * other.r
-    local total = a1 + a2
-    -- A sliding drop keeps its course (its trail stays a clean line); a
-    -- resting one settles between the two.
-    if not into.sliding then
-        into.x = (into.x * a1 + other.x * a2) / total
-        into.y = (into.y * a1 + other.y * a2) / total
-        into.trailX = into.x
-        into.trailTop = into.y
-    end
-    into.r = math.sqrt(total)
-end
-
 local function simulate(self: Glass, dt: number)
     local drops = self.drops
     local wet = math.clamp(self.rain, 0, 1) * (0.7 + 0.6 * math.clamp(self.pour, 0, 1))
@@ -222,7 +207,9 @@ local function simulate(self: Glass, dt: number)
 
     for _, d in drops do
         d.age += dt
-        if d.sliding then
+        if d.into ~= nil then
+            -- Flowing into another drop (below): nothing else to do.
+        elseif d.sliding then
             if d.stuck > 0 then
                 d.stuck -= dt
             else
@@ -257,32 +244,65 @@ local function simulate(self: Glass, dt: number)
         d.trailTop = math.min(math.max(d.trailTop + dt * d.trailDry, d.y - d.trailMax), d.y)
     end
 
-    -- Touching drops merge (a sliding drop swallows what it runs into).
-    local i = 1
-    while i <= #drops do
-        local a = drops[i]
-        local j = i + 1
-        while j <= #drops do
-            local b = drops[j]
-            local dx = a.x - b.x
-            local dy = a.y - b.y
-            local reach = (a.r + b.r) * 0.82
-            if dx * dx + dy * dy < reach * reach then
-                local keep = a
-                local gone = b
-                if b.sliding and not a.sliding then
-                    keep = b
-                    gone = a
+    -- Touching drops merge, gooily: the smaller (or the resting one, when a
+    -- sliding drop runs into it) is drawn towards the other while its water
+    -- flows across, over a fraction of a second; glass.wgsl blends them
+    -- through a neck meanwhile.
+    for a_i = 1, #drops do
+        local a = drops[a_i]
+        if a.into == nil then
+            for b_i = a_i + 1, #drops do
+                local b = drops[b_i]
+                if b.into == nil and a.into == nil then
+                    local dx = a.x - b.x
+                    local dy = a.y - b.y
+                    local reach = (a.r + b.r) * 0.95
+                    if dx * dx + dy * dy < reach * reach then
+                        local keep = a
+                        local gone = b
+                        if (b.sliding and not a.sliding) or (b.sliding == a.sliding and b.r > a.r) then
+                            keep = b
+                            gone = a
+                        end
+                        gone.into = keep
+                    end
                 end
-                merge(keep, gone)
-                drops[i] = keep
-                table.remove(drops, j)
-                a = keep
-            else
-                j += 1
             end
         end
-        i += 1
+    end
+    for k = #drops, 1, -1 do
+        local g = drops[k]
+        local into = g.into
+        if into ~= nil then
+            -- Big drops take longer to pour across than small ones.
+            local rate = math.min(1, dt * (9 / math.max(g.r, 0.8)))
+            local moved = g.r * g.r * rate
+            g.x += (into.x - g.x) * rate * 1.4
+            g.y += (into.y - g.y) * rate * 1.4
+            g.r = math.sqrt(math.max(g.r * g.r - moved, 0))
+            -- The one taking the water settles towards it while resting.
+            local total = into.r * into.r + moved
+            if not into.sliding then
+                into.x = (into.x * into.r * into.r + g.x * moved) / total
+                into.y = (into.y * into.r * into.r + g.y * moved) / total
+                into.trailX = into.x
+                into.trailTop = into.y
+            end
+            into.r = math.sqrt(total)
+            if g.r < 0.35 then
+                table.remove(drops, k)
+            end
+        end
+    end
+    -- A drop whose partner has gone (drained off) stops merging.
+    local alive = {}
+    for _, d in drops do
+        alive[d] = true
+    end
+    for _, d in drops do
+        if d.into ~= nil and not alive[d.into :: Drop] then
+            d.into = nil
+        end
     end
 
     -- Drops that have drained off the bottom.

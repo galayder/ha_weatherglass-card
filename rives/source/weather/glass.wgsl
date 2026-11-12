@@ -166,7 +166,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
             }
         }
         let body = smin(dd, dt, 1.0 + r * 0.25);
-        dist = smin(dist, body, 1.2);
+        // Neighbouring drops blend through a stretchy neck (gooey merging):
+        // the bigger the drops, the further they reach for each other.
+        dist = smin(dist, body, 1.0 + r * 0.55);
         let here = min(dd, dt);
         if (here < best) {
             best = here;
