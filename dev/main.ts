@@ -5,6 +5,10 @@ import { moonPhase } from "../src/weather/moon";
 import type { ForecastItem, ForecastType } from "../src/weather/values";
 import type { HassEntity, HomeAssistant } from "../src/types";
 import type { RiveWeatherCardConfig } from "../src/cards/rive-weather-card";
+import { fetchWeather, searchPlaces, sunState, type LiveWeather, type Place } from "./live";
+
+/** Real weather for a chosen place (Location panel); null for the manual controls. */
+let live: LiveWeather | null = null;
 
 // A minimal <ha-card> so the card's markup lays out like in Home Assistant.
 if (!customElements.get("ha-card")) customElements.define("ha-card", class extends HTMLElement {});
@@ -92,6 +96,7 @@ function entity(entity_id: string, s: string, attributes: Record<string, unknown
 }
 
 function forecast(type: ForecastType): ForecastItem[] {
+  if (live) return live.forecasts[type];
   const start = new Date();
   start.setMinutes(0, 0, 0);
   const step = type === "hourly" ? 3_600_000 : type === "twice_daily" ? 43_200_000 : 86_400_000;
@@ -138,11 +143,35 @@ function sunTimes(now: number): { next_rising: string; next_setting: string } {
   return { next_rising: iso(sunrise + 24 * HOUR), next_setting: iso(sunset + 24 * HOUR) };
 }
 
+function liveStates(w: LiveWeather): Record<string, HassEntity> {
+  const sun = sunState(w, Date.now());
+  const { state: sunUp, ...sunAttrs } = sun;
+  return {
+    [ENTITY]: entity(ENTITY, w.condition, {
+      friendly_name: w.place.name,
+      temperature: w.temperature,
+      temperature_unit: "°C",
+      humidity: w.humidity,
+      visibility: w.visibility,
+      visibility_unit: "km",
+      pressure: w.pressure,
+      pressure_unit: "hPa",
+      wind_speed: w.windSpeed,
+      wind_speed_unit: "km/h",
+      wind_bearing: w.windBearing,
+      uv_index: w.uvIndex,
+      precipitation_unit: "mm",
+      supported_features: 7,
+    }),
+    "sun.sun": entity("sun.sun", sunUp, sunAttrs),
+  };
+}
+
 function buildHass(): HomeAssistant {
   const now = Date.now();
   const sunUp = state.elevation > -0.833;
   const sun = { state: sunUp ? "above_horizon" : "below_horizon", elevation: state.elevation, rising: state.rising };
-  const states: Record<string, HassEntity> = {
+  const states: Record<string, HassEntity> = live ? liveStates(live) : {
     [ENTITY]: entity(ENTITY, reportedCondition(), {
       friendly_name: state.location,
       temperature: state.temperature,
@@ -171,7 +200,9 @@ function buildHass(): HomeAssistant {
     states,
     language: state.language,
     locale: { language: state.language },
-    config: { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, latitude: 50 },
+    config: live
+      ? { time_zone: live.timeZone, latitude: live.place.latitude }
+      : { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, latitude: 50 },
     themes: { darkMode: true },
     callService: async () => undefined,
     connection: {
@@ -214,7 +245,9 @@ function config(): RiveWeatherCardConfig {
 
 let lastConfig = "";
 function update(): void {
-  setMoonPhase(state.phase);
+  // Live weather uses the real date (and so the real moon phase).
+  if (live) clockOffsetMs = 0;
+  else setMoonPhase(state.phase);
   stage.style.width = `${state.width}px`;
   const next = config();
   if (JSON.stringify(next) !== lastConfig) {
@@ -291,6 +324,70 @@ function field(parent: HTMLElement, key: keyof typeof state, label: string, html
   };
   parent.appendChild(l);
 }
+
+// Location: real weather for a place, from Open-Meteo
+const locationGroup = group("Location (real weather)");
+locationGroup.innerHTML += `
+  <div class="segmented"><input type="text" placeholder="Search a city…" style="flex:1"><button>Search</button></div>
+  <div class="conditions" data-results></div>
+  <p class="hint" data-status>Manual: the controls below set the weather.</p>
+  <div class="segmented"><button data-manual>Manual controls</button><button data-refresh>Refresh</button></div>`;
+const searchInput = locationGroup.querySelector("input")!;
+const searchButton = locationGroup.querySelector(".segmented button")!;
+const results = locationGroup.querySelector("[data-results]")!;
+const status = locationGroup.querySelector("[data-status]")!;
+let refreshTimer: number | undefined;
+
+async function useLive(place: Place): Promise<void> {
+  status.textContent = `Loading ${place.label}…`;
+  // Back to the real clock first (the moon-phase slider shifts it).
+  clockOffsetMs = 0;
+  try {
+    live = await fetchWeather(place);
+    const time = new Intl.DateTimeFormat(state.language, { timeZone: live.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
+    status.textContent = `Live: ${place.label} · ${time} local · ${live.condition}, ${live.temperature} °C. Weather controls below are ignored.`;
+    update();
+    window.clearInterval(refreshTimer);
+    refreshTimer = window.setInterval(() => void useLive(place), 10 * 60_000);
+  } catch (e) {
+    status.textContent = `Couldn't load weather: ${(e as Error).message}`;
+  }
+}
+
+async function search(): Promise<void> {
+  const q = searchInput.value.trim();
+  if (!q) return;
+  results.textContent = "";
+  status.textContent = "Searching…";
+  try {
+    const places = await searchPlaces(q);
+    status.textContent = places.length ? "Pick a place:" : "No places found.";
+    for (const p of places) {
+      const b = document.createElement("button");
+      b.textContent = p.label;
+      b.onclick = () => {
+        results.textContent = "";
+        void useLive(p);
+      };
+      results.appendChild(b);
+    }
+  } catch (e) {
+    status.textContent = `Search failed: ${(e as Error).message}`;
+  }
+}
+searchButton.addEventListener("click", () => void search());
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") void search();
+});
+locationGroup.querySelector<HTMLButtonElement>("[data-manual]")!.onclick = () => {
+  live = null;
+  window.clearInterval(refreshTimer);
+  status.textContent = "Manual: the controls below set the weather.";
+  update();
+};
+locationGroup.querySelector<HTMLButtonElement>("[data-refresh]")!.onclick = () => {
+  if (live) void useLive(live.place);
+};
 
 // Conditions
 const conditions = group("Condition");
