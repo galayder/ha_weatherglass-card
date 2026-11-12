@@ -1,21 +1,37 @@
--- Rain on the card's glass: drops that land, grow, merge, break loose and
--- slide, refracting everything behind them (sky, clouds and text).
+-- Rain on the card's glass: drops that land, grow, merge and drain,
+-- refracting everything behind them (sky, clouds and text).
 --
 -- The card's contents are the "Weather Scene" artboard. This script draws it
 -- (with the same view model, so the card's data and animations run in it)
 -- into an offscreen canvas, then glass.wgsl draws that image with the water
--- on top: each drop a little lens showing the scene behind it upside down.
--- With no rain the scene is drawn straight through, at no extra cost.
+-- on top. With no water on the glass the scene is drawn straight through.
 --
--- The drops are simulated here (glass.wgsl only draws them):
--- - new drops land at random, small ones far more often than big ones;
--- - drops that touch merge into one, keeping their total volume;
--- - a drop heavy enough breaks loose and slides down in fits and starts,
---   swallowing the drops in its way and leaving a wet trail that dries;
--- - rain keeps feeding the drops on the glass, and each one's grip weakens
---   with time, so every drop drains sooner or later (big ones soon, small
---   stubborn ones much later, creeping slowly); none just vanishes;
--- - the fine haze builds up in rain and thins out slowly after it.
+-- The water is simulated here, as physically as is practical (1 point of the
+-- card ≈ 0.25 mm of glass); glass.wgsl only draws it.
+--
+-- - Pinning. Surface tension along a drop's contact edge holds it (contact
+--   angle hysteresis): a force growing with its width, ∝ r. Gravity grows
+--   with its volume, ∝ r³. A drop slides once r³ outweighs the pinning.
+-- - The glass isn't uniform: pinning varies from spot to spot (a fixed noise
+--   field: dirt, roughness). Sliding drops brake and stop where it is
+--   strong, and drift sideways towards where it is weak: that is where
+--   stick-slip and wandering paths come from.
+-- - Wet glass pins much less: a drop near an earlier trail is pulled into it
+--   and follows it.
+-- - Speed comes from viscous drag: terminal speed ∝ r² × how far gravity
+--   exceeds pinning; drops speed up and brake with inertia.
+-- - A moving drop leaves a film behind (losing volume with the distance it
+--   travels), which breaks into beads at regular spacing (Rayleigh-Plateau,
+--   about 9 trail widths apart). Beads are drops in their own right.
+-- - Rain lands on the glass and on drops (∝ their area, r²) and feeds them.
+-- - Touching drops merge, conserving volume and momentum (a runner slows
+--   when it swallows a resting drop), and the result wobbles and settles.
+--   Real coalescence takes milliseconds; it's drawn over ~0.3 s so it reads.
+-- - Not physical, on purpose: so the glass always clears in the end, a
+--   drop's grip fades over a few minutes and a drop that has outlasted it
+--   creeps off at a minimum pace (real tiny drops would wait to evaporate).
+-- - The trails are recorded segment by segment along the real paths and
+--   dry over time, each drop's at its own pace.
 
 type Glass = {
     scene: Input<Artboard>,
@@ -32,17 +48,16 @@ type Glass = {
     pipeline: GPUPipeline?,
     ubo: GPUBuffer?,
     bind: GPUBindGroup?,
-    boundView: any,
     gpuSampler: GPUSampler?,
     drawSampler: ImageSampler,
     uniforms: buffer,
     time: number,
     drops: { Drop },
+    segs: { Seg },
     spawnDebt: number,
     haze: number,
-    -- Frames drawn straight through so far: the scene's own scripts (the
-    -- cloud shader) must draw normally once before they can draw offscreen,
-    -- or the offscreen image comes out as a missing texture.
+    -- The scene's own scripts (the cloud shader) must draw normally once
+    -- before they can draw offscreen, or that image is a missing texture.
     warmup: number,
 }
 
@@ -50,32 +65,71 @@ type Drop = {
     x: number,
     y: number,
     r: number,
+    vx: number,
     vy: number,
-    sliding: boolean,
-    stuck: number,     -- seconds left before a sliding drop moves again
-    trailTop: number,  -- y where the wet trail above it starts
-    trailX: number,    -- x where the trail starts
+    moving: boolean,
     seed: number,
-    age: number,       -- seconds on the glass
-    grip: number,      -- radius at which it lets go, when new (weakens with age)
-    gain: number,      -- how fast landing rain feeds it (area per second)
-    trailDry: number,  -- how fast its trail dries from the top (points per second)
-    trailMax: number,  -- the longest its trail gets (points)
-    into: Drop?,       -- the drop it is flowing into while merging
+    age: number,
+    pin: number,       -- this drop's own pinning (contact angles differ)
+    into: Drop?,       -- the drop it is pouring into while merging
+    wob: number,       -- wobble left by a merge
+    wobPhase: number,
+    lastX: number,     -- where its trail was last recorded
+    lastY: number,
+    beadIn: number,    -- distance to travel before the next bead
+    trailLife: number, -- seconds its trail takes to dry
+}
+
+type Seg = {
+    x0: number, y0: number, x1: number, y1: number,
+    w: number, born: number, life: number, seed: number,
 }
 
 local MAX_DROPS = 96
--- Header (3 vec4) + 2 vec4 per drop.
-local UNIFORM_BYTES = 48 + MAX_DROPS * 32
+local MAX_SEGS = 96
+-- Header (3 vec4) + 2 vec4 per drop + 2 vec4 per trail segment.
+local UNIFORM_BYTES = 48 + MAX_DROPS * 32 + MAX_SEGS * 32
 
--- The offscreen canvas the scene is drawn into (see resizeTargets).
-local SCENE_CANVAS_W = 2048
-local SCENE_CANVAS_H = 1024
+-- Radius (points) at which an average drop's weight matches its pinning.
+local CRITICAL_R = 4.3
+-- Terminal speed (points/s) = SPEED × r² × excess.
+local SPEED = 3.2
+-- Film left behind per point travelled, as volume per (trail width).
+local FILM = 0.16
+-- Seconds for the grip to weaken to its floor (keeps the glass clearing).
+local GRIP_FADE = 240
 
 local function renderScale(self: Glass): number
-    -- At most 3x, and never past the offscreen canvas.
-    local fit = math.min(SCENE_CANVAS_W / math.max(self.size.x, 1), SCENE_CANVAS_H / math.max(self.size.y, 1))
-    return math.clamp(math.min(self.scale, fit), 1, 3)
+    return math.clamp(self.scale, 1, 3)
+end
+
+local function rand(): number
+    return math.random()
+end
+
+-- Value noise for the pinning field (deterministic over the glass).
+local function hash2(ix: number, iy: number): number
+    local h = math.sin(ix * 127.1 + iy * 311.7) * 43758.5453
+    return h - math.floor(h)
+end
+
+local function vnoise(x: number, y: number): number
+    local ix = math.floor(x)
+    local iy = math.floor(y)
+    local fx = x - ix
+    local fy = y - iy
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    local a = hash2(ix, iy)
+    local b = hash2(ix + 1, iy)
+    local c = hash2(ix, iy + 1)
+    local d = hash2(ix + 1, iy + 1)
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy
+end
+
+-- How strongly the glass pins here (≈ 0.6 .. 1.4).
+local function pinField(x: number, y: number): number
+    return 0.6 + 0.55 * vnoise(x / 9, y / 9) + 0.25 * vnoise(x / 3.5 + 17, y / 3.5 + 5)
 end
 
 local function ensureInstance(self: Glass)
@@ -119,10 +173,6 @@ local function init(self: Glass, context: Context): boolean
     return true
 end
 
--- The offscreen canvas the scene is drawn into is made once, big enough for
--- any card, and the scene uses its top-left part: a canvas made (or resized)
--- after the first frame came out as a missing texture.
-
 local function resizeTargets(self: Glass)
     local w = math.max(1, math.ceil(self.size.x * renderScale(self)))
     local h = math.max(1, math.ceil(self.size.y * renderScale(self)))
@@ -150,109 +200,176 @@ local function resize(self: Glass, size: Vector, scale: number)
     resizeTargets(self)
 end
 
-local function rand(): number
-    return math.random()
-end
-
-local function newDrop(self: Glass): Drop
-    -- Mostly small: radius skewed towards the low end.
-    local r = 0.8 + 3.0 * rand() ^ 1.6
-    local x = rand() * self.size.x
-    local y = rand() * self.size.y
+local function newDrop(x: number, y: number, r: number): Drop
     return {
         x = x,
         y = y,
         r = r,
+        vx = 0,
         vy = 0,
-        sliding = false,
-        stuck = 0,
-        trailTop = y,  -- no trail until it slides
-        trailX = x,
+        moving = false,
         seed = rand() * 1000,
         age = 0,
-        -- Some cling hard, some let go easily.
-        grip = 2.4 + 2.2 * rand(),
-        gain = 0.15 + 1.4 * rand() ^ 2,
-        -- Trails differ a lot: mostly short stubs that dry fast, some long
-        -- ones that linger.
-        trailDry = 3 + 45 * rand() ^ 2,
-        trailMax = 10 + 200 * rand() ^ 2.2,
+        pin = 0.8 + 0.4 * rand(),
+        into = nil,
+        wob = 0,
+        wobPhase = 0,
+        lastX = x,
+        lastY = y,
+        beadIn = 0,
+        -- Trails differ a lot: most dry within seconds, a few linger.
+        trailLife = 1.5 + 22 * rand() ^ 2.2,
     }
 end
 
--- A sliding drop's course: it wanders around trailX in a gentle wave of its
--- own (glass.wgsl draws the trail along the same course).
-local function course(d: Drop, y: number): number
-    local amp = 0.8 + 3.2 * ((d.seed * 1.37) % 1)
-    local freq = 0.025 + 0.06 * ((d.seed * 2.71) % 1)
-    return d.trailX + amp * math.sin(y * freq + d.seed)
+local function trailWidth(d: Drop): number
+    return 0.3 * d.r
+end
+
+-- How far gravity exceeds pinning for drop d where it is (> 0: it slides).
+local function excess(self: Glass, d: Drop): number
+    local wet = 1.0
+    for _, s in self.segs do
+        local minY = math.min(s.y0, s.y1) - 2
+        local maxY = math.max(s.y0, s.y1) + 2
+        if d.y >= minY and d.y <= maxY and math.abs((s.x0 + s.x1) * 0.5 - d.x) < s.w + d.r then
+            wet = 0.55
+            break
+        end
+    end
+    local grip = math.max(0, 1 - d.age / GRIP_FADE)
+    local hold = d.pin * pinField(d.x, d.y) * wet * grip * (CRITICAL_R / d.r) ^ 2
+    return 1 - hold
+end
+
+-- Lateral pull: towards weaker pinning, and into a wet trail just below.
+local function lateral(self: Glass, d: Drop): number
+    local e = 1.5
+    local grad = (pinField(d.x + e, d.y + 2) - pinField(d.x - e, d.y + 2)) / (2 * e)
+    local pull = -grad * 30
+    local best = 8
+    for _, s in self.segs do
+        local top = math.min(s.y0, s.y1)
+        if top > d.y and top < d.y + 18 then
+            local dx = (s.x0 + s.x1) * 0.5 - d.x
+            if math.abs(dx) < math.abs(best) then
+                best = dx
+            end
+        end
+    end
+    if math.abs(best) < 8 then
+        pull += best * 3
+    end
+    return pull
+end
+
+local function pushSeg(self: Glass, d: Drop)
+    local segs = self.segs
+    if #segs >= MAX_SEGS then
+        table.remove(segs, 1)
+    end
+    table.insert(segs, {
+        x0 = d.lastX, y0 = d.lastY, x1 = d.x, y1 = d.y,
+        w = trailWidth(d), born = self.time, life = d.trailLife, seed = d.seed,
+    })
+    d.lastX = d.x
+    d.lastY = d.y
 end
 
 local function simulate(self: Glass, dt: number)
     local drops = self.drops
     local wet = math.clamp(self.rain, 0, 1) * (0.7 + 0.6 * math.clamp(self.pour, 0, 1))
+    local w = self.size.x
     local h = self.size.y
 
-    -- New drops land (when the glass is full, rain feeds the drops already
-    -- there instead, below).
+    -- Rain landing: new drops (small ones far more often), and rain falling
+    -- on drops already there (in proportion to their area).
     self.spawnDebt += dt * wet * 9
     while self.spawnDebt >= 1 do
         self.spawnDebt -= 1
         if #drops < MAX_DROPS then
-            table.insert(drops, newDrop(self))
+            table.insert(drops, newDrop(rand() * w, rand() * h, 0.7 + 2.6 * rand() ^ 1.8))
         end
     end
-    -- The fine haze builds up in rain and only slowly thins out after it.
     self.haze = math.clamp(self.haze + dt * (wet * 0.5 - 0.006), 0, 1)
 
+    local added = {}
     for _, d in drops do
         d.age += dt
-        if d.into ~= nil then
-            -- Flowing into another drop (below): nothing else to do.
-        elseif d.sliding then
-            if d.stuck > 0 then
-                d.stuck -= dt
+        if d.into == nil then
+            local feed = dt * wet * 0.18 * d.r * d.r * (0.6 + 0.8 * ((d.seed * 0.71) % 1))
+            d.r = (d.r ^ 3 + feed) ^ (1 / 3)
+            local ex = excess(self, d)
+            if not d.moving then
+                if ex > 0.04 then
+                    d.moving = true
+                    d.lastX = d.x
+                    d.lastY = d.y
+                    d.beadIn = 9 * trailWidth(d) * (0.7 + 0.6 * rand())
+                end
             else
-                -- Heavier drops run faster, small ones creep; now and then
-                -- the glass holds them for a moment (fits and starts).
-                d.vy = 3 + math.max(d.r - 1.2, 0) ^ 1.6 * 9
-                d.y += d.vy * dt
-                d.x = course(d, d.y)
-                -- It leaves a little water behind, but keeps going: once a
-                -- drop lets go it drains off the glass.
-                d.r = math.max(d.r - dt * 0.08, 1.3)
-                if rand() < dt * (0.9 - math.min(d.r, 6) * 0.1) then
-                    d.stuck = 0.1 + rand() * 0.9 / d.r
+                if ex > 0 then
+                    local vt = math.min(SPEED * d.r * d.r * ex, 140)
+                    -- Not physical: a drop that has outlasted its grip creeps
+                    -- off at a minimum pace, so the glass always clears.
+                    vt = math.max(vt, 8 * math.clamp(d.age / GRIP_FADE - 0.8, 0, 1))
+                    d.vy += (vt - d.vy) * math.min(1, dt * 8)
+                else
+                    -- Strong pinning here: it brakes and may stop.
+                    d.vy -= 260 * dt
+                end
+                if d.vy <= 0 then
+                    d.vy = 0
+                    d.vx = 0
+                    d.moving = false
+                    pushSeg(self, d)
+                else
+                    d.vx = math.clamp(lateral(self, d), -0.45 * d.vy, 0.45 * d.vy)
+                    local step = d.vy * dt
+                    d.x += d.vx * dt
+                    d.y += step
+                    -- The film left behind costs volume; it is thinner the
+                    -- slower the drop (Landau-Levich: thickness ∝ speed^⅔).
+                    local tw = trailWidth(d)
+                    local film = FILM * tw * step * math.min((d.vy / 30) ^ (2 / 3), 1.5)
+                    d.r = math.max(math.max(d.r ^ 3 - film, 0.2) ^ (1 / 3), 0.6)
+                    -- The film breaks into beads at regular spacing.
+                    d.beadIn -= step
+                    if d.beadIn <= 0 then
+                        -- Only a drop big enough to leave a real film sheds
+                        -- beads; a bead was part of it, so it is as old.
+                        local br = 0.9 * tw * (0.7 + 0.5 * rand())
+                        if d.r > 2.1 and d.r ^ 3 - br ^ 3 > 0.5 then
+                            d.r = (d.r ^ 3 - br ^ 3) ^ (1 / 3)
+                            local bead = newDrop(d.x + (rand() - 0.5) * tw, d.y - d.r * 1.3, br)
+                            bead.age = d.age
+                            table.insert(added, bead)
+                        end
+                        d.beadIn = 9 * tw * (0.7 + 0.6 * rand())
+                    end
+                    if math.abs(d.x - d.lastX) + math.abs(d.y - d.lastY) > 5 then
+                        pushSeg(self, d)
+                    end
                 end
             end
-        else
-            -- Rain landing on it feeds it, each drop at its own pace.
-            d.r = math.sqrt(d.r * d.r + dt * wet * d.gain)
-            -- Its grip weakens with time, so every drop lets go sooner or
-            -- later: big ones soon, small stubborn ones much later.
-            local grip = math.max(d.grip - d.age * 0.012, 0.7)
-            if d.r >= grip then
-                d.sliding = true
-                d.trailTop = d.y
-                d.trailX = d.x
-                d.trailX = d.x - (course(d, d.y) - d.trailX)
-                d.stuck = rand() * 0.4
-            end
         end
-        -- The trail behind dries from the top, each at its own pace and
-        -- never longer than its own limit.
-        d.trailTop = math.min(math.max(d.trailTop + dt * d.trailDry, d.y - d.trailMax), d.y)
+        -- Wobble left by a merge dies down.
+        d.wobPhase += dt * 6.2832 * (8 + 14 / math.max(d.r, 0.6))
+        d.wob *= math.exp(-dt * 5)
+    end
+    for _, b in added do
+        if #drops < MAX_DROPS then
+            table.insert(drops, b)
+        end
     end
 
-    -- Touching drops merge, gooily: the smaller (or the resting one, when a
-    -- sliding drop runs into it) is drawn towards the other while its water
-    -- flows across, over a fraction of a second; glass.wgsl blends them
-    -- through a neck meanwhile.
-    for a_i = 1, #drops do
-        local a = drops[a_i]
+    -- Touching drops start to merge: the smaller (or the resting one a runner
+    -- hits) pours into the other.
+    for i = 1, #drops do
+        local a = drops[i]
         if a.into == nil then
-            for b_i = a_i + 1, #drops do
-                local b = drops[b_i]
+            for j = i + 1, #drops do
+                local b = drops[j]
                 if b.into == nil and a.into == nil then
                     local dx = a.x - b.x
                     local dy = a.y - b.y
@@ -260,7 +377,7 @@ local function simulate(self: Glass, dt: number)
                     if dx * dx + dy * dy < reach * reach then
                         local keep = a
                         local gone = b
-                        if (b.sliding and not a.sliding) or (b.sliding == a.sliding and b.r > a.r) then
+                        if (b.moving and not a.moving) or (b.moving == a.moving and b.r > a.r) then
                             keep = b
                             gone = a
                         end
@@ -274,27 +391,29 @@ local function simulate(self: Glass, dt: number)
         local g = drops[k]
         local into = g.into
         if into ~= nil then
-            -- Big drops take longer to pour across than small ones.
-            local rate = math.min(1, dt * (9 / math.max(g.r, 0.8)))
-            local moved = g.r * g.r * rate
-            g.x += (into.x - g.x) * rate * 1.4
-            g.y += (into.y - g.y) * rate * 1.4
-            g.r = math.sqrt(math.max(g.r * g.r - moved, 0))
-            -- The one taking the water settles towards it while resting.
-            local total = into.r * into.r + moved
-            if not into.sliding then
-                into.x = (into.x * into.r * into.r + g.x * moved) / total
-                into.y = (into.y * into.r * into.r + g.y * moved) / total
-                into.trailX = into.x
-                into.trailTop = into.y
+            local rate = math.min(1, dt * (14 / math.max(g.r, 0.8)))
+            local moved = g.r ^ 3 * rate
+            g.x += (into.x - g.x) * rate * 1.5
+            g.y += (into.y - g.y) * rate * 1.5
+            g.r = math.max(g.r ^ 3 - moved, 0) ^ (1 / 3)
+            local v0 = into.r ^ 3
+            local total = v0 + moved
+            -- Momentum: the receiving drop's speed is shared with what it gains.
+            into.vy = (into.vy * v0 + g.vy * moved) / total
+            into.vx = (into.vx * v0 + g.vx * moved) / total
+            if not into.moving then
+                into.x = (into.x * v0 + g.x * moved) / total
+                into.y = (into.y * v0 + g.y * moved) / total
+                into.lastX = into.x
+                into.lastY = into.y
             end
-            into.r = math.sqrt(total)
+            into.r = total ^ (1 / 3)
+            into.wob = math.min(0.35, into.wob + moved / total * 1.2)
             if g.r < 0.35 then
                 table.remove(drops, k)
             end
         end
     end
-    -- A drop whose partner has gone (drained off) stops merging.
     local alive = {}
     for _, d in drops do
         alive[d] = true
@@ -305,11 +424,16 @@ local function simulate(self: Glass, dt: number)
         end
     end
 
-    -- Drops that have drained off the bottom.
+    -- Drained off the bottom; trails dried.
     for k = #drops, 1, -1 do
-        local d = drops[k]
-        if d.y - d.r > h + 4 then
+        if drops[k].y - drops[k].r > h + 4 then
             table.remove(drops, k)
+        end
+    end
+    local segs = self.segs
+    for k = #segs, 1, -1 do
+        if self.time - segs[k].born > segs[k].life then
+            table.remove(segs, k)
         end
     end
 end
@@ -322,7 +446,7 @@ local function advance(self: Glass, seconds: number): boolean
     if inst ~= nil then
         inst:advance(seconds)
     end
-    self.time = (self.time + dt) % 600
+    self.time += dt
     if self.size.x > 0 then
         simulate(self, dt)
     end
@@ -333,32 +457,60 @@ local function writeUniforms(self: Glass)
     local data = self.uniforms
     local s = renderScale(self)
     local gpu = self.gpu :: GPUCanvas
+    -- The shader finds nearby entries by binary search, so both lists are
+    -- written sorted by x.
+    local drops = table.clone(self.drops)
+    table.sort(drops, function(a: Drop, b: Drop): boolean return a.x < b.x end)
+    local segs = table.clone(self.segs)
+    table.sort(segs, function(a: Seg, b: Seg): boolean return (a.x0 + a.x1) < (b.x0 + b.x1) end)
+
     buffer.writef32(data, 0, gpu.width)
     buffer.writef32(data, 4, gpu.height)
     buffer.writef32(data, 8, s)
-    buffer.writef32(data, 12, self.time)
+    buffer.writef32(data, 12, self.time % 600)
     buffer.writef32(data, 16, math.clamp(self.rain, 0, 1))
     buffer.writef32(data, 20, math.clamp(self.pour, 0, 1))
     buffer.writef32(data, 24, math.clamp(self.daylight, 0, 1))
-    buffer.writef32(data, 28, #self.drops)
-    -- The part of the offscreen canvas the scene fills, as a fraction of it.
+    buffer.writef32(data, 28, #drops)
     buffer.writef32(data, 32, 1)
     buffer.writef32(data, 36, 1)
     buffer.writef32(data, 40, self.haze)
-    buffer.writef32(data, 44, 0)
+    buffer.writef32(data, 44, #segs)
     for k = 1, MAX_DROPS do
         local o = 48 + (k - 1) * 32
-        local d = self.drops[k]
+        local d = drops[k]
         if d ~= nil then
-            local fade = 1
+            -- Shape: big resting drops sag; moving ones stretch with speed;
+            -- a merge leaves a wobble.
+            local stretch = (1 + 0.025 * d.r + math.min(d.vy / 80, 0.45)) * (1 + d.wob * math.sin(d.wobPhase) * 0.5)
             buffer.writef32(data, o, d.x)
             buffer.writef32(data, o + 4, d.y)
-            buffer.writef32(data, o + 8, d.r * (0.6 + 0.4 * fade))
-            buffer.writef32(data, o + 12, if d.sliding then 1.25 else 1.0 + 0.04 * d.r)
-            buffer.writef32(data, o + 16, d.trailTop)
-            buffer.writef32(data, o + 20, d.trailX)
+            buffer.writef32(data, o + 8, d.r)
+            buffer.writef32(data, o + 12, stretch)
+            -- The live end of its trail: from the last recorded point to it.
+            buffer.writef32(data, o + 16, d.lastX)
+            buffer.writef32(data, o + 20, d.lastY)
             buffer.writef32(data, o + 24, d.seed)
-            buffer.writef32(data, o + 28, fade)
+            buffer.writef32(data, o + 28, if d.moving then trailWidth(d) else 0)
+        else
+            for b = 0, 28, 4 do
+                buffer.writef32(data, o + b, 0)
+            end
+        end
+    end
+    local base = 48 + MAX_DROPS * 32
+    for k = 1, MAX_SEGS do
+        local o = base + (k - 1) * 32
+        local g = segs[k]
+        if g ~= nil then
+            buffer.writef32(data, o, g.x0)
+            buffer.writef32(data, o + 4, g.y0)
+            buffer.writef32(data, o + 8, g.x1)
+            buffer.writef32(data, o + 12, g.y1)
+            buffer.writef32(data, o + 16, g.w)
+            buffer.writef32(data, o + 20, math.clamp((self.time - g.born) / g.life, 0, 1))
+            buffer.writef32(data, o + 24, g.seed)
+            buffer.writef32(data, o + 28, 0)
         else
             for b = 0, 28, 4 do
                 buffer.writef32(data, o + b, 0)
@@ -373,11 +525,11 @@ local function draw(self: Glass, renderer: Renderer)
     if inst == nil then
         return
     end
-    local raining = self.rain > 0.01 or #self.drops > 0 or self.haze > 0.01
+    local wetGlass = self.rain > 0.01 or #self.drops > 0 or #self.segs > 0 or self.haze > 0.01
     local sc = self.sceneCanvas
     local gpu = self.gpu
     local pipeline = self.pipeline
-    if not raining or sc == nil or gpu == nil or pipeline == nil or gpu.width < 1 or self.warmup < 1 then
+    if not wetGlass or sc == nil or gpu == nil or pipeline == nil or gpu.width < 1 or self.warmup < 1 then
         inst:draw(renderer)
         self.warmup += 1
         return
@@ -393,15 +545,13 @@ local function draw(self: Glass, renderer: Renderer)
     sc:endFrame()
 
     -- 2. The glass: the scene with the water refracting it.
-    local view = sc.image:view()
     if self.bind == nil then
         self.bind = GPUBindGroup.new({
             layout = pipeline:getBindGroupLayout(0),
             ubos = { { slot = 0, buffer = self.ubo :: GPUBuffer } },
-            textures = { { slot = 1, view = view } },
+            textures = { { slot = 1, view = sc.image:view() } },
             samplers = { { slot = 2, sampler = self.gpuSampler :: GPUSampler } },
         })
-        self.boundView = view
     end
     writeUniforms(self)
     local pass = gpu:beginRenderPass({
@@ -435,12 +585,12 @@ return function(context: Context): Layout<Glass>
         pipeline = nil,
         ubo = nil,
         bind = nil,
-        boundView = nil,
         gpuSampler = nil,
         drawSampler = ImageSampler('clamp', 'clamp', 'bilinear'),
         uniforms = buffer.create(UNIFORM_BYTES),
         time = 0,
         drops = {},
+        segs = {},
         spawnDebt = 0,
         haze = 0,
         warmup = 0,
