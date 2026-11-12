@@ -1,30 +1,61 @@
-// Text colours that follow the sky: white on dark skies, dark slate on bright
-// ones, blended in between so the change is gradual.
+// Text colours that follow the sky behind them: the light / dark side is
+// chosen for contrast, the colour itself takes the background's hue — dark
+// text is a deep shade of it (deep navy on a blue day, umber at golden hour),
+// light text a white faintly tinted towards it.
 
-const WHITE = { a: 0xff, r: 0xff, g: 0xff, b: 0xff };
-const DARK = { a: 0xff, r: 0x1a, g: 0x22, b: 0x30 };
-const MUTED_ALPHA = { light: 0xd9, dark: 0xc2 };
+const MUTED_ALPHA = { light: 0xd9, dark: 0xc8 };
 
-type Argb = { a: number; r: number; g: number; b: number };
+type Rgb = { r: number; g: number; b: number };
 
-const pack = ({ a, r, g, b }: Argb): number =>
+const pack = (a: number, { r, g, b }: Rgb): number =>
   ((Math.round(a) << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)) >>> 0;
 const mix = (x: number, y: number, t: number) => x + (y - x) * t;
+const mixRgb = (x: Rgb, y: Rgb, t: number): Rgb => ({ r: mix(x.r, y.r, t), g: mix(x.g, y.g, t), b: mix(x.b, y.b, t) });
+const unpackRgb = (c: number): Rgb => ({ r: (c >>> 16) & 0xff, g: (c >>> 8) & 0xff, b: c & 0xff });
+
+/** The background's hue at a set brightness (0..255 for its brightest channel). */
+function shade(tint: Rgb, peak: number, saturate: number): Rgb {
+  const grey = (tint.r + tint.g + tint.b) / 3;
+  const s = {
+    r: grey + (tint.r - grey) * saturate,
+    g: grey + (tint.g - grey) * saturate,
+    b: grey + (tint.b - grey) * saturate,
+  };
+  const top = Math.max(s.r, s.g, s.b, 1);
+  const k = peak / top;
+  return { r: Math.max(0, s.r * k), g: Math.max(0, s.g * k), b: Math.max(0, s.b * k) };
+}
+
+export interface Ink {
+  /** 0 light text .. 1 dark text. */
+  darkness: number;
+  /** The background colour behind the text, 0xRRGGBB. */
+  tint: number;
+}
+
+/** Blend two ink settings (for easing a change). */
+export function mixInk(a: Ink, b: Ink, t: number): Ink {
+  const c = mixRgb(unpackRgb(a.tint), unpackRgb(b.tint), t);
+  return { darkness: mix(a.darkness, b.darkness, t), tint: pack(0, c) & 0xffffff };
+}
 
 /**
- * Text, muted-text and halo colours (0xAARRGGBB) for a text darkness 0
- * (white) .. 1 (dark). The halo is the opposite tone, faint: a soft shadow
- * behind white text, a soft glow behind dark text.
+ * Text, muted-text and halo colours (0xAARRGGBB). The halo is the opposite
+ * tone and faint: a soft shadow in the sky's deep shade behind light text, a
+ * soft glow behind dark text.
  */
-export function inkColors(darkness: number): { text: number; muted: number; halo: number } {
-  const t = Math.min(1, Math.max(0, darkness));
-  const rgb = { r: mix(WHITE.r, DARK.r, t), g: mix(WHITE.g, DARK.g, t), b: mix(WHITE.b, DARK.b, t) };
+export function inkColors(ink: Ink): { text: number; muted: number; halo: number } {
+  const t = Math.min(1, Math.max(0, ink.darkness));
+  const tint = unpackRgb(ink.tint);
+  const light = mixRgb({ r: 255, g: 255, b: 255 }, shade(tint, 255, 1.6), 0.14);
+  const dark = shade(tint, 58, 1.35);
+  const rgb = mixRgb(light, dark, t);
   return {
-    text: pack({ a: 0xff, ...rgb }),
-    muted: pack({ a: mix(MUTED_ALPHA.light, MUTED_ALPHA.dark, t), ...rgb }),
+    text: pack(0xff, rgb),
+    muted: pack(mix(MUTED_ALPHA.light, MUTED_ALPHA.dark, t), rgb),
     halo: t < 0.5
-      ? pack({ a: 0x66 * (1 - 2 * t), r: 0, g: 0, b: 0 })
-      : pack({ a: 0x73 * (2 * t - 1), r: 0xff, g: 0xff, b: 0xff }),
+      ? pack(0x2e * (1 - 2 * t), shade(tint, 30, 1.2))
+      : pack(0x38 * (2 * t - 1), light),
   };
 }
 

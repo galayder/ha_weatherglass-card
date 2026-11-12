@@ -653,7 +653,7 @@ const solid = (color) => INK_PATHS[color]
 // behind white text, a faint glow behind dark), so it keeps its contrast on
 // mid-grey skies and passing clouds. Colour from Weather.textHalo.
 const halo = (size) => `
-        <Stroke thickness="${f(Math.max(2.5, size * 0.16))}" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="${f(Math.max(3, size * 0.22))}" name="F"/></Stroke>`;
+        <Stroke thickness="${f(Math.max(1.5, size * 0.09))}" join="round" name="Halo"><SolidColor colorValue="2E000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="${f(Math.max(2, size * 0.13))}" name="F"/></Stroke>`;
 const text = (tid, styleId, name, size, color, path, literal, truncate = false) => `
 <Text ${truncate ? 'wrapValue="noWrap" ' : ""}${truncate === true ? 'overflowValue="ellipsis" ' : ""}name="${name}" id="${tid}">
     <LayoutParticipant layoutWidthScaleType="${truncate === true ? "fill" : "hug"}" layoutHeightScaleType="hug" name="${name} Layout"/>
@@ -1136,8 +1136,7 @@ const DETAIL_STRINGS = [
 // ---- Playground: a dev-only artboard for trying states in `rive .` ---------------
 // The real Weather card nested at card size, bound to the same view model
 // instance, with tappable chips under it that write straight into that
-// instance: condition, time of day, moon phase and position, wind, text
-// colour. Listed after Weather and Details, so the card (which asks for
+// instance: condition, time of day, moon phase and position, fog, wind. Listed after Weather and Details, so the card (which asks for
 // "Weather" by name) never sees it. In the `rive .` window type
 // `a Playground` to switch to it.
 const PG_VM = "0:1800";
@@ -1165,7 +1164,6 @@ const staticText = (name, size, color, literal) => {
 // A chip shows as selected while the value it writes is the current one:
 // `selectedWhen(path, value, isEnum)` is an opacity bind that is 1 when the
 // property at `path` equals `value` (an enum compares by its index).
-const PG_TEXT_MODE = "0:1808"; // Playground-only: 0 dark text, 1 light text
 const PG_OWN = (prop) => `${PG_VM}-${prop}`;
 const equalsConverters = new Map();
 const selectedWhen = (path, value, isEnum = false, key = 46) => {
@@ -1230,12 +1228,11 @@ const DARK_TEXT = ["FF1A2230", "C21A2230"];
 const LIGHT_TEXT = ["FFFFFFFF", "D9FFFFFF"];
 const textColors = ([text, muted]) => [write.color(643, text), write.color(644, muted)];
 const rim = (color, shade, blur) => [write.color(646, color), write.color(648, shade), write.number(647, blur)];
-const textModeWrite = (mode) => `<BindablePropertyNumber propertyValue="${mode}"><DataBindContext sourcePathIds="${PG_OWN(PG_TEXT_MODE)}" propertyKey="636" direction="true"/></BindablePropertyNumber>`;
 // Each preset has its own sun position on the arc, which marks it selected.
 const timePreset = (label, tod, elevation, sunPath, moonPath, night, text, rimStyle) => chip(label, [
   write.enum(630, `0:${821 + ["morning", "day", "evening", "night"].indexOf(tod)}`),
   write.number(638, elevation), write.number(639, sunPath), write.number(640, moonPath),
-  write.bool(602, night ? "true" : "false"), ...textColors(text), textModeWrite(text === DARK_TEXT ? 0 : 1),
+  write.bool(602, night ? "true" : "false"), ...textColors(text),
   ...rim(...rimStyle),
 ], selectedWhen(PG_W(639), sunPath));
 
@@ -1261,10 +1258,6 @@ const playgroundControls = [
     chip(l, [write.number(649, v)], selectedWhen(PG_W(649), v)))),
   section("Wind", [["Calm", 0], ["Light", 8], ["Breeze", 25], ["Gale", 70]].map(([l, v]) =>
     chip(l, [write.number(607, v), write.string(631, `${v} km/h`)], selectedWhen(PG_W(607), v)))),
-  section("Text", [
-    chip("Dark text", [...textColors(DARK_TEXT), textModeWrite(0)], selectedWhen(PG_OWN(PG_TEXT_MODE), 0)),
-    chip("Light text", [...textColors(LIGHT_TEXT), textModeWrite(1)], selectedWhen(PG_OWN(PG_TEXT_MODE), 1)),
-  ]),
 ];
 
 const playground = (() => {
@@ -1458,7 +1451,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
-        <ViewModelInstanceColor propertyValue="40000000" viewModelPropertyId="0:645"/>
+        <ViewModelInstanceColor propertyValue="2E000000" viewModelPropertyId="0:645"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>
@@ -1509,10 +1502,8 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
 </ViewModel>
 <ViewModel defaultInstanceId="${PG_INSTANCE}" name="Playground" id="${PG_VM}">
     <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="${PG_WEATHER}"/>
-    <ViewModelPropertyNumber name="textMode" id="${PG_TEXT_MODE}"/>
     <ViewModelInstance exports="true" name="Playground" id="${PG_INSTANCE}">
         <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="${PG_WEATHER}"/>
-        <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="${PG_TEXT_MODE}"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>

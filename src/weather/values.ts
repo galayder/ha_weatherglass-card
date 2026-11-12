@@ -66,6 +66,8 @@ export interface WeatherValues {
    * luminance of the background behind it (condition, sun elevation, fog).
    */
   textDarkness: number;
+  /** The background's colour behind the text (0xRRGGBB): text takes its hue. */
+  textTint: number;
   /**
    * How foggy, 0..1: 1 for the "fog" condition, otherwise from the entity's
    * visibility (full fog under 1 km, light mist around 3 km, none from 5 km),
@@ -149,6 +151,7 @@ export function buildWeatherValues(
     sunPath: paths.sun,
     moonPath: paths.moon,
     textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
+    textTint: backgroundColor(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
     fogAmount: fogAmount(entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
@@ -389,6 +392,47 @@ export function backgroundLuminance(condition: ConditionValue, elevation: number
   };
   const own = at(BACKGROUND[condition]);
   return own + (at(BACKGROUND.fog) - own) * Math.min(1, Math.max(0, fog));
+}
+
+/** Median background colour behind the text, measured like BACKGROUND. */
+const BACKGROUND_COLOR: Record<ConditionValue, [number, number, number, number]> = {
+  sunny: [0x1a2847, 0x68618c, 0xb48375, 0x699bd0],
+  clearNight: [0x1a2847, 0x68618c, 0xb48375, 0x699bd0],
+  partlyCloudy: [0x273350, 0x7c6e8d, 0xb58475, 0x699bd0],
+  cloudy: [0x454d61, 0x877c87, 0xa78c84, 0xa6adb8],
+  fog: [0x2f3541, 0x5b5b65, 0xc9b7a7, 0xb4b9bf],
+  rainy: [0x3c4353, 0x6b626a, 0x816d67, 0x798088],
+  pouring: [0x363c4a, 0x615b66, 0x74666e, 0x6d7580],
+  snowy: [0x464f62, 0x84767e, 0xaa8476, 0xa9b1bd],
+  snowyRainy: [0x404759, 0x766d77, 0xa48375, 0x929aa7],
+  hail: [0x3d4456, 0x726c78, 0xa1807a, 0x89929e],
+  lightning: [0x353b49, 0x4a454e, 0x686068, 0x6a717b],
+  lightningRainy: [0x424957, 0x54535e, 0x73676b, 0x636b76],
+  windy: [0x1d2a49, 0x69618c, 0xb48374, 0x6a9cd0],
+  windyVariant: [0x35415c, 0x73678c, 0xb8867a, 0x91afd1],
+  exceptional: [0x464e60, 0x736976, 0xa88677, 0x9da5af],
+};
+
+/** Estimated background colour behind the text (0xRRGGBB). */
+export function backgroundColor(condition: ConditionValue, elevation: number, fog = 0): number {
+  const channel = (c: number, shift: number) => (c >> shift) & 0xff;
+  const at = (row: [number, number, number, number], shift: number) =>
+    interpolate(row.map((c) => channel(c, shift)) as [number, number, number, number], elevation);
+  const f = Math.min(1, Math.max(0, fog));
+  const ch = (shift: number) => Math.round(at(BACKGROUND_COLOR[condition], shift) * (1 - f) + at(BACKGROUND_COLOR.fog, shift) * f);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/** A value at the sun elevation, from the four BACKGROUND_AT columns. */
+function interpolate(row: [number, number, number, number], elevation: number): number {
+  if (elevation <= BACKGROUND_AT[0]) return row[0];
+  for (let k = 1; k < BACKGROUND_AT.length; k++) {
+    if (elevation <= BACKGROUND_AT[k]) {
+      const t = (elevation - BACKGROUND_AT[k - 1]) / (BACKGROUND_AT[k] - BACKGROUND_AT[k - 1]);
+      return row[k - 1] + (row[k] - row[k - 1]) * t;
+    }
+  }
+  return row[3];
 }
 
 /** Text darkness for the background: 0 white, 1 dark. */

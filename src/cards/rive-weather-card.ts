@@ -6,7 +6,7 @@ import { ensureFallbackFonts, loadFont, ROBOTO_URL } from "../fonts/font-loader"
 import { ForecastSubscription, supports } from "../weather/forecast";
 import { buildWeatherValues, type ForecastItem, type ForecastType, type WeatherValues } from "../weather/values";
 import { buildDetailsValues, type DetailsValues } from "../weather/details";
-import { inkColors, LevelFade } from "../weather/ink";
+import { inkColors, LevelFade, mixInk, type Ink } from "../weather/ink";
 import { pillLightDirections } from "../weather/pill-light";
 import { mixRim, rimStyle, type RimStyle } from "../weather/rim-light";
 import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
@@ -76,11 +76,13 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("pillRimBlur", this.rimShown.blur);
   });
   /** Text colour eases between white and dark as the sky behind it changes. */
-  private readonly inkFade = new LevelFade((darkness) => {
-    const ink = inkColors(darkness);
-    this.setVmColor("textColor", ink.text);
-    this.setVmColor("textMuted", ink.muted);
-    this.setVmColor("textHalo", ink.halo);
+  private inkShown?: Ink;
+  private inkFrom?: Ink;
+  private inkTo?: Ink;
+  private readonly inkFade = new LevelFade((t) => {
+    if (!this.inkFrom || !this.inkTo) return;
+    this.inkShown = mixInk(this.inkFrom, this.inkTo, t);
+    this.writeInk(this.inkShown);
   });
   /** The open details dialog, kept supplied with fresh `hass`. */
   private detailsDialog?: RiveWeatherDetails;
@@ -246,7 +248,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
     this.setVmNumber("fogAmount", v.fogAmount);
-    this.inkFade.to(v.textDarkness);
+    this.easeInk({ darkness: v.textDarkness, tint: v.textTint });
     this.writePillLight(v);
     v.days.forEach((day, i) => {
       const p = `day${i + 1}`;
@@ -258,6 +260,31 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       this.setVmBoolean(`${p}/night`, day.night);
       this.setVmNumber(`${p}/graph`, day.graph);
     });
+  }
+
+  private writeInk(ink: Ink): void {
+    const c = inkColors(ink);
+    this.setVmColor("textColor", c.text);
+    this.setVmColor("textMuted", c.muted);
+    this.setVmColor("textHalo", c.halo);
+  }
+
+  /** Text colour eases (0.8 s) to the background's new ink; repeats leave a running ease alone. */
+  private easeInk(target: Ink): void {
+    const to = this.inkTo;
+    if (to && to.darkness === target.darkness && to.tint === target.tint) {
+      if (this.inkShown && this.inkShown.darkness === to.darkness && this.inkShown.tint === to.tint) this.writeInk(this.inkShown);
+      return;
+    }
+    if (!this.inkShown) {
+      this.inkShown = this.inkFrom = this.inkTo = target;
+      this.writeInk(target);
+      return;
+    }
+    this.inkFrom = this.inkShown;
+    this.inkTo = target;
+    this.inkFade.set(0);
+    this.inkFade.to(1);
   }
 
   /**
