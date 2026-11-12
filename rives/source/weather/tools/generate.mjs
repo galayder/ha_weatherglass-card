@@ -747,7 +747,8 @@ const glass = (h) => `<Fill name="Glass"><LinearGradient startX="0" startY="0" e
 const PILL_H = 26;
 // Width of each pill, % of the row (glass.luau uses the same value).
 const PILL_WIDTH = 23.5;
-// Each pill's rim highlight faces the sun / moon: the card writes the unit
+// (Unused while the pills are liquid glass, drawn by glass.wgsl.) Each
+// pill's rim highlight faces the sun / moon: the card writes the unit
 // vector from the pill to the light (pillNLightX / Y), and the rim gradient
 // runs from the side facing the light (bright) to the far side (shadow).
 // The box's middle is assumed (pills hug their text, so widths vary a little).
@@ -790,7 +791,7 @@ const itemBox = (name, body, lid = id(), pill = 0) => {
         widthUnitsValue="percent"
         cornerRadiusTL="${radius}" cornerRadiusTR="${radius}" cornerRadiusBL="${radius}" cornerRadiusBR="${radius}"
         layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
-    ${pill ? pillGlass(pill) : glass(PILL_H)}
+    ${pill ? "" : glass(PILL_H)}
     ${body}
 </LayoutComponent>`;
 };

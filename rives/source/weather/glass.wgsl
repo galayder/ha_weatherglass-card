@@ -149,11 +149,12 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- liquid glass pills ------------------------------------------------------------
-// Each pill is a slab of glass: across a bevel along its rounded edge it bends
-// the scene behind it inwards (magnifying it, with a little colour fringing),
-// frosts it slightly and catches light — a bright specular rim on the top-left,
-// a soft sheen inside the bevel, a faint shade on the bottom-right. Inside the
-// bevel the glass is flat, so the pill's icon and text stay crisp.
+// Each pill is a clear glass lens, rounded like a capsule seen from above:
+// the whole pill bends the scene behind it, gently in the middle and strongly
+// towards the edge (magnifying it, with a little colour fringing right at the
+// rim), lifts its brightness and colour a touch, and catches a single thin
+// specular rim — brightest where it faces the light (upper left), with a
+// fainter echo on the opposite side. No frost, bands or dark shading.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -175,45 +176,30 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
             continue;
         }
         let d = pillDist(p, r);
-        if (d > 6.0) {
+        if (d > px) {
             continue;
         }
-        if (d > 0.0) {
-            // A soft contact shadow just outside, lower edge mostly.
-            let below = clamp((p.y - (r.y + r.w * 0.5)) / (r.w * 0.5), 0.0, 1.0);
-            let shadow = exp(-d / 2.5) * 0.10 * (0.4 + 0.6 * below);
-            return vec4(base.rgb * (1.0 - shadow), base.a);
-        }
-        // Outward normal from the distance field.
         let e = 0.5;
         let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
                                pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        let BEVEL = 7.0;
-        let t = clamp(-d / BEVEL, 0.0, 1.0);          // 0 at the edge, 1 where the glass is flat
-        let curve = (1.0 - t) * (1.0 - t);
-        // Refraction: the edge pulls in the scene from further out.
-        let bend = curve * 12.0;
-        let rs = scene(p + n * bend * 1.00, sizePts).r;
-        let gs = scene(p + n * bend * 1.08, sizePts).g;
-        let bs = scene(p + n * bend * 1.16, sizePts).b;
-        var col = vec3(rs, gs, bs);
-        // A slight frost in the bevel (a small blur), clear in the middle.
-        if (curve > 0.02) {
-            let o = 1.6;
-            let frost = (scene(p + n * bend + vec2(o, 0.0), sizePts).rgb + scene(p + n * bend - vec2(o, 0.0), sizePts).rgb
-                       + scene(p + n * bend + vec2(0.0, o), sizePts).rgb + scene(p + n * bend - vec2(0.0, o), sizePts).rgb) * 0.25;
-            col = mix(col, frost, curve * 0.6);
-        }
-        // Glass tint: a touch brighter.
-        col = col * 1.03 + vec3(0.025);
-        // Light from the upper left.
+        // Height of the lens: a dome across the pill's half height.
+        let depthIn = clamp(-d / (r.w * 0.5), 0.0, 1.0);    // 0 at the rim, 1 in the middle
+        let slope = 1.0 - depthIn;                           // steepest at the rim
+        let bend = pow(slope, 2.2) * 10.0;
+        let fringe = pow(slope, 4.0) * 1.2;
+        var col = vec3(scene(p + n * (bend - fringe), sizePts).r,
+                       scene(p + n * bend, sizePts).g,
+                       scene(p + n * (bend + fringe), sizePts).b);
+        // A touch brighter and more saturated, like looking through clear glass.
+        let grey = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(grey), col, 1.12) * 1.04 + vec3(0.015);
+        // One thin specular rim, brightest facing the light, an echo opposite.
         let toLight = normalize(vec2(-0.55, -0.83));
         let facing = dot(n, toLight);
-        let rim = exp(-(-d) / 0.8) * (0.25 + 0.75 * max(facing, 0.0)) * mix(0.4, 0.8, daylight);
-        let sheen = curve * max(facing, 0.0) * 0.26;
-        let shade = curve * max(-facing, 0.0) * 0.14;
-        col = col * (1.0 - shade) + vec3(1.0) * (rim + sheen);
-        // Antialias the glass edge into the scene.
+        let rimLine = exp(d / 0.9);                          // d <= 0: 1 at the rim
+        let spec = rimLine * (pow(max(facing, 0.0), 1.5) * 0.85 + pow(max(-facing, 0.0), 2.0) * 0.35 + 0.08)
+                 * mix(0.55, 1.0, daylight);
+        col = col + vec3(1.0) * spec;
         let edge = 1.0 - smoothstep(-px, px, d);
         return vec4(mix(base.rgb, min(col, vec3(1.0)), edge), base.a);
     }

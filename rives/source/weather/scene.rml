@@ -1227,19 +1227,7 @@
         widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
         layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Wind Item Style" id="0:2121"/>
-    <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="14FFFFFF" position="0"/>
-        <GradientStop colorValue="08FFFFFF" position="1"/>
-    </LinearGradient></Fill>
-    <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
-        <DataBindContext sourcePathIds="0:600-0:692" propertyKey="42" converterId="0:2094"/>
-        <DataBindContext sourcePathIds="0:600-0:693" propertyKey="33" converterId="0:2096"/>
-        <DataBindContext sourcePathIds="0:600-0:692" propertyKey="34" converterId="0:2098"/>
-        <DataBindContext sourcePathIds="0:600-0:693" propertyKey="35" converterId="0:2100"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
-        <GradientStop colorValue="14FFFFFF" position="0.5"/>
-        <GradientStop colorValue="409CC4FF" position="0.7"><DataBindContext sourcePathIds="0:600-0:648" propertyKey="38"/></GradientStop>
-    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
+    
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2104" name="Wind Icon" id="0:2105">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Wind Icon Style" id="0:2104"/>
     <Node  name="Wind Icon Art" id="0:2106"><Node x="7" y="7" name="Wind Arrow" id="0:2103">
@@ -1266,19 +1254,7 @@
         widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
         layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Humidity Item Style" id="0:2122"/>
-    <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="14FFFFFF" position="0"/>
-        <GradientStop colorValue="08FFFFFF" position="1"/>
-    </LinearGradient></Fill>
-    <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
-        <DataBindContext sourcePathIds="0:600-0:694" propertyKey="42" converterId="0:2094"/>
-        <DataBindContext sourcePathIds="0:600-0:695" propertyKey="33" converterId="0:2096"/>
-        <DataBindContext sourcePathIds="0:600-0:694" propertyKey="34" converterId="0:2098"/>
-        <DataBindContext sourcePathIds="0:600-0:695" propertyKey="35" converterId="0:2100"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
-        <GradientStop colorValue="14FFFFFF" position="0.5"/>
-        <GradientStop colorValue="409CC4FF" position="0.7"><DataBindContext sourcePathIds="0:600-0:648" propertyKey="38"/></GradientStop>
-    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
+    
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2113" name="Humidity Icon" id="0:2114">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Humidity Icon Style" id="0:2113"/>
     <Node  name="Humidity Icon Art" id="0:2115">
@@ -1317,19 +1293,7 @@
         widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
         layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Pressure Item Style" id="0:2123"/>
-    <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="14FFFFFF" position="0"/>
-        <GradientStop colorValue="08FFFFFF" position="1"/>
-    </LinearGradient></Fill>
-    <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
-        <DataBindContext sourcePathIds="0:600-0:696" propertyKey="42" converterId="0:2094"/>
-        <DataBindContext sourcePathIds="0:600-0:697" propertyKey="33" converterId="0:2096"/>
-        <DataBindContext sourcePathIds="0:600-0:696" propertyKey="34" converterId="0:2098"/>
-        <DataBindContext sourcePathIds="0:600-0:697" propertyKey="35" converterId="0:2100"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
-        <GradientStop colorValue="14FFFFFF" position="0.5"/>
-        <GradientStop colorValue="409CC4FF" position="0.7"><DataBindContext sourcePathIds="0:600-0:648" propertyKey="38"/></GradientStop>
-    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
+    
     <LayoutComponent clip="false" width="14" height="14" styleId="0:2118" name="Pressure Icon" id="0:2119">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Pressure Icon Style" id="0:2118"/>
     <Node  name="Pressure Icon Art" id="0:2120">
@@ -1354,19 +1318,7 @@
         widthUnitsValue="percent"
         cornerRadiusTL="13" cornerRadiusTR="13" cornerRadiusBL="13" cornerRadiusBR="13"
         layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="UV Item Style" id="0:2124"/>
-    <Fill name="Glass"><LinearGradient startX="0" startY="0" endX="0" endY="26" name="G">
-        <GradientStop colorValue="14FFFFFF" position="0"/>
-        <GradientStop colorValue="08FFFFFF" position="1"/>
-    </LinearGradient></Fill>
-    <Stroke thickness="1" name="Rim"><LinearGradient startX="38" startY="-37" endX="38" endY="63" name="G">
-        <DataBindContext sourcePathIds="0:600-0:698" propertyKey="42" converterId="0:2094"/>
-        <DataBindContext sourcePathIds="0:600-0:699" propertyKey="33" converterId="0:2096"/>
-        <DataBindContext sourcePathIds="0:600-0:698" propertyKey="34" converterId="0:2098"/>
-        <DataBindContext sourcePathIds="0:600-0:699" propertyKey="35" converterId="0:2100"/>
-        <GradientStop colorValue="8CFFFFFF" position="0.3"><DataBindContext sourcePathIds="0:600-0:646" propertyKey="38"/></GradientStop>
-        <GradientStop colorValue="14FFFFFF" position="0.5"/>
-        <GradientStop colorValue="409CC4FF" position="0.7"><DataBindContext sourcePathIds="0:600-0:648" propertyKey="38"/></GradientStop>
-    </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>
+    
     
 <Text wrapValue="noWrap" name="UV Label" id="0:676">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="UV Label Layout"/>
