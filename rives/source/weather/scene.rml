@@ -27,6 +27,12 @@
         <ScriptInputNumber propertyValue="0" name="wind">
             <DataBindContext sourcePathIds="0:600-0:607" propertyKey="243"/>
         </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="rain">
+            <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2020"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="pour">
+            <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2022"/>
+        </ScriptInputNumber>
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>
 </LayoutComponent>
@@ -2289,6 +2295,12 @@
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="wind">
             <DataBindContext sourcePathIds="0:1600-0:1606" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="rain">
+            <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2020"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="pour">
+            <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2022"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>

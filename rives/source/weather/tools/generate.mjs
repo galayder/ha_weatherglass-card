@@ -461,6 +461,8 @@ function buildLightBleed(lid = id()) {
         ${input("sunElevation", VM.sun, EASE)}
         ${input("sunPath", VM.sunPath, EASE)}
         ${input("wind", VM.wind)}
+        ${input("rain", VM.cond, setConverter.rain)}
+        ${input("pour", VM.cond, setConverter.pour)}
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>
 </LayoutComponent>`;
