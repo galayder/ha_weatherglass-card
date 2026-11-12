@@ -496,38 +496,66 @@ fn fogVeil(p: vec2<f32>, height: f32, t: f32, amount: f32, elevation: f32, twili
 
 // ---- water drops on the glass -------------------------------------------------------
 // In rain the card looks like a window, drawn in the overlay pass so the
-// water sits over the text:
+// water sits over the text. Everything is water shaded the same way, from a
+// distance field: a body darkening towards a crisp outline, light refracted
+// to a bright crescent low inside, and a glint on top.
 // - a dense haze of tiny droplets;
-// - clinging drops, each a lens: it shows the scene behind darker and upside
-//   down, so a dark body with a crisp dark outline, the light gathered in a
-//   bright crescent low inside it, and a small glint on top; bigger ones a
-//   little egg-shaped. They form and dry off, each time somewhere new;
-// - rivulets: a drop slides down in fits and starts (pause, slip, pause),
-//   leaving a long wavy wet trail behind it, ending in a bulb.
+// - clinging drops of widely varied size and irregular, tilted, egg-ish
+//   outlines that form and dry off, each time somewhere new;
+// - rivulets: a drop slips down in fits and starts, and the water it leaves
+//   is part of it: a neck as wide as the drop that thins upwards into a
+//   streak, merged into the drop, along a path of its own (wiggle, drift,
+//   length and speed differ per rivulet).
 
-/// A drop of radius `r` (taller by `stretch`) at offset `rel` from its centre.
-fn dropShade(rel: vec2<f32>, r: f32, stretch: f32, px: f32, glint: f32) -> vec4<f32> {
-    let q = vec2(rel.x, rel.y / stretch) / r;
-    let d = length(q);
-    let edge = px / r;
-    if (d > 1.0 + 2.0 * edge) {
+/// Smooth minimum of two distances (blends shapes into one body).
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+    let h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+/// Shading for water at signed distance `dist` (negative inside) from its
+/// edge, where the water is `thick` points across at this spot; `low` is
+/// how far down the drop the point is (-1 top .. 1 bottom) for the crescent.
+fn waterShade(dist: f32, thick: f32, low: f32, glintAt: f32, px: f32, glint: f32) -> vec4<f32> {
+    if (dist > 2.0 * px) {
         return vec4(0.0);
     }
-    let cover = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, d);
-    // Dark lens body and a crisp darker outline.
-    // The body darkens towards the edge like a lens (not a flat ring).
-    let body = 0.18 + 0.22 * smoothstep(0.0, 0.95, d);
-    let outline = smoothstep(0.8, 0.98, d) * 0.3;
-    // The light behind, refracted to a crescent low inside the drop.
-    let crescent = smoothstep(0.05, 0.6, q.y) * (1.0 - smoothstep(0.55, 0.88, d)) * 0.75;
-    // A small glint where the drop catches the light from above.
-    let g = q - vec2(-0.25, -0.5);
-    let spot = exp(-dot(g, g) / 0.018) * glint;
+    let cover = 1.0 - smoothstep(-px, px, dist);
+    let depth = clamp(-dist / max(thick, 0.3), 0.0, 1.0);     // 0 at the edge, 1 deep inside
+    let body = 0.18 + 0.22 * (1.0 - smoothstep(0.0, 0.9, depth));
+    let outline = (1.0 - smoothstep(0.0, 0.18, depth)) * 0.3;
+    let crescent = smoothstep(0.05, 0.6, low) * smoothstep(0.12, 0.45, depth) * 0.75;
+    let spot = glintAt * glint;
     let darkA = clamp(body + outline, 0.0, 1.0);
     let lightA = clamp(crescent * 0.6 + spot, 0.0, 1.0);
     let a = clamp(darkA + lightA * (1.0 - darkA), 0.0, 1.0) * cover;
     let rgb = (vec3(0.05, 0.06, 0.08) * darkA * (1.0 - lightA) + vec3(0.92, 0.94, 0.97) * lightA) * cover;
     return vec4(rgb, a);
+}
+
+/// Distance to an irregular drop: radius `r`, taller by `stretch`, tilted by
+/// `tilt`, its outline wobbling by `wobble` (phase `ph`). Returns (distance,
+/// how low inside, glint).
+fn dropField(rel: vec2<f32>, r: f32, stretch: f32, tilt: f32, wobble: f32, ph: f32) -> vec3<f32> {
+    let c = cos(tilt);
+    let s = sin(tilt);
+    let t = vec2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+    let q = vec2(t.x, t.y / stretch);
+    let ang = atan2(q.y, q.x);
+    let rr = r * (1.0 + wobble * (0.6 * sin(2.0 * ang + ph) + 0.4 * sin(3.0 * ang + ph * 1.7)));
+    let dist = length(q) - rr;
+    let low = clamp(rel.y / (r * stretch), -1.0, 1.0);
+    let g = q / r - vec2(-0.25, -0.5);
+    return vec3(dist, low, exp(-dot(g, g) / 0.018));
+}
+
+/// The x of rivulet `seed`'s path at height y: its own wiggle and drift.
+fn rivuletX(x0: f32, y: f32, seed: i32) -> f32 {
+    let f1 = 0.03 + 0.08 * hash(vec2(seed, 51));
+    let a1 = 0.5 + 2.5 * hash(vec2(seed, 52));
+    let drift = (hash(vec2(seed, 53)) - 0.5) * 0.12;
+    let jitter = (noise(vec2(y * (0.03 + 0.05 * hash(vec2(seed, 54))), f32(seed) * 0.37)) - 0.5) * (2.0 + 6.0 * hash(vec2(seed, 55)));
+    return x0 + sin(y * f1 + hash(vec2(seed, 56)) * 6.28) * a1 + y * drift + jitter;
 }
 
 fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32, px: f32) -> vec4<f32> {
@@ -536,14 +564,15 @@ fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32,
     }
     var acc = vec4(0.0);
 
-    // Tiny droplets: dense, long-lived.
+    // Tiny droplets: dense, long-lived, varied.
     let FINE = 7.0;
     let fc = vec2<i32>(floor(p / FINE));
     let fk = fc + vec2(17, 3);
     if (hash(fk) < 0.5 * amount) {
-        let c = (vec2<f32>(fc) + vec2(0.25 + 0.5 * hash(fk + vec2(1, 1)), 0.25 + 0.5 * hash(fk + vec2(2, 2)))) * FINE;
-        let r = 0.45 + 0.9 * hash(fk + vec2(3, 3));
-        acc = over(dropShade(p - c, r, 1.0, px, glint * 0.6) * 0.8, acc);
+        let c = (vec2<f32>(fc) + vec2(0.2 + 0.6 * hash(fk + vec2(1, 1)), 0.2 + 0.6 * hash(fk + vec2(2, 2)))) * FINE;
+        let r = 0.3 + 1.2 * pow(hash(fk + vec2(3, 3)), 1.5);
+        let f = dropField(p - c, r, 1.0 + 0.15 * hash(fk + vec2(4, 4)), 0.0, 0.08, hash(fk + vec2(5, 5)) * 6.28);
+        acc = over(waterShade(f.x, r, f.y, f.z, px, glint * 0.6) * 0.8, acc);
     }
 
     // Clinging drops: one candidate per cell, re-placed every life cycle.
@@ -553,7 +582,7 @@ fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32,
         for (var i = -1; i <= 1; i++) {
             let cell = base + vec2(i, j);
             let h0 = hash(cell + vec2(311, 17));
-            let period = 6.0 + 9.0 * h0;
+            let period = 5.0 + 11.0 * h0;
             let shifted = time + h0 * 97.0;
             let cycle = i32(floor(shifted / period));
             let age = fract(shifted / period);
@@ -561,17 +590,20 @@ fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32,
             if (hash(k) > 0.5 * amount) {
                 continue;
             }
-            let size01 = pow(hash(k + vec2(5, 1)), 2.0);
-            let r = 1.3 + 3.6 * size01;
-            let centre = (vec2<f32>(cell) + vec2(0.2 + 0.6 * hash(k + vec2(1, 9)), 0.2 + 0.6 * hash(k + vec2(7, 3)))) * CELL;
+            let size01 = pow(hash(k + vec2(5, 1)), 2.6);
+            let r = 0.9 + 5.6 * size01;
+            let centre = (vec2<f32>(cell) + vec2(0.15 + 0.7 * hash(k + vec2(1, 9)), 0.15 + 0.7 * hash(k + vec2(7, 3)))) * CELL;
             let life = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.85, 1.0, age));
-            acc = over(dropShade(p - centre, r * (0.8 + 0.2 * life), 1.0 + 0.2 * size01, px, glint) * life, acc);
+            let stretch = 1.0 + (0.05 + 0.3 * hash(k + vec2(8, 8))) * size01 * 2.0;
+            let tilt = (hash(k + vec2(9, 2)) - 0.5) * 0.6;
+            let wobble = 0.03 + 0.12 * hash(k + vec2(2, 6)) * (0.4 + size01);
+            let f = dropField(p - centre, r * (0.8 + 0.2 * life), stretch, tilt, wobble, hash(k + vec2(6, 2)) * 6.28);
+            acc = over(waterShade(f.x, r, f.y, f.z, px, glint) * life, acc);
         }
     }
 
-    // Rivulets: one lane per column. The drop slips down in fits and starts,
-    // leaving a wavy trail all the way back up.
-    let LANE = 44.0;
+    // Rivulets: unevenly spaced lanes. Drop and trail are one body.
+    let LANE = 40.0;
     let lane = i32(floor(p.x / LANE));
     for (var i = -1; i <= 1; i++) {
         let l = lane + i;
@@ -579,33 +611,38 @@ fn glassDrops(p: vec2<f32>, size: vec2<f32>, time: f32, amount: f32, glint: f32,
         if (hl > 0.6 * amount) {
             continue;
         }
-        let span = size.y + 90.0;
-        let rate = 0.35 + 0.5 * hash(vec2(l, 13));            // slips per second
+        let span = size.y + 120.0;
+        let rate = 0.25 + 0.7 * hash(vec2(l, 13));               // slips per second
         let steps = time * rate + hl * 400.0;
-        let slip = floor(steps) + smoothstep(0.55, 1.0, fract(steps));
-        let travel = slip * (9.0 + 8.0 * hash(vec2(l, 21)));
+        let slip = floor(steps) + smoothstep(0.45 + 0.3 * hash(vec2(l, 14)), 1.0, fract(steps));
+        let travel = slip * (6.0 + 14.0 * hash(vec2(l, 21)));
         let lap = floor(travel / span);
-        let y = travel - lap * span - 50.0;
-        let seed = l * 37 + i32(lap);
-        let x0 = (f32(l) + 0.2 + 0.6 * hash(vec2(seed, 29))) * LANE;
-        let r = 2.6 + 1.6 * hash(vec2(seed, 41));
-        let xAt = x0 + sin(y * 0.08 + hl * 6.0) * 1.4 + (noise(vec2(y * 0.04, hl * 9.0)) - 0.5) * 4.0;
-        acc = over(dropShade(p - vec2(xAt, y), r, 1.25, px, glint), acc);
-        // The trail above it: thin, wavy, darker edges with a light core,
-        // fading towards where the drop started.
+        let seed = l * 37 + i32(lap) * 11;
+        let y = travel - lap * span - 60.0;
+        let x0 = (f32(l) + 0.1 + 0.8 * hash(vec2(seed, 29))) * LANE;
+        let r = 2.2 + 2.8 * hash(vec2(seed, 41));
+        let trailLen = 40.0 + 220.0 * hash(vec2(seed, 43));
+        let dropX = rivuletX(x0, y, seed);
+        // The drop, a bulb that hangs a little.
+        let fd = dropField(p - vec2(dropX, y), r, 1.2 + 0.15 * hash(vec2(seed, 44)), 0.0,
+                           0.05 + 0.06 * hash(vec2(seed, 45)), hash(vec2(seed, 46)) * 6.28);
+        // The trail above it: as wide as the drop's neck where it joins,
+        // thinning upwards, ending where this rivulet started.
         let above = y - p.y;
-        if (above > r * 0.8 && above < y + 50.0) {
-            let tx = x0 + sin(p.y * 0.08 + hl * 6.0) * 1.4 + (noise(vec2(p.y * 0.04, hl * 9.0)) - 0.5) * 4.0;
-            let dx = abs(p.x - tx);
-            let w = 0.9 + 0.4 * noise(vec2(p.y * 0.2, hl * 3.0));
-            let fade = 0.35 + 0.65 * exp(-above / 140.0);
-            // One soft wet streak: slightly dark, with a faint light sheen
-            // down its middle.
-            let streak = exp(-dx * dx / (w * w * 0.7)) * fade;
-            let sheen = exp(-dx * dx / (w * w * 0.12)) * fade;
-            acc = over(vec4(vec3(0.05, 0.06, 0.08) * streak * 0.22, streak * 0.22), acc);
-            acc = over(vec4(vec3(0.9) * sheen * 0.14, sheen * 0.14), acc);
+        var dTrail = 1e4;
+        var tw = 0.5;
+        if (above > 0.0 && above < trailLen) {
+            let tx = rivuletX(x0, p.y, seed);
+            let up = above / trailLen;
+            tw = mix(r * 0.62, 0.45 + 0.3 * hash(vec2(seed, 47)), smoothstep(0.0, 0.35, up)) * (1.0 - 0.6 * smoothstep(0.75, 1.0, up))
+               * (0.85 + 0.3 * noise(vec2(p.y * 0.15, f32(seed))));
+            dTrail = abs(p.x - tx) - tw;
         }
+        let dist = smin(fd.x, dTrail, 1.5 + r * 0.25);
+        let thick = select(tw, r, fd.x < dTrail + 1.0);
+        let low = select(0.0, fd.y, fd.x < dTrail + 1.0);
+        let gl = select(0.0, fd.z, fd.x < dTrail + 1.0);
+        acc = over(waterShade(dist, thick, low, gl, px, glint), acc);
     }
     return acc * min(amount * 1.3, 1.0);
 }
