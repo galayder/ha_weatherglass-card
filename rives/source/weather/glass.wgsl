@@ -85,14 +85,21 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
 
     let behind = scene(p, sizePts);
 
-    // ---- the simulated drops and their trails, as one distance field --------
+    // ---- the simulated drops and their trails ---------------------------------
+    // Drops and trails form one body of water (smooth min). A trail is
+    // shaded differently from a drop: it's a thin wet track that works like
+    // a little cylinder lens, wiped clean of the droplet haze, with tiny
+    // beads left along it, and it breaks up as it dries from the top.
     var dist = 1e4;
-    var best = 1e4;          // distance to the nearest drop body itself
+    var best = 1e4;          // distance to the nearest drop or bead itself
     var centre = vec2(0.0);
     var radius = 1.0;
     var stretch = 1.0;
     var opacity = 1.0;
     var onTrail = 0.0;
+    var trailNx = 0.0;       // -1..1 across the trail at this point
+    var trailW = 1.0;
+    var wiped = 0.0;         // 1 on a trail's wiped track (no haze there)
     for (var i = 0; i < 96; i++) {
         if (i >= count) {
             break;
@@ -104,88 +111,129 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
             continue;
         }
         let rel = p - c;
-        // Cheap reject: far from the drop and its trail.
         let top = d.b.x;
-        if (abs(rel.x) > r * 3.0 + 12.0 || p.y > c.y + r * 3.0 || p.y < min(top, c.y) - r * 3.0) {
+        if (abs(rel.x) > r * 3.0 + 14.0 || p.y > c.y + r * 3.0 || p.y < min(top, c.y) - r * 3.0) {
             continue;
         }
-        let dd = dropDist(rel, r, d.a.w, d.b.z);
+        let seed = d.b.z;
+        var dd = dropDist(rel, r, d.a.w, seed);
+        var dc = c;
+        var dr = r;
+        var ds = d.a.w;
         var dt = 1e4;
+        var nx = 0.0;
+        var tw = 1.0;
         if (top < c.y - 1.0 && p.y < c.y && p.y > top) {
-            // The trail follows the drop's path from where it started.
             // Along the drop's own wavy course (as glass.luau moves it).
             let along = (p.y - top) / max(c.y - top, 1.0);
-            let amp = 0.8 + 3.2 * fract(d.b.z * 1.37);
-            let freq = 0.025 + 0.06 * fract(d.b.z * 2.71);
-            let tx = d.b.y + amp * sin(p.y * freq + d.b.z);
-            let w = mix(0.45 + 0.25 * fract(d.b.z * 3.1), r * 0.6, smoothstep(0.55, 1.0, along))
-                  * (0.85 + 0.3 * noise(vec2(p.y * 0.15, d.b.z)));
-            dt = abs(p.x - tx) - w;
+            let amp = 0.8 + 3.2 * fract(seed * 1.37);
+            let freq = 0.025 + 0.06 * fract(seed * 2.71);
+            let tx = d.b.y + amp * sin(p.y * freq + seed);
+            // Narrow and uneven; a neck where it leaves the drop; patchy and
+            // thinner towards the top, where it's drying.
+            let base = 0.7 + 0.45 * fract(seed * 3.1);
+            let uneven = 0.6 + 0.8 * noise(vec2(p.y * 0.12, seed));
+            let neck = smoothstep(0.75, 1.0, along);
+            let drying = smoothstep(0.25, 0.75, noise(vec2(p.y * 0.06, seed + 7.0)) * 0.7 + along * 0.9);
+            tw = mix(base * uneven, r * 0.55, neck) * mix(drying, 1.0, neck);
+            if (tw > 0.12) {
+                dt = abs(p.x - tx) - tw;
+                nx = clamp((p.x - tx) / tw, -1.0, 1.0);
+            }
+            if (abs(p.x - tx) < tw + 3.0) {
+                wiped = max(wiped, smoothstep(tw + 3.0, tw, abs(p.x - tx)));
+            }
+            // Beads left behind along the track.
+            let SEG = 9.0;
+            let segI = i32(floor(p.y / SEG));
+            for (var k = -1; k <= 1; k++) {
+                let sk = segI + k;
+                let bk = vec2(sk, i32(seed * 97.0));
+                if (hash(bk) < 0.3) {
+                    let by = (f32(sk) + hash(bk + vec2(1, 0))) * SEG;
+                    if (by > top && by < c.y - r * 1.5) {
+                        let bx = d.b.y + amp * sin(by * freq + seed) + (hash(bk + vec2(2, 0)) - 0.5) * 2.5;
+                        let br = 0.45 + 0.9 * hash(bk + vec2(3, 0));
+                        let bd = dropDist(p - vec2(bx, by), br, 1.1, seed + f32(sk));
+                        if (bd < dd) {
+                            dd = bd;
+                            dc = vec2(bx, by);
+                            dr = br;
+                            ds = 1.1;
+                        }
+                    }
+                }
+            }
         }
-        let body = smin(dd, dt, 1.2 + r * 0.3);
-        dist = smin(dist, body, 1.5);
-        if (dd < best) {
-            best = dd;
-            centre = c;
-            radius = r;
-            stretch = d.a.w;
+        let body = smin(dd, dt, 1.0 + r * 0.25);
+        dist = smin(dist, body, 1.2);
+        let here = min(dd, dt);
+        if (here < best) {
+            best = here;
+            centre = dc;
+            radius = dr;
+            stretch = ds;
             opacity = d.b.w;
             onTrail = select(0.0, 1.0, dt < dd);
+            trailNx = nx;
+            trailW = tw;
         }
     }
 
-    // ---- a haze of tiny droplets ------------------------------------------------
+    // ---- a haze of tiny droplets (wiped away along trails) --------------------
     let FINE = 7.0;
     let fcell = vec2<i32>(floor(p / FINE));
     let fk = fcell + vec2(17, 3);
-    var fineD = 1e4;
-    var fineC = vec2(0.0);
-    var fineR = 1.0;
-    if (hash(fk) < 0.32 * rain) {
-        fineC = (vec2<f32>(fcell) + vec2(0.2 + 0.6 * hash(fk + vec2(1, 1)), 0.2 + 0.6 * hash(fk + vec2(2, 2)))) * FINE;
-        fineR = 0.3 + 1.1 * pow(hash(fk + vec2(3, 3)), 1.5);
-        fineD = dropDist(p - fineC, fineR, 1.0, hash(fk + vec2(5, 5)) * 6.28);
-    }
-    if (fineD < dist && fineD < best) {
-        dist = fineD;
-        best = fineD;
-        centre = fineC;
-        radius = fineR;
-        stretch = 1.0;
-        opacity = rain;
-        onTrail = 0.0;
+    if (hash(fk) < 0.32 * rain * (1.0 - wiped)) {
+        let fineC = (vec2<f32>(fcell) + vec2(0.2 + 0.6 * hash(fk + vec2(1, 1)), 0.2 + 0.6 * hash(fk + vec2(2, 2)))) * FINE;
+        let fineR = 0.3 + 1.1 * pow(hash(fk + vec2(3, 3)), 1.5);
+        let fineD = dropDist(p - fineC, fineR, 1.0, hash(fk + vec2(5, 5)) * 6.28);
+        if (fineD < dist && fineD < best) {
+            dist = fineD;
+            best = fineD;
+            centre = fineC;
+            radius = fineR;
+            stretch = 1.0;
+            opacity = rain;
+            onTrail = 0.0;
+        }
     }
 
     if (dist > 2.0 * px) {
         return behind;
     }
 
-    // ---- shade the water --------------------------------------------------------
     let cover = (1.0 - smoothstep(-px, px, dist)) * opacity;
-    let thick = select(radius, max(radius * 0.45, 0.4), onTrail > 0.5);
-    let depth = clamp(-dist / max(thick, 0.3), 0.0, 1.0);    // 0 at the rim, 1 deep inside
-    let rel = (p - centre) / vec2(radius, radius * stretch);
-
-    // Refraction: a drop shows the scene behind it upside down and smaller
-    // (looking through it you see a wide view, flipped); a trail just bends it.
-    var src: vec2<f32>;
+    var col: vec3<f32>;
+    var seenA: f32;
     if (onTrail > 0.5) {
-        src = p + vec2(sign(p.x - centre.x) * 1.5 * (1.0 - depth), -1.0);
+        // ---- a trail: a thin cylinder lens --------------------------------------
+        // It magnifies what's behind across its width, catches a sliver of
+        // light along its left edge and a faint shadow along its right.
+        let src = vec2(p.x - trailNx * trailW * 0.6, p.y);
+        let seen = scene(src, sizePts);
+        seenA = seen.a;
+        col = seen.rgb * 1.03;
+        let lit = exp(-(trailNx + 0.65) * (trailNx + 0.65) / 0.04) * mix(0.28, 0.5, daylight);
+        let shadow = smoothstep(0.5, 1.0, trailNx) * 0.24;
+        col = col * (1.0 - shadow) + vec3(0.95, 0.97, 1.0) * lit;
     } else {
-        src = centre - (p - centre) * 2.6 + vec2(0.0, -radius * 1.5);
+        // ---- a drop: a lens showing the scene upside down and smaller ------------
+        let depth = clamp(-dist / max(radius, 0.3), 0.0, 1.0);   // 0 at the rim, 1 deep inside
+        let rel = (p - centre) / vec2(radius, radius * stretch);
+        let src = centre - (p - centre) * 2.6 + vec2(0.0, -radius * 1.5);
+        let seen = scene(src, sizePts);
+        seenA = seen.a;
+        // Nearly as bright as the scene (a lens gathers light), darkening
+        // only in a thin rim.
+        col = seen.rgb * mix(0.8, 1.06, smoothstep(0.0, 0.45, depth));
+        col = col * (1.0 - (1.0 - smoothstep(0.0, 0.12, depth)) * 0.3);
+        let crescent = smoothstep(0.1, 0.75, rel.y) * smoothstep(0.15, 0.5, depth);
+        let g = rel - vec2(-0.3, -0.5);
+        let glint = exp(-dot(g, g) / 0.02) * mix(0.35, 0.8, daylight);
+        col = col + vec3(0.95, 0.97, 1.0) * (crescent * 0.16 * mix(0.5, 1.0, daylight) + glint);
     }
-    let seen = scene(src, sizePts);
-    // The lens is darker towards its rim, with a crisp dark outline.
-    // A trail is a thin film: it barely darkens the view through it.
-    let shade = mix(mix(0.55, 0.85, onTrail), mix(0.92, 1.0, onTrail), smoothstep(0.0, 0.7, depth));
-    var col = seen.rgb * shade;
-    let outline = (1.0 - smoothstep(0.0, 0.16, depth)) * mix(0.45, 0.2, onTrail);
-    col = col * (1.0 - outline);
-    // The light behind, gathered in a crescent low inside; a glint on top.
-    let crescent = smoothstep(0.1, 0.7, rel.y) * smoothstep(0.15, 0.5, depth) * (1.0 - onTrail);
-    let g = rel - vec2(-0.3, -0.5);
-    let glint = exp(-dot(g, g) / 0.02) * mix(0.35, 0.8, daylight) * (1.0 - onTrail * 0.6);
-    col = col + vec3(0.92, 0.94, 0.97) * (crescent * 0.22 * mix(0.5, 1.0, daylight) + glint);
-    let water = vec4(min(col, vec3(1.0)) * max(seen.a, behind.a), max(seen.a, behind.a));
+    let a = max(seenA, behind.a);
+    let water = vec4(min(col, vec3(1.0)) * a, a);
     return mix(behind, water, cover);
 }
