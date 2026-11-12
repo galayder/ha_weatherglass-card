@@ -135,9 +135,12 @@ fn rainLayer(p: vec2<f32>, time: f32, depth: f32, density: f32, slant: f32, seed
     let q = vec2(p.x * dir.y - p.y * dir.x, p.x * dir.x + p.y * dir.y);
     let cellW = 5.0 + 9.0 * depth;
     // Falling at a fixed vertical speed, a drop blown sideways covers more
-    // ground along its slanted path, and its streak is longer.
+    // ground along its slanted path (integrated into `time` by clouds.luau),
+    // and its streak is longer. The grid itself never depends on the slant:
+    // `y` grows without bound, so anything time-varying in the cell size
+    // would add a drift that grows every second.
     let along = sqrt(1.0 + slant * slant);
-    let cellH = (50.0 + 110.0 * depth) * along;
+    let cellH = 50.0 + 110.0 * depth;
     let speed = 360.0 + 640.0 * depth;
     // `time` here is the integrated travel along the path (u.g.z).
     let y = q.y - time * speed;
