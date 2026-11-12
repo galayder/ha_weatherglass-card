@@ -1162,8 +1162,34 @@ const staticText = (name, size, color, literal) => {
     <TextValueRun styleId="${sid}" text="${literal}" name="${name} Run"/>
 </Text>`;
 };
-/** A tappable chip; `actions` are `write.*` bindables applied on click. */
-const chip = (label, actions) => {
+// A chip shows as selected while the value it writes is the current one:
+// `selectedWhen(path, value, isEnum)` is an opacity bind that is 1 when the
+// property at `path` equals `value` (an enum compares by its index).
+const PG_TEXT_MODE = "0:1808"; // Playground-only: 0 dark text, 1 light text
+const PG_OWN = (prop) => `${PG_VM}-${prop}`;
+const equalsConverters = new Map();
+const selectedWhen = (path, value, isEnum = false, key = 46) => {
+  const keyName = `${isEnum ? "e" : "n"}${value}`;
+  if (!equalsConverters.has(keyName)) {
+    const eq = formula(`Equals ${value}`, clamp01([
+      T.v(1), T.op("-"), T.open, T.fn("sqrt"), T.fn("pow"), T.input, T.op("-"), T.v(value), T.sep, T.v(2), T.close, T.close,
+      T.op("*"), T.v(100), T.close,
+    ]));
+    equalsConverters.set(keyName, isEnum ? group(`Equals Enum ${value}`, [TO_NUMBER, eq]) : eq);
+  }
+  return `<DataBindContext sourcePathIds="${path}" propertyKey="${key}" converterId="${equalsConverters.get(keyName)}"/>`;
+};
+// The selected look: an accent fill and outline over the chip's own, as
+// gradients whose opacity (key 46) follows the selection. Paints sit behind
+// the chip's text.
+const selectedPaints = (bind) => `<Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G">${bind}
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G">${bind}
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>`;
+/** A tappable chip; `actions` are `write.*` bindables applied on click, `selected` an optional `selectedWhen`. */
+const chip = (label, actions, selected = "") => {
   const lid = id();
   const sid = id();
   pgListeners.push(`<StateMachineListenerSingle targetId="${lid}" listenerTypeValue="click" name="${label}" id="${id()}">
@@ -1176,6 +1202,7 @@ const chip = (label, actions) => {
         layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip ${label} Style" id="${sid}"/>
     <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
     <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    ${selected ? selectedPaints(selected) : ""}
     ${staticText(`${label} Label`, 11, "FFE6E8EE", label)}
 </LayoutComponent>`;
 };
@@ -1203,14 +1230,18 @@ const DARK_TEXT = ["FF1A2230", "C21A2230"];
 const LIGHT_TEXT = ["FFFFFFFF", "D9FFFFFF"];
 const textColors = ([text, muted]) => [write.color(643, text), write.color(644, muted)];
 const rim = (color, shade, blur) => [write.color(646, color), write.color(648, shade), write.number(647, blur)];
+const textModeWrite = (mode) => `<BindablePropertyNumber propertyValue="${mode}"><DataBindContext sourcePathIds="${PG_OWN(PG_TEXT_MODE)}" propertyKey="636" direction="true"/></BindablePropertyNumber>`;
+// Each preset has its own sun position on the arc, which marks it selected.
 const timePreset = (label, tod, elevation, sunPath, moonPath, night, text, rimStyle) => chip(label, [
   write.enum(630, `0:${821 + ["morning", "day", "evening", "night"].indexOf(tod)}`),
   write.number(638, elevation), write.number(639, sunPath), write.number(640, moonPath),
-  write.bool(602, night ? "true" : "false"), ...textColors(text), ...rim(...rimStyle),
-]);
+  write.bool(602, night ? "true" : "false"), ...textColors(text), textModeWrite(text === DARK_TEXT ? 0 : 1),
+  ...rim(...rimStyle),
+], selectedWhen(PG_W(639), sunPath));
 
 const playgroundControls = [
-  section("Condition", CONDS.map((c) => chip(PG_LABELS[c], [write.enum(601, condId(c)), write.string(603, PG_LABELS[c])]))),
+  section("Condition", CONDS.map((c, i) => chip(PG_LABELS[c], [write.enum(601, condId(c)), write.string(603, PG_LABELS[c])],
+    selectedWhen(PG_W(601), i, true)))),
   section("Time of day", [
     timePreset("Morning", "morning", 5, 0.08, 1.3, false, DARK_TEXT, ["6AFFCCA8", "38A89CE8", 0.9]),
     timePreset("Day", "day", 40, 0.5, 1.3, false, DARK_TEXT, ["8CFFFFFF", "409CC4FF", 0.3]),
@@ -1219,11 +1250,16 @@ const playgroundControls = [
     timePreset("Night", "night", -30, 1.3, 0.45, true, LIGHT_TEXT, ["40C8D4FF", "2C5064A8", 2.2]),
   ]),
   section("Moon phase", [["New", 0], ["Crescent", 0.12], ["1st qtr", 0.25], ["Gibbous", 0.38], ["Full", 0.5],
-    ["Waning gib.", 0.62], ["3rd qtr", 0.75], ["Old crescent", 0.88]].map(([l, v]) => chip(l, [write.number(608, v)]))),
-  section("Moon position", [["Rising", 0.1], ["High", 0.5], ["Setting", 0.9]].map(([l, v]) => chip(l, [write.number(640, v)]))),
+    ["Waning gib.", 0.62], ["3rd qtr", 0.75], ["Old crescent", 0.88]].map(([l, v]) =>
+    chip(l, [write.number(608, v)], selectedWhen(PG_W(608), v)))),
+  section("Moon position", [["Rising", 0.1], ["High", 0.5], ["Setting", 0.9]].map(([l, v]) =>
+    chip(l, [write.number(640, v)], selectedWhen(PG_W(640), v)))),
   section("Wind", [["Calm", 0], ["Light", 8], ["Breeze", 25], ["Gale", 70]].map(([l, v]) =>
-    chip(l, [write.number(607, v), write.string(631, `${v} km/h`)]))),
-  section("Text", [chip("Dark text", textColors(DARK_TEXT)), chip("Light text", textColors(LIGHT_TEXT))]),
+    chip(l, [write.number(607, v), write.string(631, `${v} km/h`)], selectedWhen(PG_W(607), v)))),
+  section("Text", [
+    chip("Dark text", [...textColors(DARK_TEXT), textModeWrite(0)], selectedWhen(PG_OWN(PG_TEXT_MODE), 0)),
+    chip("Light text", [...textColors(LIGHT_TEXT), textModeWrite(1)], selectedWhen(PG_OWN(PG_TEXT_MODE), 1)),
+  ]),
 ];
 
 const playground = (() => {
@@ -1427,8 +1463,10 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
 </ViewModel>
 <ViewModel defaultInstanceId="${PG_INSTANCE}" name="Playground" id="${PG_VM}">
     <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="${PG_WEATHER}"/>
+    <ViewModelPropertyNumber name="textMode" id="${PG_TEXT_MODE}"/>
     <ViewModelInstance exports="true" name="Playground" id="${PG_INSTANCE}">
         <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="${PG_WEATHER}"/>
+        <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="${PG_TEXT_MODE}"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>
