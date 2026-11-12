@@ -1,5 +1,28 @@
 <Rive version="1" kind="fragment">
-<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" isComponent="true" name="Weather" id="0:2">
+<Artboard defaultStateMachineId="0:1901" styleId="0:1902" viewModelId="0:600" viewModelInstanceId="0:650" x="0" y="-320" width="400" height="262" isComponent="true" name="Weather" id="0:1900">
+    <LayoutComponentStyle name="Glass Artboard Style" id="0:1902"/>
+    <LayoutComponent clip="true" width="400" height="262" styleId="0:1904" name="Glass" id="0:1903">
+        <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill"
+            widthUnitsValue="auto" heightUnitsValue="auto" name="Glass Style" id="0:1904"/>
+        <ScriptedLayout scriptAssetId="0:1910" name="Glass Script" id="0:1905">
+            <ScriptInputArtboard artboardId="0:2" name="scene"/>
+            <ScriptInputNumber propertyValue="0" name="rain">
+                <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2020"/>
+            </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="0" name="pour">
+                <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2022"/>
+            </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="1" name="daylight">
+                <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="0:4278"/>
+            </ScriptInputNumber>
+        </ScriptedLayout>
+    </LayoutComponent>
+    <StateMachine name="Weather SM" id="0:1901">
+        <StateMachineLayer name="Layer" id="0:1906"><AnyState x="0" y="0"/><ExitState x="200" y="0"/><EntryState x="0" y="120"/></StateMachineLayer>
+    </StateMachine>
+</Artboard>
+
+<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" isComponent="true" name="Weather Scene" id="0:2">
     <LayoutComponentStyle name="Artboard Style" id="0:5"/>
 
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
@@ -26,12 +49,6 @@
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="wind">
             <DataBindContext sourcePathIds="0:600-0:607" propertyKey="243"/>
-        </ScriptInputNumber>
-        <ScriptInputNumber propertyValue="0" name="rain">
-            <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2020"/>
-        </ScriptInputNumber>
-        <ScriptInputNumber propertyValue="0" name="pour">
-            <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="0:2022"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>
@@ -1617,7 +1634,7 @@
 </LayoutComponent>
     </LayoutComponent>
 
-    <StateMachine name="Weather SM" id="0:7">
+    <StateMachine name="Weather Scene SM" id="0:7">
             <StateMachineLayer name="Reveal" id="0:2787">
                 <AnyState x="200" y="-120">
                     <StateTransition stateToId="0:2785">
@@ -2295,12 +2312,6 @@
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="wind">
             <DataBindContext sourcePathIds="0:1600-0:1606" propertyKey="243"/>
-        </ScriptInputNumber>
-        <ScriptInputNumber propertyValue="0" name="rain">
-            <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2020"/>
-        </ScriptInputNumber>
-        <ScriptInputNumber propertyValue="0" name="pour">
-            <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="243" converterId="0:2022"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>
@@ -4482,29 +4493,29 @@
     </LayoutComponent>
 
     <StateMachine name="Details SM" id="0:1502">
-            <StateMachineLayer name="Sun Spin" id="0:4278">
-                <AnyState x="200" y="-120"/>
-                <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4277"/></EntryState>
-                <AnimationState x="200" animationId="0:2796" id="0:4277"/>
-            </StateMachineLayer>
-            <StateMachineLayer name="Cloud Bob" id="0:4280">
+            <StateMachineLayer name="Sun Spin" id="0:4280">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
                 <EntryState><StateTransition stateToId="0:4279"/></EntryState>
-                <AnimationState x="200" animationId="0:2797" id="0:4279"/>
+                <AnimationState x="200" animationId="0:2796" id="0:4279"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Glow Pulse" id="0:4282">
+            <StateMachineLayer name="Cloud Bob" id="0:4282">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
                 <EntryState><StateTransition stateToId="0:4281"/></EntryState>
-                <AnimationState x="200" animationId="0:2798" id="0:4281"/>
+                <AnimationState x="200" animationId="0:2797" id="0:4281"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Lightning" id="0:4284">
+            <StateMachineLayer name="Glow Pulse" id="0:4284">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
                 <EntryState><StateTransition stateToId="0:4283"/></EntryState>
-                <AnimationState x="200" animationId="0:2799" id="0:4283"/>
+                <AnimationState x="200" animationId="0:2798" id="0:4283"/>
+            </StateMachineLayer>
+            <StateMachineLayer name="Lightning" id="0:4286">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:4285"/></EntryState>
+                <AnimationState x="200" animationId="0:2799" id="0:4285"/>
             </StateMachineLayer>
     </StateMachine>
     <LinearAnimation loopValue="loop" duration="1800" name="Sun Spin" id="0:2796">
@@ -4848,9 +4859,9 @@
             paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4274"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
-        <NestedArtboardLayout artboardId="0:2" dataBindPathIds="0:1800-0:1801"
+        <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="0:1800-0:1801"
             instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
-            <NestedStateMachine animationId="0:7" name="Weather SM" id="0:1806"/>
+            <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:1806"/>
         </NestedArtboardLayout>
         <LayoutComponent clip="false" styleId="0:4276" name="Controls" id="0:4275">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
@@ -6014,11 +6025,13 @@
     </StateMachineListenerSingle>
     </StateMachine>
 </Artboard>
-<ComponentAsset artboardId="0:2" name="Weather"/>
+<ComponentAsset artboardId="0:2" name="Weather Scene"/>
+<ComponentAsset artboardId="0:1900" name="Weather"/>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
 <ScriptAsset file="clouds.luau" name="clouds" id="0:2083"/>
 <ScriptAsset file="tempgraph.luau" name="tempgraph" id="0:2084"/>
+<ScriptAsset file="glass.luau" name="glass" id="0:1910"/>
 
 <DataConverterToNumber name="To Number" id="0:850"/>
 <DataConverterInterpolator interpolationType="linear" duration="0.6" name="Crossfade" id="0:2000"/>
@@ -8849,6 +8862,27 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
+<DataConverterFormula name="Daylight" id="0:4277">
+    <FormulaTokenFunction functionType="0"/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenFunction functionType="1"/>
+    <FormulaTokenValue operationValue="0"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenParenthesisOpen/>
+    <FormulaTokenInput/>
+    <FormulaTokenOperation operationType="0"/>
+    <FormulaTokenValue operationValue="6"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenOperation operationType="3"/>
+    <FormulaTokenValue operationValue="10"/>
+    <FormulaTokenParenthesisClose/>
+    <FormulaTokenParenthesisClose/>
+</DataConverterFormula>
+<DataConverterGroup name="Daylight Eased" id="0:4278">
+    <DataConverterGroupItem converterId="0:4277"/>
+    <DataConverterGroupItem converterId="0:2000"/>
+</DataConverterGroup>
 
 <DataEnumCustom name="TimeOfDay" id="0:820">
     <DataEnumValue key="morning" value="morning" id="0:821"/>

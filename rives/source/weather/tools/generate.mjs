@@ -461,8 +461,6 @@ function buildLightBleed(lid = id()) {
         ${input("sunElevation", VM.sun, EASE)}
         ${input("sunPath", VM.sunPath, EASE)}
         ${input("wind", VM.wind)}
-        ${input("rain", VM.cond, setConverter.rain)}
-        ${input("pour", VM.cond, setConverter.pour)}
         <ScriptInputNumber propertyValue="1" name="overlay"/>
     </ScriptedLayout>
 </LayoutComponent>`;
@@ -1275,9 +1273,9 @@ const playground = (() => {
             paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${bgs}"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
-        <NestedArtboardLayout artboardId="0:2" dataBindPathIds="${PG_VM}-${PG_WEATHER}"
+        <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="${PG_VM}-${PG_WEATHER}"
             instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
-            <NestedStateMachine animationId="0:7" name="Weather SM" id="0:1806"/>
+            <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:1806"/>
         </NestedArtboardLayout>
         <LayoutComponent clip="false" styleId="${cols}" name="Controls" id="${col}">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
@@ -1292,12 +1290,45 @@ const playground = (() => {
 </Artboard>`;
 })();
 
+// ---- Weather: the card's glass ---------------------------------------------------------
+// The card's artboard. It holds only glass.luau, which draws Weather Scene
+// (bound to this same view model instance) and, in rain, water on the glass
+// that refracts it: drops that land, merge and slide. See glass.luau.
+const DAYLIGHT = group("Daylight Eased", [
+  formula("Daylight", clamp01([T.open, T.input, T.op("+"), T.v(6), T.close, T.op("/"), T.v(10)])),
+  EASE,
+]);
+const glassArtboard = `<Artboard defaultStateMachineId="0:1901" styleId="0:1902" viewModelId="0:600" viewModelInstanceId="0:650" x="0" y="-320" width="400" height="262" isComponent="true" name="Weather" id="0:1900">
+    <LayoutComponentStyle name="Glass Artboard Style" id="0:1902"/>
+    <LayoutComponent clip="true" width="400" height="262" styleId="0:1904" name="Glass" id="0:1903">
+        <LayoutComponentStyle layoutWidthScaleType="fill" layoutHeightScaleType="fill"
+            widthUnitsValue="auto" heightUnitsValue="auto" name="Glass Style" id="0:1904"/>
+        <ScriptedLayout scriptAssetId="0:1910" name="Glass Script" id="0:1905">
+            <ScriptInputArtboard artboardId="0:2" name="scene"/>
+            <ScriptInputNumber propertyValue="0" name="rain">
+                <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="${setConverter.rain}"/>
+            </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="0" name="pour">
+                <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="${setConverter.pour}"/>
+            </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="1" name="daylight">
+                <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="${DAYLIGHT}"/>
+            </ScriptInputNumber>
+        </ScriptedLayout>
+    </LayoutComponent>
+    <StateMachine name="Weather SM" id="0:1901">
+        <StateMachineLayer name="Layer" id="0:1906"><AnyState x="0" y="0"/><ExitState x="200" y="0"/><EntryState x="0" y="120"/></StateMachineLayer>
+    </StateMachine>
+</Artboard>`;
+
 const out = `<Rive version="1" kind="fragment">
-<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" isComponent="true" name="Weather" id="0:2">
+${glassArtboard}
+
+<Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:600" viewModelInstanceId="0:650" width="400" height="262" isComponent="true" name="Weather Scene" id="0:2">
     <LayoutComponentStyle name="Artboard Style" id="0:5"/>
 ${card}
 
-    <StateMachine name="Weather SM" id="0:7">
+    <StateMachine name="Weather Scene SM" id="0:7">
             ${layers.join("\n            ")}
     </StateMachine>
     ${[hidden, waiting, reveal, ...cardAnims].map(renderAnim).join("\n    ")}
@@ -1314,11 +1345,13 @@ ${detailsCard}
 </Artboard>
 
 ${playground}
-<ComponentAsset artboardId="0:2" name="Weather"/>
+<ComponentAsset artboardId="0:2" name="Weather Scene"/>
+<ComponentAsset artboardId="0:1900" name="Weather"/>
 
 <FontAsset file="fonts/Roboto.ttf" exportTypeValue="referenced" name="Roboto" id="0:900"/>
 <ScriptAsset file="clouds.luau" name="clouds" id="${CLOUDS_SCRIPT}"/>
 <ScriptAsset file="tempgraph.luau" name="tempgraph" id="${GRAPH_SCRIPT}"/>
+<ScriptAsset file="glass.luau" name="glass" id="0:1910"/>
 
 <DataConverterToNumber name="To Number" id="0:850"/>
 ${converters.join("\n")}
