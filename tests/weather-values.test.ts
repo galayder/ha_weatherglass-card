@@ -311,20 +311,23 @@ test("forecast graph heights span the coldest to the warmest slot", () => {
   expect(flat[0].graph).toBe(0.5);
 });
 
-// Text turns dark where the sky behind it is bright.
-test("text darkens on bright daytime skies, gradually around sunset, white on storms and at night", () => {
-  const sky = (state: string, elevation: number) => buildWeatherValues(fakeHass({
-    "weather.forecast_home": { state, attributes: { temperature: 3 } },
+// Text is dark only where the background behind it is bright enough.
+test("text colour follows the background's luminance", () => {
+  const sky = (state: string, elevation: number, attributes: Record<string, unknown> = {}) => buildWeatherValues(fakeHass({
+    "weather.forecast_home": { state, attributes: { temperature: 3, ...attributes } },
     "sun.sun": { state: elevation > 0 ? "above_horizon" : "below_horizon", attributes: { elevation } },
   }), "weather.forecast_home", undefined).textDarkness;
-  expect(sky("sunny", 30)).toBe(1);
-  expect(sky("cloudy", 30)).toBe(1);
-  expect(sky("fog", 3)).toBeGreaterThan(0.3);
-  expect(sky("fog", 3)).toBeLessThan(1);
-  expect(sky("pouring", 30)).toBe(0);
-  expect(sky("lightning-rainy", 30)).toBe(0);
-  expect(sky("sunny", -3)).toBe(0);
+  expect(sky("cloudy", 40)).toBe(1);        // bright grey day
+  expect(sky("fog", 40)).toBe(1);
+  expect(sky("sunny", -3)).toBe(0);         // blue hour
+  expect(sky("rainy", 40)).toBe(0);         // dark rain clouds
+  expect(sky("windy", 40)).toBe(1);
+  expect(sky("snowy", 40)).toBe(1);         // a bright snow sky
+  expect(sky("snowy", -3)).toBe(0);         // dim in blue hour
+  expect(sky("pouring", 40)).toBe(0);
   expect(sky("clear-night", -20)).toBe(0);
+  // Low visibility brightens the background like fog does.
+  expect(sky("rainy", 5, { visibility: 0.5, visibility_unit: "km" })).toBe(1);
 });
 
 // Fog can come with any condition: low visibility adds it, the "fog"

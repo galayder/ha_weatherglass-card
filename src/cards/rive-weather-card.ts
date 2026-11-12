@@ -80,6 +80,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     const ink = inkColors(darkness);
     this.setVmColor("textColor", ink.text);
     this.setVmColor("textMuted", ink.muted);
+    this.setVmColor("textHalo", ink.halo);
   });
   /** The open details dialog, kept supplied with fresh `hass`. */
   private detailsDialog?: RiveWeatherDetails;

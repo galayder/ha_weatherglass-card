@@ -62,9 +62,8 @@ export interface WeatherValues {
   sunPath: number;
   moonPath: number;
   /**
-   * How dark the text should be, 0 (white) to 1 (dark): dark on bright
-   * daylight / golden-hour skies, fading to white as the sun sets, white
-   * under storm skies.
+   * How dark the text should be, 0 (white) to 1 (dark), from the estimated
+   * luminance of the background behind it (condition, sun elevation, fog).
    */
   textDarkness: number;
   /**
@@ -149,7 +148,7 @@ export function buildWeatherValues(
     sunElevation: sunElevation(hass, time),
     sunPath: paths.sun,
     moonPath: paths.moon,
-    textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time)),
+    textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
     fogAmount: fogAmount(entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
@@ -344,17 +343,57 @@ function fogAmount(entity: HassEntity | undefined): number {
   return Math.round(x * x * (3 - 2 * x) * 1000) / 1000;
 }
 
-/** Conditions whose daytime sky is dark enough for white text. */
-const DARK_SKIES = new Set<ConditionValue>(["rainy", "pouring", "lightning", "lightningRainy"]);
-/** Sun elevations over which text fades from white (blue hour) to dark (bright sky). */
-const TEXT_DARK_FROM = -1;
-const TEXT_DARK_TO = 6;
+/**
+ * Typical relative luminance of the card's background behind its text, per
+ * condition: the median over several moments (the clouds drift) of the
+ * rendered card at night, blue hour (-3°), golden hour (5°) and day (40°). Text turns dark only where this is above
+ * the point where dark and white text contrast equally (about 0.21).
+ */
+const BACKGROUND: Record<ConditionValue, [number, number, number, number]> = {
+  sunny: [0.022, 0.134, 0.273, 0.31],
+  clearNight: [0.022, 0.134, 0.273, 0.31],
+  partlyCloudy: [0.036, 0.171, 0.277, 0.31],
+  cloudy: [0.075, 0.207, 0.292, 0.408],
+  fog: [0.035, 0.107, 0.49, 0.482],
+  rainy: [0.056, 0.128, 0.159, 0.21],
+  pouring: [0.046, 0.11, 0.142, 0.175],
+  snowy: [0.085, 0.182, 0.26, 0.437],
+  snowyRainy: [0.065, 0.152, 0.255, 0.321],
+  hail: [0.059, 0.157, 0.242, 0.282],
+  lightning: [0.045, 0.063, 0.123, 0.164],
+  lightningRainy: [0.066, 0.089, 0.142, 0.145],
+  windy: [0.026, 0.135, 0.274, 0.314],
+  windyVariant: [0.052, 0.152, 0.284, 0.408],
+  exceptional: [0.079, 0.153, 0.269, 0.367],
+};
+/** Sun elevations of the four columns above. */
+const BACKGROUND_AT = [-10, -3, 5, 15];
+/**
+ * Background luminance at which dark and white text contrast equally. Text
+ * is one or the other, never in between (a mid-grey on a mid-grey sky is the
+ * worst of both); the card eases between them over time.
+ */
+const DARK_TEXT_FROM = 0.215;
 
-/** Text darkness for the sky: follows the sun through sunrise / sunset; storm skies stay dark (white text). */
-function textDarkness(condition: ConditionValue, elevation: number): number {
-  if (DARK_SKIES.has(condition)) return 0;
-  const x = Math.min(1, Math.max(0, (elevation - TEXT_DARK_FROM) / (TEXT_DARK_TO - TEXT_DARK_FROM)));
-  return x * x * (3 - 2 * x);
+/** Estimated background luminance behind the text. */
+export function backgroundLuminance(condition: ConditionValue, elevation: number, fog = 0): number {
+  const at = (row: [number, number, number, number]) => {
+    if (elevation <= BACKGROUND_AT[0]) return row[0];
+    for (let k = 1; k < BACKGROUND_AT.length; k++) {
+      if (elevation <= BACKGROUND_AT[k]) {
+        const t = (elevation - BACKGROUND_AT[k - 1]) / (BACKGROUND_AT[k] - BACKGROUND_AT[k - 1]);
+        return row[k - 1] + (row[k] - row[k - 1]) * t;
+      }
+    }
+    return row[3];
+  };
+  const own = at(BACKGROUND[condition]);
+  return own + (at(BACKGROUND.fog) - own) * Math.min(1, Math.max(0, fog));
+}
+
+/** Text darkness for the background: 0 white, 1 dark. */
+function textDarkness(condition: ConditionValue, elevation: number, fog = 0): number {
+  return backgroundLuminance(condition, elevation, fog) >= DARK_TEXT_FROM ? 1 : 0;
 }
 
 /** Sun elevation (degrees) under which it is morning or evening rather than day. */

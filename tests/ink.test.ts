@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { inkColors, LevelFade } from "../src/weather/ink";
 
 test("ink colours run from white to dark slate", () => {
-  expect(inkColors(0)).toEqual({ text: 0xffffffff, muted: 0xd9ffffff });
-  expect(inkColors(1)).toEqual({ text: 0xff1a2230, muted: 0xc21a2230 });
+  expect(inkColors(0)).toEqual({ text: 0xffffffff, muted: 0xd9ffffff, halo: 0x66000000 });
+  expect(inkColors(1)).toEqual({ text: 0xff1a2230, muted: 0xc21a2230, halo: 0x73ffffff });
   const half = inkColors(0.5).text;
   expect((half >>> 16) & 0xff).toBe(Math.round((0xff + 0x1a) / 2));
 });

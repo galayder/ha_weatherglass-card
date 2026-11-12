@@ -11,13 +11,20 @@ const pack = ({ a, r, g, b }: Argb): number =>
   ((Math.round(a) << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)) >>> 0;
 const mix = (x: number, y: number, t: number) => x + (y - x) * t;
 
-/** Text and muted-text colours (0xAARRGGBB) for a text darkness 0 (white) .. 1 (dark). */
-export function inkColors(darkness: number): { text: number; muted: number } {
+/**
+ * Text, muted-text and halo colours (0xAARRGGBB) for a text darkness 0
+ * (white) .. 1 (dark). The halo is the opposite tone, faint: a soft shadow
+ * behind white text, a soft glow behind dark text.
+ */
+export function inkColors(darkness: number): { text: number; muted: number; halo: number } {
   const t = Math.min(1, Math.max(0, darkness));
   const rgb = { r: mix(WHITE.r, DARK.r, t), g: mix(WHITE.g, DARK.g, t), b: mix(WHITE.b, DARK.b, t) };
   return {
     text: pack({ a: 0xff, ...rgb }),
     muted: pack({ a: mix(MUTED_ALPHA.light, MUTED_ALPHA.dark, t), ...rgb }),
+    halo: t < 0.5
+      ? pack({ a: 0x66 * (1 - 2 * t), r: 0, g: 0, b: 0 })
+      : pack({ a: 0x73 * (2 * t - 1), r: 0xff, g: 0xff, b: 0xff }),
   };
 }
 

@@ -68,6 +68,8 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Condition" id="0:40">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Condition Layout"/>
     <TextStylePaint fontSize="24" fontAssetId="0:900" name="Condition Style" id="0:41">
+
+        <Stroke thickness="3.84" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="5.28" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:41" text="CONDITION" name="Condition Run">
@@ -78,6 +80,8 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Location" id="0:42">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Location Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Location Style" id="0:43">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3.08" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:43" text="LOCATION" name="Location Run">
@@ -92,6 +96,8 @@
 <Text name="Temperature" id="0:44">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Temperature Layout"/>
     <TextStylePaint fontSize="32" fontAssetId="0:900" name="Temperature Style" id="0:45">
+
+        <Stroke thickness="5.12" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="7.04" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:45" text="TEMP" name="Temperature Run">
@@ -102,6 +108,8 @@
 <Text name="High Low" id="0:46">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="High Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="High Low Style" id="0:47">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:47" text="HILO" name="High Low Run">
@@ -124,6 +132,8 @@
 <Text name="Day 1 Name" id="0:112">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 1 Name Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 1 Name Style" id="0:113">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:113" text="D1NAME" name="Day 1 Name Run">
@@ -305,6 +315,8 @@
 <Text name="Day 1 High" id="0:116">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 1 High Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 1 High Style" id="0:117">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:117" text="D1HI" name="Day 1 High Run">
@@ -315,6 +327,8 @@
 <Text name="Day 1 Low" id="0:118">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 1 Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 1 Low Style" id="0:119">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:119" text="D1LO" name="Day 1 Low Run">
@@ -331,6 +345,8 @@
 <Text name="Day 2 Name" id="0:122">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 2 Name Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 2 Name Style" id="0:123">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:123" text="D2NAME" name="Day 2 Name Run">
@@ -512,6 +528,8 @@
 <Text name="Day 2 High" id="0:126">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 2 High Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 2 High Style" id="0:127">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:127" text="D2HI" name="Day 2 High Run">
@@ -522,6 +540,8 @@
 <Text name="Day 2 Low" id="0:128">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 2 Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 2 Low Style" id="0:129">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:129" text="D2LO" name="Day 2 Low Run">
@@ -538,6 +558,8 @@
 <Text name="Day 3 Name" id="0:132">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 3 Name Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 3 Name Style" id="0:133">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:133" text="D3NAME" name="Day 3 Name Run">
@@ -719,6 +741,8 @@
 <Text name="Day 3 High" id="0:136">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 3 High Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 3 High Style" id="0:137">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:137" text="D3HI" name="Day 3 High Run">
@@ -729,6 +753,8 @@
 <Text name="Day 3 Low" id="0:138">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 3 Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 3 Low Style" id="0:139">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:139" text="D3LO" name="Day 3 Low Run">
@@ -745,6 +771,8 @@
 <Text name="Day 4 Name" id="0:142">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 4 Name Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 4 Name Style" id="0:143">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:143" text="D4NAME" name="Day 4 Name Run">
@@ -926,6 +954,8 @@
 <Text name="Day 4 High" id="0:146">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 4 High Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 4 High Style" id="0:147">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:147" text="D4HI" name="Day 4 High Run">
@@ -936,6 +966,8 @@
 <Text name="Day 4 Low" id="0:148">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 4 Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 4 Low Style" id="0:149">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:149" text="D4LO" name="Day 4 Low Run">
@@ -952,6 +984,8 @@
 <Text name="Day 5 Name" id="0:152">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 5 Name Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 5 Name Style" id="0:153">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:153" text="D5NAME" name="Day 5 Name Run">
@@ -1133,6 +1167,8 @@
 <Text name="Day 5 High" id="0:156">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 5 High Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 5 High Style" id="0:157">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:157" text="D5HI" name="Day 5 High Run">
@@ -1143,6 +1179,8 @@
 <Text name="Day 5 Low" id="0:158">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day 5 Low Layout"/>
     <TextStylePaint fontSize="13" fontAssetId="0:900" name="Day 5 Low Style" id="0:159">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:159" text="D5LO" name="Day 5 Low Run">
@@ -1210,6 +1248,8 @@
 <Text wrapValue="noWrap" name="Wind Value" id="0:670">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wind Value Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Wind Value Style" id="0:671">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:671" text="8 km/h" name="Wind Value Run">
@@ -1248,6 +1288,8 @@
 <Text wrapValue="noWrap" name="Humidity Value" id="0:672">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Humidity Value Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Humidity Value Style" id="0:673">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:673" text="85%" name="Humidity Value Run">
@@ -1283,6 +1325,8 @@
 <Text wrapValue="noWrap" name="Pressure Value" id="0:674">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Pressure Value Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Pressure Value Style" id="0:675">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:675" text="1030 hPa" name="Pressure Value Run">
@@ -1313,6 +1357,8 @@
 <Text wrapValue="noWrap" name="UV Label" id="0:676">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="UV Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="UV Label Style" id="0:677">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:677" text="UV" name="UV Label Run">
@@ -1322,6 +1368,8 @@
 <Text wrapValue="noWrap" name="UV Value" id="0:678">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="UV Value Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="UV Value Style" id="0:679">
+
+        <Stroke thickness="2.5" join="round" name="Halo"><SolidColor colorValue="40000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:679" text="2" name="UV Value Run">
@@ -2333,6 +2381,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Details Condition" id="0:2881">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Details Condition Layout"/>
     <TextStylePaint fontSize="28" fontAssetId="0:900" name="Details Condition Style" id="0:2882">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2882" text="Cloudy" name="Details Condition Run">
@@ -2343,6 +2392,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Details Location" id="0:2883">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Details Location Layout"/>
     <TextStylePaint fontSize="15" fontAssetId="0:900" name="Details Location Style" id="0:2884">
+
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2884" text="Home" name="Details Location Run">
@@ -2354,6 +2404,7 @@
 <Text wrapValue="noWrap" name="Details Temperature" id="0:2887">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Details Temperature Layout"/>
     <TextStylePaint fontSize="44" fontAssetId="0:900" name="Details Temperature Style" id="0:2888">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2888" text="4 °C" name="Details Temperature Run">
@@ -2371,6 +2422,7 @@
 <Text name="Hour 1 Name" id="0:2891">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 1 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 1 Name Style" id="0:2892">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2892" text="H1" name="Hour 1 Name Run">
@@ -2552,6 +2604,7 @@
 <Text name="Hour 1 Temp" id="0:3015">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 1 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 1 Temp Style" id="0:3016">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3016" text="T1" name="Hour 1 Temp Run">
@@ -2567,6 +2620,7 @@
 <Text name="Hour 2 Name" id="0:3019">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 2 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 2 Name Style" id="0:3020">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3020" text="H2" name="Hour 2 Name Run">
@@ -2748,6 +2802,7 @@
 <Text name="Hour 2 Temp" id="0:3143">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 2 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 2 Temp Style" id="0:3144">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3144" text="T2" name="Hour 2 Temp Run">
@@ -2763,6 +2818,7 @@
 <Text name="Hour 3 Name" id="0:3147">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 3 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 3 Name Style" id="0:3148">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3148" text="H3" name="Hour 3 Name Run">
@@ -2944,6 +3000,7 @@
 <Text name="Hour 3 Temp" id="0:3271">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 3 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 3 Temp Style" id="0:3272">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3272" text="T3" name="Hour 3 Temp Run">
@@ -2959,6 +3016,7 @@
 <Text name="Hour 4 Name" id="0:3275">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 4 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 4 Name Style" id="0:3276">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3276" text="H4" name="Hour 4 Name Run">
@@ -3140,6 +3198,7 @@
 <Text name="Hour 4 Temp" id="0:3399">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 4 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 4 Temp Style" id="0:3400">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3400" text="T4" name="Hour 4 Temp Run">
@@ -3155,6 +3214,7 @@
 <Text name="Hour 5 Name" id="0:3403">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 5 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 5 Name Style" id="0:3404">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3404" text="H5" name="Hour 5 Name Run">
@@ -3336,6 +3396,7 @@
 <Text name="Hour 5 Temp" id="0:3527">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 5 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 5 Temp Style" id="0:3528">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3528" text="T5" name="Hour 5 Temp Run">
@@ -3351,6 +3412,7 @@
 <Text name="Hour 6 Name" id="0:3531">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 6 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 6 Name Style" id="0:3532">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3532" text="H6" name="Hour 6 Name Run">
@@ -3532,6 +3594,7 @@
 <Text name="Hour 6 Temp" id="0:3655">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 6 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 6 Temp Style" id="0:3656">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3656" text="T6" name="Hour 6 Temp Run">
@@ -3547,6 +3610,7 @@
 <Text name="Hour 7 Name" id="0:3659">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 7 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 7 Name Style" id="0:3660">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3660" text="H7" name="Hour 7 Name Run">
@@ -3728,6 +3792,7 @@
 <Text name="Hour 7 Temp" id="0:3783">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 7 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 7 Temp Style" id="0:3784">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3784" text="T7" name="Hour 7 Temp Run">
@@ -3743,6 +3808,7 @@
 <Text name="Hour 8 Name" id="0:3787">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 8 Name Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 8 Name Style" id="0:3788">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3788" text="H8" name="Hour 8 Name Run">
@@ -3924,6 +3990,7 @@
 <Text name="Hour 8 Temp" id="0:3911">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hour 8 Temp Layout"/>
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 8 Temp Style" id="0:3912">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:3912" text="T8" name="Hour 8 Temp Run">
@@ -3965,6 +4032,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Wind Label" id="0:2822">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Wind Label Style" id="0:2823">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2823" text="WIND" name="Wind Label Run">
@@ -3975,6 +4043,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Wind Value" id="0:2824">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Value Layout"/>
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Wind Value Style" id="0:2825">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2825" text="7 km/h" name="Wind Value Run">
@@ -3985,6 +4054,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Wind Direction" id="0:2826">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Wind Direction Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Wind Direction Style" id="0:2827">
+
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2827" text="WNW" name="Wind Direction Run">
@@ -4017,6 +4087,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Humidity Label" id="0:2830">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Humidity Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Humidity Label Style" id="0:2831">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2831" text="HUMIDITY" name="Humidity Label Run">
@@ -4027,6 +4098,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Humidity Value" id="0:2832">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Humidity Value Layout"/>
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Humidity Value Style" id="0:2833">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2833" text="85 %" name="Humidity Value Run">
@@ -4050,6 +4122,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Pressure Label" id="0:2836">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Pressure Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Pressure Label Style" id="0:2837">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2837" text="PRESSURE" name="Pressure Label Run">
@@ -4060,6 +4133,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="Pressure Value" id="0:2838">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Pressure Value Layout"/>
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Pressure Value Style" id="0:2839">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2839" text="1029 hPa" name="Pressure Value Run">
@@ -4093,6 +4167,7 @@
 <Text wrapValue="noWrap" name="Sunrise Label" id="0:2856">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sunrise Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Sunrise Label Style" id="0:2857">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2857" text="SUNRISE" name="Sunrise Label Run">
@@ -4103,6 +4178,7 @@
 <Text wrapValue="noWrap" name="Sunrise Value" id="0:2858">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sunrise Value Layout"/>
     <TextStylePaint fontSize="16" fontAssetId="0:900" name="Sunrise Value Style" id="0:2859">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2859" text="07:02" name="Sunrise Value Run">
@@ -4117,6 +4193,7 @@
 <Text wrapValue="noWrap" name="Sunset Label" id="0:2862">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sunset Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Sunset Label Style" id="0:2863">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2863" text="SUNSET" name="Sunset Label Run">
@@ -4127,6 +4204,7 @@
 <Text wrapValue="noWrap" name="Sunset Value" id="0:2864">
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sunset Value Layout"/>
     <TextStylePaint fontSize="16" fontAssetId="0:900" name="Sunset Value Style" id="0:2865">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2865" text="16:20" name="Sunset Value Run">
@@ -4170,6 +4248,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="UV Label" id="0:2842">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="UV Label Layout"/>
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="UV Label Style" id="0:2843">
+
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2843" text="UV INDEX" name="UV Label Run">
@@ -4180,6 +4259,7 @@
 <Text wrapValue="noWrap" overflowValue="ellipsis" name="UV Value" id="0:2844">
     <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="UV Value Layout"/>
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="UV Value Style" id="0:2845">
+
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
     </TextStylePaint>
     <TextValueRun styleId="0:2845" text="0" name="UV Value Run">
@@ -9053,6 +9133,7 @@
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
     <ViewModelPropertyColor name="textMuted" id="0:644"/>
+    <ViewModelPropertyColor name="textHalo" id="0:645"/>
     <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
     <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyColor name="pillRimShade" id="0:648"/>
@@ -9095,6 +9176,7 @@
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
         <ViewModelInstanceColor propertyValue="D9FFFFFF" viewModelPropertyId="0:644"/>
+        <ViewModelInstanceColor propertyValue="40000000" viewModelPropertyId="0:645"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>
