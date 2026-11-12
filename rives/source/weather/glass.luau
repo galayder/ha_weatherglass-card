@@ -50,6 +50,11 @@ type Glass = {
     -- Weather.layerMode: which part of Weather Scene draws (0 all, 1 the
     -- world, 2 the glass's contents).
     layerMode: Property<number>?,
+    -- A live clock for previews (where nothing outside updates the file):
+    -- when Weather.clockPattern is set, dateTime is kept current from the
+    -- real time. The card leaves it empty and writes dateTime itself.
+    clock: ClockSetup?,
+    clockWait: number,
     gpu: GPUCanvas?,
     pipeline: GPUPipeline?,
     ubo: GPUBuffer?,
@@ -84,6 +89,14 @@ type Drop = {
     lastY: number,
     beadIn: number,    -- distance to travel before the next bead
     trailLife: number, -- seconds its trail takes to dry
+}
+
+type ClockSetup = {
+    pattern: Property<string>,
+    offset: Property<number>,
+    names: Property<string>,
+    hour12: Property<number>,
+    out: Property<string>,
 }
 
 type Seg = {
@@ -155,6 +168,14 @@ local function ensureInstance(self: Glass)
     end
     self.instance = self.scene:instance(vm)
     self.layerMode = vm:getNumber('layerMode')
+    local pattern = vm:getString('clockPattern')
+    local offset = vm:getNumber('clockOffset')
+    local names = vm:getString('clockNames')
+    local hour12 = vm:getNumber('clockHour12')
+    local out = vm:getString('dateTime')
+    if pattern and offset and names and hour12 and out then
+        self.clock = { pattern = pattern, offset = offset, names = names, hour12 = hour12, out = out }
+    end
 end
 
 -- Show one layer of Weather Scene (0 all, 1 world, 2 glass contents) and let
@@ -494,6 +515,46 @@ local function simulate(self: Glass, dt: number)
     end
 end
 
+local function split(text: string, sep: string): { string }
+    local parts = {}
+    for piece in string.gmatch(text .. sep, '(.-)' .. sep) do
+        table.insert(parts, piece)
+    end
+    return parts
+end
+
+-- Fills the clock pattern with the location's current local time:
+-- {w} weekday, {d} day, {M} month name, {h} hour, {m} minute, {p} AM / PM.
+local function tickClock(self: Glass)
+    local c = self.clock
+    if c == nil or c.pattern.value == '' then
+        return
+    end
+    local t = os.date('!*t', os.time() + c.offset.value * 60) :: any
+    local groups = split(c.names.value, ';')
+    local weekdays = split(groups[1] or '', '|')
+    local months = split(groups[2] or '', '|')
+    local periods = split(groups[3] or 'AM|PM', '|')
+    local hour = t.hour
+    local period = periods[if hour < 12 then 1 else 2] or ''
+    if c.hour12.value > 0.5 then
+        hour = hour % 12
+        if hour == 0 then
+            hour = 12
+        end
+    end
+    local text = c.pattern.value
+    text = string.gsub(text, '{w}', weekdays[t.wday] or '')
+    text = string.gsub(text, '{M}', months[t.month] or '')
+    text = string.gsub(text, '{d}', tostring(t.day))
+    text = string.gsub(text, '{h}', tostring(hour))
+    text = string.gsub(text, '{m}', string.format('%02d', t.min))
+    text = string.gsub(text, '{p}', period)
+    if c.out.value ~= text then
+        c.out.value = text
+    end
+end
+
 local function advance(self: Glass, seconds: number): boolean
     local dt = math.min(seconds, 0.1)
     ensureInstance(self)
@@ -503,6 +564,11 @@ local function advance(self: Glass, seconds: number): boolean
         inst:advance(seconds)
     end
     self.time += dt
+    self.clockWait -= seconds
+    if self.clockWait <= 0 then
+        self.clockWait = 2
+        tickClock(self)
+    end
     if self.size.x > 0 then
         simulate(self, dt)
     end
@@ -667,6 +733,8 @@ return function(context: Context): Layout<Glass>
         sceneCanvas = nil,
         faceCanvas = nil,
         layerMode = nil,
+        clock = nil,
+        clockWait = 0,
         gpu = nil,
         pipeline = nil,
         ubo = nil,

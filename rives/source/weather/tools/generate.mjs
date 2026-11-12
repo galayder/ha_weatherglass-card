@@ -1471,6 +1471,10 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyNumber name="humidity" id="0:641"/>
     <ViewModelPropertyNumber name="layerMode" id="0:642"/>
     <ViewModelPropertyString name="dateTime" id="0:651"/>
+    <ViewModelPropertyString name="clockPattern" id="0:652"/>
+    <ViewModelPropertyNumber name="clockOffset" id="0:653"/>
+    <ViewModelPropertyString name="clockNames" id="0:654"/>
+    <ViewModelPropertyNumber name="clockHour12" id="0:655"/>
     <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
     <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyColor name="pillRimShade" id="0:648"/>
@@ -1507,6 +1511,10 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:641"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:642"/>
         <ViewModelInstanceString propertyValue="Thu, Nov 12, 7:05 PM" viewModelPropertyId="0:651"/>
+        <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:652"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:653"/>
+        <ViewModelInstanceString propertyValue="" viewModelPropertyId="0:654"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:655"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>

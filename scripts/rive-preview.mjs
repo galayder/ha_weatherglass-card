@@ -185,12 +185,38 @@ async function fullCardData(vite, hass, entityId, daily, hourly) {
     `timeOfDay=${v.timeOfDay}`, `sunElevation=${v.sunElevation}`, `sunPath=${v.sunPath}`, `moonPath=${v.moonPath}`,
     `fogAmount=${v.fogAmount}`, "showDetails=true",
     `textColor=${hex(ink.text)}`, `textMuted=${hex(ink.muted)}`, `textHalo=${hex(ink.halo)}`,
+    ...clockData(hass.locale.language, hass.config.time_zone),
     `windValue=${t.wind.value}`, `windBearing=${t.wind.bearing}`, `humidityValue=${t.humidity.value}`,
     `humidity=${t.humidity.level}`, `pressureValue=${t.pressure.value}`, `uvValue=${t.uv.value}`,
     `pillRimColor=${hex(rim.color)}`, `pillRimShade=${hex(rim.shade)}`, `pillRimBlur=${rim.blur}`,
     ...dirs.flatMap((d, i) => [`pill${i + 1}LightX=${d.x}`, `pill${i + 1}LightY=${d.y}`]),
     ...v.days.map((d, i) => `day${i + 1}/graph=${d.graph}`),
   ];
+}
+
+/**
+ * A live clock for the preview window (which can't be updated from here):
+ * the location's UTC offset, a pattern and localised names in the card's
+ * format, which the file's glass script fills from the real time.
+ */
+function clockData(language, timeZone) {
+  const options = { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone };
+  const format = new Intl.DateTimeFormat(language, options);
+  const now = new Date();
+  const tokens = { weekday: "{w}", day: "{d}", month: "{M}", hour: "{h}", minute: "{m}", dayPeriod: "{p}" };
+  const pattern = format.formatToParts(now).map((p) => tokens[p.type] ?? p.value).join("");
+  const hour12 = format.resolvedOptions().hour12 ? 1 : 0;
+  const names = (opts, dates) => dates.map((d) => new Intl.DateTimeFormat(language, { ...opts, timeZone: "UTC" }).format(d)).join("|");
+  const weekdays = names({ weekday: "short" }, [...Array(7)].map((_, i) => new Date(Date.UTC(2023, 0, 1 + i, 12))));   // Sun..Sat
+  const months = names({ month: "short" }, [...Array(12)].map((_, i) => new Date(Date.UTC(2023, i, 15, 12))));
+  const periods = names({ hour: "numeric", hour12: true, hourCycle: "h12" }, [new Date(Date.UTC(2023, 0, 1, 9)), new Date(Date.UTC(2023, 0, 1, 21))])
+    .split("|").map((t) => t.replace(/[\d\s\u202f]/g, "")).join("|");
+  // The location's UTC offset now, in minutes.
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hour12: false, year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(now).map((p) => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+  const offset = Math.round((local - Math.floor(now.getTime() / 60_000) * 60_000) / 60_000);
+  return [`clockPattern=${pattern}`, `clockOffset=${offset}`, `clockNames=${weekdays};${months};${periods}`, `clockHour12=${hour12}`];
 }
 
 function cardData(v) {
