@@ -346,3 +346,21 @@ test("fog amount comes from the fog condition or from low visibility", () => {
   // Miles are converted: 0.5 mi ≈ 0.8 km is fog.
   expect(fog("cloudy", { visibility: 0.5, visibility_unit: "mi" })).toBe(1);
 });
+
+// The time and date line under the location, in HA's language and time zone.
+test("local time and date in the location's time zone and language", () => {
+  const now = new Date("2026-11-12T17:05:00Z");
+  const make = (language: string, time_zone: string) => {
+    const hass = fakeHass({ "weather.forecast_home": { state: "sunny", attributes: { temperature: 3 } } });
+    hass.language = language;
+    hass.locale = { language };
+    hass.config = { ...hass.config, time_zone };
+    return buildWeatherValues(hass, "weather.forecast_home", undefined, { now }).dateTime;
+  };
+  const kyiv = make("en", "Europe/Kyiv");
+  expect(kyiv).toMatch(/7:05/);
+  expect(kyiv).toMatch(/Thu/);
+  expect(kyiv).toMatch(/Nov/);
+  expect(make("uk", "Europe/Kyiv")).toMatch(/19:05/);
+  expect(make("en", "America/Los_Angeles")).toMatch(/9:05/);
+});

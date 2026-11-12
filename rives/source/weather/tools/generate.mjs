@@ -891,6 +891,7 @@ const card = `
                     layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Title Style" id="0:35"/>
                 ${text("0:40", "0:41", "Condition", 24, INK, "0:600-0:603", "CONDITION", true)}
                 ${text("0:42", "0:43", "Location", 14, INK_MUTED, "0:600-0:604", "LOCATION", true)}
+                ${text(id(), id(), "Date Time", 12, INK_MUTED, "0:600-0:651", "Thu, Nov 12, 7:05 PM", true)}
             </LayoutComponent>
             <LayoutComponent clip="false" styleId="0:37" name="Temperature Block" id="0:36">
                 <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="centerRight" gapVertical="2"
@@ -1469,6 +1470,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyColor name="textHalo" id="0:645"/>
     <ViewModelPropertyNumber name="humidity" id="0:641"/>
     <ViewModelPropertyNumber name="layerMode" id="0:642"/>
+    <ViewModelPropertyString name="dateTime" id="0:651"/>
     <ViewModelPropertyColor name="pillRimColor" id="0:646"/>
     <ViewModelPropertyNumber name="pillRimBlur" id="0:647"/>
     <ViewModelPropertyColor name="pillRimShade" id="0:648"/>
@@ -1504,6 +1506,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceColor propertyValue="18000000" viewModelPropertyId="0:645"/>
         <ViewModelInstanceNumber propertyValue="85" viewModelPropertyId="0:641"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:642"/>
+        <ViewModelInstanceString propertyValue="Thu, Nov 12, 7:05 PM" viewModelPropertyId="0:651"/>
         <ViewModelInstanceColor propertyValue="8CFFFFFF" viewModelPropertyId="0:646"/>
         <ViewModelInstanceNumber propertyValue="0.3" viewModelPropertyId="0:647"/>
         <ViewModelInstanceColor propertyValue="409CC4FF" viewModelPropertyId="0:648"/>

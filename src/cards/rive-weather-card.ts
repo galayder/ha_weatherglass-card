@@ -173,15 +173,28 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.forecastSubscription.update(this.hass, this.config?.entity, this.forecastType());
   }
 
+  /** Refreshes the time and date line on each new minute. */
+  private clockTimer?: number;
+  private scheduleClock(): void {
+    window.clearTimeout(this.clockTimer);
+    const msToMinute = 60_000 - (Date.now() % 60_000) + 50;
+    this.clockTimer = window.setTimeout(() => {
+      this.requestSync();
+      this.scheduleClock();
+    }, msToMinute);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.updateForecastSubscription();
+    this.scheduleClock();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.inkFade.stop();
     this.rimFade.stop();
+    window.clearTimeout(this.clockTimer);
     this.forecastSubscription.close();
     this.reveal.reset();
   }
@@ -240,6 +253,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmBoolean("isNight", v.isNight);
     this.setVmString("conditionLabel", v.conditionLabel);
     this.setVmString("location", v.location);
+    this.setVmString("dateTime", v.dateTime);
     this.setVmString("temperature", v.temperature);
     this.setVmString("highLow", v.highLow);
     this.setVmNumber("windSpeed", v.windSpeed);

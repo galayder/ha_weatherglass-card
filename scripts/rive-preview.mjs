@@ -196,7 +196,7 @@ async function fullCardData(vite, hass, entityId, daily, hourly) {
 function cardData(v) {
   return [
     `condition=${v.condition}`, `isNight=${v.isNight}`, `conditionLabel=${v.conditionLabel}`,
-    `location=${v.location}`, `temperature=${v.temperature}`, `highLow=${v.highLow}`,
+    `location=${v.location}`, `dateTime=${v.dateTime}`, `temperature=${v.temperature}`, `highLow=${v.highLow}`,
     `windSpeed=${v.windSpeed}`, `moonPhase=${v.moonPhase}`, "showCurrent=true", "showForecast=true",
     ...slots("day", v.days),
   ];

@@ -76,6 +76,8 @@ export interface WeatherValues {
   fogAmount: number;
   conditionLabel: string;
   location: string;
+  /** Local time and date at HA's time zone, in its language: "Thu, Nov 12, 7:05 PM". */
+  dateTime: string;
   temperature: string;
   highLow: string;
   /** Wind speed in km/h, or -1 when the provider doesn't report it. Drives cloud speed. */
@@ -155,6 +157,7 @@ export function buildWeatherValues(
     fogAmount: fogAmount(entity),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
+    dateTime: formatDateTime(options.now ?? new Date(), hass.locale.language, hass.config.time_zone),
     temperature: hasTemperature(entity)
       ? hass.formatEntityAttributeValue(entity!, "temperature", degrees(entity!.attributes.temperature as number))
       : "",
@@ -457,6 +460,17 @@ function timeOfDay(hass: HomeAssistant, entity: HassEntity | undefined): TimeOfD
   const lowSide: TimeOfDay = sun.attributes.rising === true ? "morning" : "evening";
   if (sun.state === "above_horizon") return elevation !== undefined && elevation < LOW_SUN ? lowSide : "day";
   return elevation !== undefined && elevation > TWILIGHT ? lowSide : "night";
+}
+
+export function formatDateTime(now: Date, language: string, timeZone?: string): string {
+  try {
+    return new Intl.DateTimeFormat(language, {
+      weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone,
+    }).format(now);
+  } catch {
+    // An unknown time zone from the server: fall back to the browser's.
+    return new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(now);
+  }
 }
 
 function hasTemperature(entity: HassEntity | undefined): boolean {
