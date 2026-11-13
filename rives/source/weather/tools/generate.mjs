@@ -813,52 +813,55 @@ const itemBox = (name, body, lid = id(), pill = 0) => {
     ${body}
 </LayoutComponent>`;
 };
-const iconBox = (name, art) => {
+const iconBox = (name, art, width = 14, artId = id()) => {
   const sid = id();
-  return `<LayoutComponent clip="false" width="14" height="14" styleId="${sid}" name="${name}" id="${id()}">
+  return `<LayoutComponent clip="false" width="${width}" height="14" styleId="${sid}" name="${name}" id="${id()}">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} Style" id="${sid}"/>
-    ${node(`${name} Art`, art)}
+    ${node(`${name} Art`, art, "", artId)}
 </LayoutComponent>`;
 };
+// Icon parts the reveal animates once their pill has landed.
+const WIND_ART = id();
+const DROP_NODES = [id(), id(), id()]; // small, mid, big
+const NEEDLE = id();
+const NEEDLE_REST = 0.7; // radians: pointing up and to the right
 const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="18" converterId="${ROW_HIDE_IF_NEGATIVE}"/>
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
     ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
-    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`));
-// The humidity drop fills to the humidity level, inside an outline of it.
-// Humidity 0..100 → the size of the empty middle (1 empty, 0 full), eased.
-const HUMIDITY_HOLE = group("Humidity Hole Eased", [
-  formula("Humidity Hole", clamp01([T.v(1), T.op("-"), T.input, T.op("*"), T.v(0.01)])),
+    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`), 14, WIND_ART);
+// Humidity as three drops, small to big, that fill in thirds:
+//   under 33 %: the small drop filled, the mid one outlined, the big one hidden
+//   33–66 %:    small and mid filled, the big one outlined
+//   66 % up:    all three filled
+// Each step crossfades (eased) as humidity crosses it.
+const humidityStep = (name, at) => group(`${name} Eased`, [
+  formula(name, clamp01([T.open, T.input, T.op("-"), T.v(at - 0.5), T.close, T.op("*"), T.v(2)])),
   EASE,
 ]);
-const DROP_PATH = `<PointsPath isClosed="true" name="P">
-        <StraightVertex x="7" y="1"/>
-        <CubicDetachedVertex x="11.5" y="8.5" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
-        <CubicMirroredVertex x="7" y="13" rotation="3.1415927" distance="2.5"/>
-        <CubicDetachedVertex x="2.5" y="8.5" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
+const HUMIDITY_33 = humidityStep("Humidity Over 33", 33);
+const HUMIDITY_66 = humidityStep("Humidity Over 66", 66);
+const DROP_BLUE = "FF8EC5FF";
+// A drop `scale` × 9 wide and × 12 tall, its origin at the bottom middle (so
+// it grows up from where it sits when scaled).
+const dropPath = (k) => `<PointsPath isClosed="true" name="P">
+        <StraightVertex x="0" y="${f(-12 * k)}"/>
+        <CubicDetachedVertex x="${f(4.5 * k)}" y="${f(-4.5 * k)}" inRotation="-2.0" inDistance="${f(3 * k)}" outRotation="1.5707964" outDistance="${f(2.5 * k)}"/>
+        <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="${f(2.5 * k)}"/>
+        <CubicDetachedVertex x="${f(-4.5 * k)}" y="${f(-4.5 * k)}" inRotation="1.5707964" inDistance="${f(2.5 * k)}" outRotation="-1.1415927" outDistance="${f(3 * k)}"/>
     </PointsPath>`;
-// Humidity 0..100 → fill height in the drop (it spans y 1..13), eased.
-// The drop fills from its outline inwards as humidity rises: the water is
-// the drop minus a smaller copy of it (even-odd fill) that shrinks towards
-// the middle — empty at 0 %, a ring that thickens, solid at 100 %.
-const DROP_CENTRE = { x: 7, y: 8.6 };
-const DROP_HOLE_PATH = (() => {
-  const dx = -DROP_CENTRE.x;
-  const dy = -DROP_CENTRE.y;
-  return `<PointsPath isClosed="true" x="${DROP_CENTRE.x}" y="${DROP_CENTRE.y}" name="Hole">
-        <DataBindContext sourcePathIds="0:600-0:641" propertyKey="16" converterId="${HUMIDITY_HOLE}"/>
-        <DataBindContext sourcePathIds="0:600-0:641" propertyKey="17" converterId="${HUMIDITY_HOLE}"/>
-        <StraightVertex x="${7 + dx}" y="${1 + dy}"/>
-        <CubicDetachedVertex x="${11.5 + dx}" y="${f(8.5 + dy)}" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
-        <CubicMirroredVertex x="${7 + dx}" y="${f(13 + dy)}" rotation="3.1415927" distance="2.5"/>
-        <CubicDetachedVertex x="${2.5 + dx}" y="${f(8.5 + dy)}" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
-    </PointsPath>`;
-})();
+const humidityOpacity = (conv) => conv ? `<DataBindContext sourcePathIds="${W_(641)}" propertyKey="18" converterId="${conv}"/>` : "";
+// outlineOn / fillOn: the converter that shows each (null: always shown).
+const humidityDrop = (name, nid, x, k, outlineOn, fillOn) => node(name, `
+    ${shape(`${name} Outline`, humidityOpacity(outlineOn) + dropPath(k) + `<Stroke thickness="0.9" join="round" name="S"><SolidColor colorValue="${DROP_BLUE}" name="C"/></Stroke>`)}
+    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + `<Fill name="Fill"><SolidColor colorValue="${DROP_BLUE}" name="C"/></Fill>`)}`,
+  `x="${x}" y="12.6"`, nid);
 const dropIcon = iconBox("Humidity Icon", `
-    ${shape("Drop Outline", DROP_PATH + `<Stroke thickness="1.1" join="round" name="S"><SolidColor colorValue="FF8EC5FF" name="C"/></Stroke>`)}
-    ${shape("Water", DROP_PATH + DROP_HOLE_PATH + `<Fill fillRule="evenOdd" name="Fill"><SolidColor colorValue="FF8EC5FF" name="C"/></Fill>`)}`);
+    ${humidityDrop("Small Drop", DROP_NODES[0], 1.9, 0.38, null, null)}
+    ${humidityDrop("Mid Drop", DROP_NODES[1], 6.8, 0.55, null, HUMIDITY_33)}
+    ${humidityDrop("Big Drop", DROP_NODES[2], 13.4, 0.75, HUMIDITY_33, HUMIDITY_66)}`, 17);
 const gaugeIcon = iconBox("Pressure Icon", `
-    ${shape("Needle", `<Rectangle x="6.4" y="3" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`, `rotation="0.7" x="0" y="0"`)}
+    ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
 const rowText = (tid, sid, name, path, literal, color = INK) => text(tid, sid, name, 12, color, path, literal, "nowrap");
 const detailsRow = (() => {
@@ -992,11 +995,31 @@ revealKey(DAYS_ROW, "y", 12, [[0, 12], [slow(18), 12, "out"], [slow(46), 0]]);
 // Each pill starts a little later than the gap before, and springs softer and
 // slower than the one before it.
 let pillStart = slow(30);
+// Once a pill has landed (most of a swing after it starts) its icon comes
+// alive: the wind arrow blows in from the left, the humidity drops pop up
+// one after another, the pressure needle swings over to its reading.
+const at = (keys, rest) => keys.map(([frame, v, kind]) => [frame, f(rest + v), kind]);
+const iconStarts = [];
 PILL_IDS.forEach((pill, i) => {
+  const period = (0.34 + 0.07 * i) * SLOW;
   fadeIn(pill, pillStart, slow(10));
-  revealKey(pill, "y", 18, springKeys(pillStart, 18, (0.34 + 0.07 * i) * SLOW, 0.38), false);
+  revealKey(pill, "y", 18, springKeys(pillStart, 18, period, 0.38), false);
+  iconStarts.push(pillStart + Math.round(period * FPS * 0.8));
   pillStart += slow(5 + 2 * i);
 });
+{
+  const [wind, humidity, pressure] = iconStarts;
+  revealKey(WIND_ART, "x", -7, springKeys(wind, -7, 0.32 * SLOW, 0.45), false);
+  revealKey(WIND_ART, "opacity", 0, [[0, 0], [wind, 0], [wind + slow(8), 1]]);
+  DROP_NODES.forEach((drop, j) => {
+    const start = humidity + slow(5) * j;
+    const keys = at(springKeys(start, -1, 0.26 * SLOW, 0.4), 1);
+    revealKey(drop, "scaleX", 0, keys, false);
+    revealKey(drop, "scaleY", 0, keys, false);
+  });
+  const swing = -2.1; // starts pointing left, low
+  revealKey(NEEDLE, "rotation", NEEDLE_REST + swing, at(springKeys(pressure, swing, 0.4 * SLOW, 0.35), NEEDLE_REST), false);
+}
 // Fallback: if nothing fires `reveal` within 3 s (the plain `rive .`
 // previewer, or a card whose data never arrives) the card reveals itself.
 // The card fires it well within that, so this never shows in Home Assistant.
