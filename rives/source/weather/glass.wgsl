@@ -165,15 +165,15 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Lit glass pills. Each pill is a capsule of glass in the card's own
-// colour (the sky behind it, a touch smoked so it stays defined), lit from
-// below: a bright white light sits on its bottom edge and blooms up into it,
-// fanning out into violet and blue along the lower rim, and bleeds a little
-// below. A hairline rim catches a faint grey edge, brighter along the top.
-// The light travels back and forth along each pill's bottom edge (about
-// 7 s a round trip), the pills a little out of step so it ripples along the
-// row; it breathes brighter and dimmer and leans violet one way, blue the
-// other. The pill's icon and text lie on top in the card's adaptive ink.
+// Floating glass slab pills. Each pill is a thick slab of milky glass
+// hovering above the card:
+// - it casts a large, soft shadow well below it (a deeper shade of the sky),
+//   so it reads as lifted rather than resting on the surface;
+// - its face is frosted, a little lighter than the sky, slightly lighter at
+//   the top, with a soft diagonal sheen across the upper left;
+// - a crisp silvery rim runs all round its polished edge, a bright line
+//   with a faint darker line just inside it.
+// The pill's icon and text lie on top in the card's adaptive ink.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -184,10 +184,9 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
 }
 
-const GLASS_SMOKE = 0.9;         // how much of the sky's light comes through
-const LIGHT_WHITE = vec3(1.0, 0.98, 0.96);
-const LIGHT_VIOLET = vec3(0.55, 0.48, 0.95);
-const LIGHT_BLUE = vec3(0.42, 0.6, 1.0);
+const SHADOW_DROP = 7.0;    // points below the pill
+const SHADOW_INSET = 1.5;   // the shadow is a little narrower than the pill
+const SHADOW_BLUR = 11.0;
 
 /// A thin line `w` points wide centred on distance `at`.
 fn line(d: f32, at: f32, w: f32) -> f32 {
@@ -195,9 +194,32 @@ fn line(d: f32, at: f32, w: f32) -> f32 {
     return exp(-x * x);
 }
 
+/// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
+fn soft(d: f32, blur: f32) -> f32 {
+    let t = clamp(1.0 - (d + blur * 0.35) / blur, 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
+    let count = i32(u.pillMeta.x);
+    var shadow = 0.0;
+    for (var i = 0; i < 4; i++) {
+        if (i >= count) {
+            break;
+        }
+        let r = u.pills[i];
+        if (r.z < 1.0 || pillDist(p, r) > SHADOW_DROP + SHADOW_BLUR) {
+            continue;
+        }
+        shadow = max(shadow, soft(pillDist(p - vec2(0.0, SHADOW_DROP), r) + SHADOW_INSET, SHADOW_BLUR));
+    }
+    let deep = base.rgb * base.rgb * 0.9;
+    return vec4(mix(base.rgb, deep, shadow * mix(0.85, 0.7, daylight)), base.a);
+}
+
 fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
     let count = i32(u.pillMeta.x);
-    let t = u.a.w;
+    let lit = mix(0.5, 1.0, daylight);
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
             break;
@@ -207,51 +229,52 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
             continue;
         }
         let d = pillDist(p, r);
-        if (d > 6.0) {
+        if (d > px) {
             continue;
         }
         let half = r.zw * 0.5;
         let centre = r.xy + half;
-        // Where the light sits on the bottom edge: travelling back and
-        // forth over most of the width, each pill a step behind the last.
-        let fi = f32(i);
-        let phase = t * 0.9 - fi * 0.7;
-        let sweep = sin(phase);
-        let lx = centre.x + (half.x - half.y * 0.6) * 0.85 * sweep;
-        let lightPos = vec2(lx, r.y + r.w);
-        // Breathing, and which way it is heading (for the colour lean).
-        let breath = 0.78 + 0.22 * (0.5 + 0.5 * sin(t * 1.9 - fi * 1.3));
-        let heading = cos(phase);
-        // Offset from the light, in the pill's proportions: a wide, low fan.
-        let rel = (p - lightPos) / vec2(half.x * 0.75, r.w * 0.5);
-        let core = exp(-(rel.x * rel.x * 6.0 + rel.y * rel.y * 40.0));
-        let fan = exp(-(rel.x * rel.x * 1.6 + rel.y * rel.y * 9.0));
-        // The light's colour: white at its heart, violet then blue outwards.
-        let side = clamp(abs(rel.x), 0.0, 1.0);
-        let edgeHue = mix(LIGHT_VIOLET, LIGHT_BLUE, clamp(0.5 + 0.5 * heading * sign(rel.x), 0.0, 1.0));
-        let hue = mix(LIGHT_WHITE, edgeHue, smoothstep(0.1, 0.6, side)) * breath;
-
-        if (d > 0.0) {
-            // Outside: a little light bleeding out below the bottom edge.
-            let bleed = core * exp(-d / 1.6) * step(lightPos.y - 2.0, p.y);
-            return vec4(base.rgb + hue * bleed * 0.25, base.a);
+        let rel = (p - centre) / half;                       // -1..1 across the pill
+        // Frosted: what's behind is diffused (the far world strongly, the
+        // drops on the window only softened).
+        var blurred = vec3(0.0);
+        let RADIUS = 8.0;
+        for (var k = 0; k < 12; k++) {
+            let fk = f32(k) + 0.5;
+            let ang = fk * 2.39996;
+            let rad = sqrt(fk / 12.0) * RADIUS;
+            blurred += world(p + vec2(cos(ang), sin(ang)) * rad, sizePts).rgb;
         }
-        // The glass: the card's own sky behind it, a touch smoked.
-        var glass = waterAt(p, sizePts, px, daylight).rgb * GLASS_SMOKE;
-        // The light: a bright core on the edge, a soft fan up into the glass.
-        glass += LIGHT_WHITE * core * 0.9 * breath + hue * fan * 0.22;
-        // Along the lower rim the light spreads further, coloured.
-        let lowerRim = line(d, -0.8, 1.0) * smoothstep(-0.2, 0.6, (p.y - centre.y) / half.y);
-        glass += hue * lowerRim * exp(-rel.x * rel.x * 1.2) * 0.4;
-        // Hairline rim: faint grey, a little brighter along the top.
-        let top = smoothstep(0.3, -0.9, (p.y - centre.y) / half.y);
-        glass = mix(glass, vec3(1.0), line(d, -0.45, 0.4) * (0.15 + 0.3 * top));
-        glass = glass * (1.0 - line(d, -0.45, 0.4) * 0.12 * (1.0 - top));
-        glass = mix(base.rgb, glass, smoothstep(px * 0.5, -px * 0.5, d));
+        blurred /= 12.0;
+        let wet = waterAt(p, sizePts, px, daylight).rgb - world(p, sizePts).rgb;
+        var glass = blurred + wet * 0.35;
+        // Milky: a little lighter than the sky, slightly muted.
+        let grey = dot(glass, vec3(0.299, 0.587, 0.114));
+        glass = mix(glass, vec3(grey), 0.12);
+        glass = glass + (vec3(1.0) - glass) * mix(0.08, 0.16, daylight);
+        // Lighter at the top, a touch darker at the bottom.
+        glass = glass * (1.0 - 0.05 * rel.y);
+        // Sheen: a soft diagonal band of light across the upper left.
+        let band = (rel.x * 0.35 + rel.y) + 0.35;
+        let sheen = exp(-band * band * 6.0) * smoothstep(0.6, -0.6, rel.x);
+        glass = mix(glass, vec3(1.0), sheen * 0.22 * lit);
+        // Fine grain of the frosting.
+        glass += vec3((hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.02);
+        // Polished edge, like metal: a crisp bright line along the top and
+        // bottom, turning grey round the rounded ends, where a darker line
+        // runs just inside it.
+        let e = 0.5;
+        let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
+                               pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
+        let flat = abs(n.y);                                 // 1 on the long sides, 0 at the ends
+        let rimCol = mix(vec3(0.62, 0.64, 0.68), vec3(1.0), flat);
+        glass = mix(glass, rimCol, line(d, -0.6, 0.45) * mix(0.5, 0.85, daylight));
+        glass = glass * (1.0 - line(d, -1.5, 0.55) * mix(0.25, 0.06, flat));
+        let col = clamp(glass, vec3(0.0), vec3(1.0));
+        let shaped = mix(base.rgb, col, smoothstep(px * 0.5, -px * 0.5, d));
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
-        let col = onTop.rgb + clamp(glass, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
-        return vec4(col, base.a);
+        return vec4(onTop.rgb * smoothstep(px * 0.5, -px * 0.5, d) + shaped * (1.0 - onTop.a * smoothstep(px * 0.5, -px * 0.5, d)), base.a);
     }
     return base;
 }
@@ -438,5 +461,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    return softPills(p, sizePts, window, px, daylight);
+    return softPills(p, sizePts, pillShadows(p, window, daylight), px, daylight);
 }
