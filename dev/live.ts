@@ -1,18 +1,26 @@
-// Real weather for the dev page, from Open-Meteo (free, no key): search a
-// place, then fetch its current conditions and forecasts and shape them like
-// a Home Assistant weather entity, sun.sun and forecast subscriptions would.
-// Dev only; not part of the bundle.
+// Real weather for the dev page and the Rive preview, from AccuWeather:
+// search a place, then fetch its current conditions and forecasts and shape
+// them like Home Assistant's AccuWeather integration would (a weather entity,
+// sun.sun, forecast subscriptions). Dev only; not part of the bundle.
+//
+// Needs a free AccuWeather API key (developer.accuweather.com) in .env.local:
+//   VITE_ACCUWEATHER_API_KEY=...
+// The free plan allows 50 calls a day; a place costs 4 (search, current,
+// 5-day, 12-hour), and responses are cached for 30 minutes.
 import type { ForecastItem, ForecastType } from "../src/weather/values";
 import type { HassEntity } from "../src/types";
 
 export interface Place {
   name: string;
-  /** "Kyiv, Kyiv City, Ukraine" */
+  /** "Kyiv, Kyiv, Ukraine" */
   label: string;
   latitude: number;
   longitude: number;
-  /** 0 when unknown. */
+  /** A rough size from AccuWeather's rank (0 when unknown): big cities first. */
   population: number;
+  /** AccuWeather location key. */
+  key: string;
+  timeZone: string;
 }
 
 export interface LiveWeather {
@@ -29,110 +37,123 @@ export interface LiveWeather {
   uvIndex: number;
   /** km */
   visibility: number;
-  /** Epoch ms of today's / tomorrow's sunrise and sunset. */
+  /** Epoch ms of the coming days' sunrises and sunsets. */
   sunrises: number[];
   sunsets: number[];
   forecasts: Record<ForecastType, ForecastItem[]>;
 }
 
-// WMO weather code → Home Assistant condition (as HA's Open-Meteo integration maps them).
-function condition(code: number, isDay: boolean): string {
-  if (code === 0 || code === 1) return isDay ? "sunny" : "clear-night";
-  if (code === 2) return "partlycloudy";
-  if (code === 3) return "cloudy";
-  if (code === 45 || code === 48) return "fog";
-  if (code === 65 || code === 82) return "pouring";
-  if (code === 66 || code === 67) return "snowy-rainy";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "snowy";
-  if (code === 95) return "lightning-rainy";
-  if (code === 96 || code === 99) return "hail";
-  if (code >= 51 && code <= 81) return "rainy";
+const API = "https://dataservice.accuweather.com";
+
+function apiKey(): string {
+  const key = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ACCUWEATHER_API_KEY
+    ?? (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_ACCUWEATHER_API_KEY;
+  if (!key) throw new Error("set VITE_ACCUWEATHER_API_KEY in .env.local (free key: developer.accuweather.com)");
+  return key;
+}
+
+const cache = new Map<string, { at: number; data: unknown }>();
+async function get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  const url = `${API}${path}?${new URLSearchParams({ apikey: apiKey(), ...params })}`;
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < 30 * 60_000) return hit.data as T;
+  const res = await fetch(url);
+  if (res.status === 503 || res.status === 429) throw new Error("AccuWeather's daily call limit is used up (free plan: 50 a day)");
+  if (res.status === 401) throw new Error("AccuWeather rejected the API key");
+  if (!res.ok) throw new Error(`AccuWeather request failed (${res.status})`);
+  const data = await res.json();
+  cache.set(url, { at: Date.now(), data });
+  return data as T;
+}
+
+// AccuWeather icon → Home Assistant condition (as HA's AccuWeather integration maps them).
+const CONDITIONS: Record<string, number[]> = {
+  "clear-night": [33, 34, 37],
+  cloudy: [7, 8, 38],
+  exceptional: [24, 30, 31],
+  fog: [11],
+  hail: [25],
+  lightning: [15],
+  "lightning-rainy": [16, 17, 41, 42],
+  partlycloudy: [3, 4, 6, 35, 36],
+  pouring: [18],
+  rainy: [12, 13, 14, 26, 39, 40],
+  snowy: [19, 20, 21, 22, 23, 43, 44],
+  "snowy-rainy": [29],
+  sunny: [1, 2, 5],
+  windy: [32],
+};
+function condition(icon: number): string {
+  for (const [name, icons] of Object.entries(CONDITIONS)) if (icons.includes(icon)) return name;
   return "exceptional";
 }
 
+interface AwLocation {
+  Key: string;
+  LocalizedName: string;
+  Rank: number;
+  Country: { LocalizedName: string };
+  AdministrativeArea: { LocalizedName: string };
+  GeoPosition: { Latitude: number; Longitude: number };
+  TimeZone: { Name: string };
+}
+
 /**
- * Towns and cities matching `query`, biggest first. Open-Meteo's search only
- * knows places, not regions: "California" finds the towns called California.
+ * Places matching `query`, biggest first (AccuWeather ranks them: lower is
+ * bigger). Regions aren't places: "California" finds towns of that name.
  */
 export async function searchPlaces(query: string): Promise<Place[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=${encodeURIComponent(query)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Place search failed (${res.status})`);
-  const data = (await res.json()) as {
-    results?: { name: string; admin1?: string; country?: string; latitude: number; longitude: number; population?: number }[];
-  };
-  // Most likely first: the biggest places (a search for a common name finds
-  // many small towns before the city you probably mean).
-  const ranked = [...(data.results ?? [])].sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
-  return ranked.map((r) => ({
-    name: r.name,
-    label: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
-    latitude: r.latitude,
-    longitude: r.longitude,
-    population: r.population ?? 0,
+  const found = await get<AwLocation[]>("/locations/v1/cities/search", { q: query, language: "en-us" });
+  return [...found].sort((a, b) => a.Rank - b.Rank).slice(0, 6).map((r) => ({
+    name: r.LocalizedName,
+    label: [r.LocalizedName, r.AdministrativeArea?.LocalizedName, r.Country?.LocalizedName].filter(Boolean).join(", "),
+    latitude: r.GeoPosition.Latitude,
+    longitude: r.GeoPosition.Longitude,
+    population: r.Rank <= 45 ? 1_000_000 : r.Rank <= 65 ? 100_000 : 10_000,
+    key: r.Key,
+    timeZone: r.TimeZone.Name,
   }));
 }
 
 export async function fetchWeather(place: Place): Promise<LiveWeather> {
-  const params = new URLSearchParams({
-    latitude: String(place.latitude),
-    longitude: String(place.longitude),
-    current: "temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index",
-    hourly: "temperature_2m,weather_code,is_day,visibility",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
-    timezone: "auto",
-    forecast_days: "8",
-    wind_speed_unit: "kmh",
-    timeformat: "unixtime",
-  });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!res.ok) throw new Error(`Weather request failed (${res.status})`);
-  const d = await res.json();
+  const [current] = await get<any[]>(`/currentconditions/v1/${place.key}`, { details: "true", language: "en-us" });
+  const daily = await get<any>(`/forecasts/v1/daily/5day/${place.key}`, { details: "true", metric: "true", language: "en-us" });
+  const hourly = await get<any[]>(`/forecasts/v1/hourly/12hour/${place.key}`, { metric: "true", language: "en-us" });
   const ms = (s: number) => s * 1000;
-  const now = Date.now();
 
-  const hourlyTimes: number[] = d.hourly.time.map(ms);
-  const nowIndex = Math.max(0, hourlyTimes.findIndex((t) => t > now) - 1);
-  const hourly: ForecastItem[] = hourlyTimes.slice(nowIndex, nowIndex + 24).map((t, k) => {
-    const i = nowIndex + k;
-    return {
-      datetime: new Date(t).toISOString(),
-      condition: condition(d.hourly.weather_code[i], d.hourly.is_day[i] === 1),
-      temperature: d.hourly.temperature_2m[i],
-    };
-  });
-  const daily: ForecastItem[] = d.daily.time.map((t: number, i: number) => ({
-    datetime: new Date(ms(t)).toISOString(),
-    condition: condition(d.daily.weather_code[i], true),
-    temperature: d.daily.temperature_2m_max[i],
-    templow: d.daily.temperature_2m_min[i],
+  const days: any[] = daily.DailyForecasts;
+  const dailyItems: ForecastItem[] = days.map((d) => ({
+    datetime: new Date(ms(d.EpochDate)).toISOString(),
+    condition: condition(d.Day.Icon),
+    temperature: d.Temperature.Maximum.Value,
+    templow: d.Temperature.Minimum.Value,
   }));
-  // Open-Meteo has no twice-daily forecast: a day half and a night half per day.
-  const twice: ForecastItem[] = daily.flatMap((day, i) => [
-    { ...day, is_daytime: true, templow: undefined },
-    {
-      datetime: new Date(ms(d.daily.sunset[i])).toISOString(),
-      condition: condition(d.daily.weather_code[i], false),
-      temperature: d.daily.temperature_2m_min[i],
-      is_daytime: false,
-    },
+  const hourlyItems: ForecastItem[] = hourly.map((h) => ({
+    datetime: new Date(ms(h.EpochDateTime)).toISOString(),
+    condition: condition(h.WeatherIcon),
+    temperature: h.Temperature.Value,
+  }));
+  // AccuWeather's daily forecast has a day and a night part.
+  const twice: ForecastItem[] = days.flatMap((d) => [
+    { datetime: new Date(ms(d.EpochDate)).toISOString(), condition: condition(d.Day.Icon), temperature: d.Temperature.Maximum.Value, is_daytime: true },
+    { datetime: new Date(ms(d.Sun.EpochSet ?? d.EpochDate + 43_200)).toISOString(), condition: condition(d.Night.Icon), temperature: d.Temperature.Minimum.Value, is_daytime: false },
   ]);
 
   return {
     place,
-    timeZone: d.timezone,
-    fetchedAt: now,
-    condition: condition(d.current.weather_code, d.current.is_day === 1),
-    temperature: d.current.temperature_2m,
-    humidity: d.current.relative_humidity_2m,
-    pressure: d.current.pressure_msl,
-    windSpeed: d.current.wind_speed_10m,
-    windBearing: d.current.wind_direction_10m,
-    uvIndex: d.current.uv_index ?? 0,
-    visibility: (d.hourly.visibility?.[nowIndex] ?? 10000) / 1000,
-    sunrises: d.daily.sunrise.map(ms),
-    sunsets: d.daily.sunset.map(ms),
-    forecasts: { daily, hourly, twice_daily: twice },
+    timeZone: place.timeZone,
+    fetchedAt: Date.now(),
+    condition: condition(current.WeatherIcon),
+    temperature: current.Temperature.Metric.Value,
+    humidity: current.RelativeHumidity,
+    pressure: current.Pressure.Metric.Value,
+    windSpeed: current.Wind.Speed.Metric.Value,
+    windBearing: current.Wind.Direction.Degrees,
+    uvIndex: current.UVIndex ?? 0,
+    visibility: current.Visibility?.Metric?.Value ?? 10,
+    sunrises: days.map((d) => ms(d.Sun.EpochRise)).filter(Boolean),
+    sunsets: days.map((d) => ms(d.Sun.EpochSet)).filter(Boolean),
+    forecasts: { daily: dailyItems, hourly: hourlyItems, twice_daily: twice },
   };
 }
 
