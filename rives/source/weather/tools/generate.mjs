@@ -812,8 +812,12 @@ const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
     ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
     ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`));
-// The humidity drop fills from the bottom to the humidity level, inside a
-// faint outline of the drop.
+// The humidity drop fills to the humidity level, inside an outline of it.
+// Humidity 0..100 → the size of the empty middle (1 empty, 0 full), eased.
+const HUMIDITY_HOLE = group("Humidity Hole Eased", [
+  formula("Humidity Hole", clamp01([T.v(1), T.op("-"), T.input, T.op("*"), T.v(0.01)])),
+  EASE,
+]);
 const DROP_PATH = `<PointsPath isClosed="true" name="P">
         <StraightVertex x="7" y="1"/>
         <CubicDetachedVertex x="11.5" y="8.5" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
@@ -821,18 +825,25 @@ const DROP_PATH = `<PointsPath isClosed="true" name="P">
         <CubicDetachedVertex x="2.5" y="8.5" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
     </PointsPath>`;
 // Humidity 0..100 → fill height in the drop (it spans y 1..13), eased.
-const HUMIDITY_FILL = group("Humidity Fill Eased", [
-  formula("Humidity Fill", [T.fn("max"), T.v(0), T.sep, T.input, T.close, T.op("*"), T.v(0.12)]),
-  EASE,
-]);
-const dropClip = id();
+// The drop fills from its outline inwards as humidity rises: the water is
+// the drop minus a smaller copy of it (even-odd fill) that shrinks towards
+// the middle — empty at 0 %, a ring that thickens, solid at 100 %.
+const DROP_CENTRE = { x: 7, y: 8.6 };
+const DROP_HOLE_PATH = (() => {
+  const dx = -DROP_CENTRE.x;
+  const dy = -DROP_CENTRE.y;
+  return `<PointsPath isClosed="true" x="${DROP_CENTRE.x}" y="${DROP_CENTRE.y}" name="Hole">
+        <DataBindContext sourcePathIds="0:600-0:641" propertyKey="16" converterId="${HUMIDITY_HOLE}"/>
+        <DataBindContext sourcePathIds="0:600-0:641" propertyKey="17" converterId="${HUMIDITY_HOLE}"/>
+        <StraightVertex x="${7 + dx}" y="${1 + dy}"/>
+        <CubicDetachedVertex x="${11.5 + dx}" y="${f(8.5 + dy)}" inRotation="-2.0" inDistance="3" outRotation="1.5707964" outDistance="2.5"/>
+        <CubicMirroredVertex x="${7 + dx}" y="${f(13 + dy)}" rotation="3.1415927" distance="2.5"/>
+        <CubicDetachedVertex x="${2.5 + dx}" y="${f(8.5 + dy)}" inRotation="1.5707964" inDistance="2.5" outRotation="-1.1415927" outDistance="3"/>
+    </PointsPath>`;
+})();
 const dropIcon = iconBox("Humidity Icon", `
-    ${node("Level", `<ClippingShape sourceId="${dropClip}" fillRule="nonZero" name="Clip"/>
-        ${shape("Water", `<Rectangle x="0" y="13" width="14" height="7.2" originX="0" originY="1" name="R">
-            <DataBindContext sourcePathIds="0:600-0:641" propertyKey="21" converterId="${HUMIDITY_FILL}"/>
-        </Rectangle>${fill("FF8EC5FF")}`)}`)}
     ${shape("Drop Outline", DROP_PATH + `<Stroke thickness="1.1" join="round" name="S"><SolidColor colorValue="FF8EC5FF" name="C"/></Stroke>`)}
-    ${shape("Drop Clip", DROP_PATH + fill("FFFFFFFF"), `opacity="0"`, dropClip)}`);
+    ${shape("Water", DROP_PATH + DROP_HOLE_PATH + `<Fill fillRule="evenOdd" name="Fill"><SolidColor colorValue="FF8EC5FF" name="C"/></Fill>`)}`);
 const gaugeIcon = iconBox("Pressure Icon", `
     ${shape("Needle", `<Rectangle x="6.4" y="3" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`, `rotation="0.7" x="0" y="0"`)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
