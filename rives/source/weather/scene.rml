@@ -82,6 +82,7 @@
 
         <Stroke thickness="1.44" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="2.4" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:41" text="CONDITION" name="Condition Run">
         <DataBindContext sourcePathIds="0:600-0:603" propertyKey="268"/>
@@ -94,6 +95,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:43" text="LOCATION" name="Location Run">
         <DataBindContext sourcePathIds="0:600-0:604" propertyKey="268"/>
@@ -106,6 +108,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2157" text="Thu, Nov 12, 7:05 PM" name="Date Time Run">
         <DataBindContext sourcePathIds="0:600-0:651" propertyKey="268"/>
@@ -122,6 +125,7 @@
 
         <Stroke thickness="1.92" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="3.2" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:45" text="TEMP" name="Temperature Run">
         <DataBindContext sourcePathIds="0:600-0:605" propertyKey="268"/>
@@ -134,6 +138,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:47" text="HILO" name="High Low Run">
         <DataBindContext sourcePathIds="0:600-0:606" propertyKey="268"/>
@@ -158,6 +163,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:113" text="D1NAME" name="Day 1 Name Run">
         <DataBindContext sourcePathIds="0:600-0:611-0:701" propertyKey="268"/>
@@ -341,6 +347,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:117" text="D1HI" name="Day 1 High Run">
         <DataBindContext sourcePathIds="0:600-0:611-0:702" propertyKey="268"/>
@@ -353,6 +360,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:119" text="D1LO" name="Day 1 Low Run">
         <DataBindContext sourcePathIds="0:600-0:611-0:703" propertyKey="268"/>
@@ -371,6 +379,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:123" text="D2NAME" name="Day 2 Name Run">
         <DataBindContext sourcePathIds="0:600-0:612-0:701" propertyKey="268"/>
@@ -554,6 +563,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:127" text="D2HI" name="Day 2 High Run">
         <DataBindContext sourcePathIds="0:600-0:612-0:702" propertyKey="268"/>
@@ -566,6 +576,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:129" text="D2LO" name="Day 2 Low Run">
         <DataBindContext sourcePathIds="0:600-0:612-0:703" propertyKey="268"/>
@@ -584,6 +595,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:133" text="D3NAME" name="Day 3 Name Run">
         <DataBindContext sourcePathIds="0:600-0:613-0:701" propertyKey="268"/>
@@ -767,6 +779,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:137" text="D3HI" name="Day 3 High Run">
         <DataBindContext sourcePathIds="0:600-0:613-0:702" propertyKey="268"/>
@@ -779,6 +792,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:139" text="D3LO" name="Day 3 Low Run">
         <DataBindContext sourcePathIds="0:600-0:613-0:703" propertyKey="268"/>
@@ -797,6 +811,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:143" text="D4NAME" name="Day 4 Name Run">
         <DataBindContext sourcePathIds="0:600-0:614-0:701" propertyKey="268"/>
@@ -980,6 +995,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:147" text="D4HI" name="Day 4 High Run">
         <DataBindContext sourcePathIds="0:600-0:614-0:702" propertyKey="268"/>
@@ -992,6 +1008,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:149" text="D4LO" name="Day 4 Low Run">
         <DataBindContext sourcePathIds="0:600-0:614-0:703" propertyKey="268"/>
@@ -1010,6 +1027,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:153" text="D5NAME" name="Day 5 Name Run">
         <DataBindContext sourcePathIds="0:600-0:615-0:701" propertyKey="268"/>
@@ -1193,6 +1211,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:157" text="D5HI" name="Day 5 High Run">
         <DataBindContext sourcePathIds="0:600-0:615-0:702" propertyKey="268"/>
@@ -1205,6 +1224,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:159" text="D5LO" name="Day 5 Low Run">
         <DataBindContext sourcePathIds="0:600-0:615-0:703" propertyKey="268"/>
@@ -1267,6 +1287,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:671" text="8 km/h" name="Wind Value Run">
         <DataBindContext sourcePathIds="0:600-0:631" propertyKey="268"/>
@@ -1391,6 +1412,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:673" text="85%" name="Humidity Value Run">
         <DataBindContext sourcePathIds="0:600-0:633" propertyKey="268"/>
@@ -1421,6 +1443,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:675" text="1030 hPa" name="Pressure Value Run">
         <DataBindContext sourcePathIds="0:600-0:634" propertyKey="268"/>
@@ -1446,6 +1469,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:644" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:677" text="UV" name="UV Label Run">
         <DataBindContext sourcePathIds="0:600-0:637" propertyKey="268"/>
@@ -1457,6 +1481,7 @@
 
         <Stroke thickness="1" join="round" name="Halo"><SolidColor colorValue="18000000" name="C"><DataBindContext sourcePathIds="0:600-0:645" propertyKey="37"/></SolidColor><Feather strength="1.5" name="F"/></Stroke>
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"><DataBindContext sourcePathIds="0:600-0:643" propertyKey="37"/></SolidColor></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:679" text="2" name="UV Value Run">
         <DataBindContext sourcePathIds="0:600-0:635" propertyKey="268"/>
@@ -2614,6 +2639,7 @@
     <TextStylePaint fontSize="28" fontAssetId="0:900" name="Details Condition Style" id="0:2920">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2920" text="Cloudy" name="Details Condition Run">
         <DataBindContext sourcePathIds="0:1600-0:1603" propertyKey="268"/>
@@ -2625,6 +2651,7 @@
     <TextStylePaint fontSize="15" fontAssetId="0:900" name="Details Location Style" id="0:2922">
 
         <Fill name="Fill"><SolidColor colorValue="D9FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2922" text="Home" name="Details Location Run">
         <DataBindContext sourcePathIds="0:1600-0:1604" propertyKey="268"/>
@@ -2637,6 +2664,7 @@
     <TextStylePaint fontSize="44" fontAssetId="0:900" name="Details Temperature Style" id="0:2926">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2926" text="4 °C" name="Details Temperature Run">
         <DataBindContext sourcePathIds="0:1600-0:1605" propertyKey="268"/>
@@ -2655,6 +2683,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 1 Name Style" id="0:2930">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2930" text="H1" name="Hour 1 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1611-0:701" propertyKey="268"/>
@@ -2837,6 +2866,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 1 Temp Style" id="0:3054">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3054" text="T1" name="Hour 1 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1611-0:702" propertyKey="268"/>
@@ -2853,6 +2883,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 2 Name Style" id="0:3058">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3058" text="H2" name="Hour 2 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1612-0:701" propertyKey="268"/>
@@ -3035,6 +3066,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 2 Temp Style" id="0:3182">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3182" text="T2" name="Hour 2 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1612-0:702" propertyKey="268"/>
@@ -3051,6 +3083,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 3 Name Style" id="0:3186">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3186" text="H3" name="Hour 3 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1613-0:701" propertyKey="268"/>
@@ -3233,6 +3266,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 3 Temp Style" id="0:3310">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3310" text="T3" name="Hour 3 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1613-0:702" propertyKey="268"/>
@@ -3249,6 +3283,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 4 Name Style" id="0:3314">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3314" text="H4" name="Hour 4 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1614-0:701" propertyKey="268"/>
@@ -3431,6 +3466,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 4 Temp Style" id="0:3438">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3438" text="T4" name="Hour 4 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1614-0:702" propertyKey="268"/>
@@ -3447,6 +3483,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 5 Name Style" id="0:3442">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3442" text="H5" name="Hour 5 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1615-0:701" propertyKey="268"/>
@@ -3629,6 +3666,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 5 Temp Style" id="0:3566">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3566" text="T5" name="Hour 5 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1615-0:702" propertyKey="268"/>
@@ -3645,6 +3683,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 6 Name Style" id="0:3570">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3570" text="H6" name="Hour 6 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1616-0:701" propertyKey="268"/>
@@ -3827,6 +3866,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 6 Temp Style" id="0:3694">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3694" text="T6" name="Hour 6 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1616-0:702" propertyKey="268"/>
@@ -3843,6 +3883,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 7 Name Style" id="0:3698">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3698" text="H7" name="Hour 7 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1617-0:701" propertyKey="268"/>
@@ -4025,6 +4066,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 7 Temp Style" id="0:3822">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3822" text="T7" name="Hour 7 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1617-0:702" propertyKey="268"/>
@@ -4041,6 +4083,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Hour 8 Name Style" id="0:3826">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3826" text="H8" name="Hour 8 Name Run">
         <DataBindContext sourcePathIds="0:1600-0:1618-0:701" propertyKey="268"/>
@@ -4223,6 +4266,7 @@
     <TextStylePaint fontSize="14" fontAssetId="0:900" name="Hour 8 Temp Style" id="0:3950">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:3950" text="T8" name="Hour 8 Temp Run">
         <DataBindContext sourcePathIds="0:1600-0:1618-0:702" propertyKey="268"/>
@@ -4265,6 +4309,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Wind Label Style" id="0:2861">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2861" text="WIND" name="Wind Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1621" propertyKey="268"/>
@@ -4276,6 +4321,7 @@
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Wind Value Style" id="0:2863">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2863" text="7 km/h" name="Wind Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1622" propertyKey="268"/>
@@ -4287,6 +4333,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Wind Direction Style" id="0:2865">
 
         <Fill name="Fill"><SolidColor colorValue="BFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2865" text="WNW" name="Wind Direction Run">
         <DataBindContext sourcePathIds="0:1600-0:1623" propertyKey="268"/>
@@ -4320,6 +4367,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Humidity Label Style" id="0:2869">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2869" text="HUMIDITY" name="Humidity Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1625" propertyKey="268"/>
@@ -4331,6 +4379,7 @@
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Humidity Value Style" id="0:2871">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2871" text="85 %" name="Humidity Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1626" propertyKey="268"/>
@@ -4355,6 +4404,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Pressure Label Style" id="0:2875">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2875" text="PRESSURE" name="Pressure Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1628" propertyKey="268"/>
@@ -4366,6 +4416,7 @@
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="Pressure Value Style" id="0:2877">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2877" text="1029 hPa" name="Pressure Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1629" propertyKey="268"/>
@@ -4400,6 +4451,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Sunrise Label Style" id="0:2895">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2895" text="SUNRISE" name="Sunrise Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1632" propertyKey="268"/>
@@ -4411,6 +4463,7 @@
     <TextStylePaint fontSize="16" fontAssetId="0:900" name="Sunrise Value Style" id="0:2897">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2897" text="07:02" name="Sunrise Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1633" propertyKey="268"/>
@@ -4426,6 +4479,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="Sunset Label Style" id="0:2901">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2901" text="SUNSET" name="Sunset Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1634" propertyKey="268"/>
@@ -4437,6 +4491,7 @@
     <TextStylePaint fontSize="16" fontAssetId="0:900" name="Sunset Value Style" id="0:2903">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2903" text="16:20" name="Sunset Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1635" propertyKey="268"/>
@@ -4481,6 +4536,7 @@
     <TextStylePaint fontSize="12" fontAssetId="0:900" name="UV Label Style" id="0:2881">
 
         <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2881" text="UV INDEX" name="UV Label Run">
         <DataBindContext sourcePathIds="0:1600-0:1630" propertyKey="268"/>
@@ -4492,6 +4548,7 @@
     <TextStylePaint fontSize="17" fontAssetId="0:900" name="UV Value Style" id="0:2883">
 
         <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:2883" text="0" name="UV Value Run">
         <DataBindContext sourcePathIds="0:1600-0:1631" propertyKey="268"/>
@@ -5193,6 +5250,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Condition Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Condition Title Style" id="0:4129">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4129" text="CONDITION" name="Condition Title Run"/>
 </Text>
@@ -5216,6 +5274,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sunny Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Sunny Label Style" id="0:4026">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4026" text="Sunny" name="Sunny Label Run"/>
 </Text>
@@ -5237,6 +5296,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Clear night Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Clear night Label Style" id="0:4033">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4033" text="Clear night" name="Clear night Label Run"/>
 </Text>
@@ -5258,6 +5318,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Partly cloudy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Partly cloudy Label Style" id="0:4040">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4040" text="Partly cloudy" name="Partly cloudy Label Run"/>
 </Text>
@@ -5279,6 +5340,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Cloudy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Cloudy Label Style" id="0:4047">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4047" text="Cloudy" name="Cloudy Label Run"/>
 </Text>
@@ -5300,6 +5362,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Fog Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Fog Label Style" id="0:4054">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4054" text="Fog" name="Fog Label Run"/>
 </Text>
@@ -5321,6 +5384,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Rainy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Rainy Label Style" id="0:4061">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4061" text="Rainy" name="Rainy Label Run"/>
 </Text>
@@ -5342,6 +5406,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Pouring Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Pouring Label Style" id="0:4068">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4068" text="Pouring" name="Pouring Label Run"/>
 </Text>
@@ -5363,6 +5428,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Snowy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Snowy Label Style" id="0:4075">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4075" text="Snowy" name="Snowy Label Run"/>
 </Text>
@@ -5384,6 +5450,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Sleet Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Sleet Label Style" id="0:4082">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4082" text="Sleet" name="Sleet Label Run"/>
 </Text>
@@ -5405,6 +5472,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Hail Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Hail Label Style" id="0:4089">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4089" text="Hail" name="Hail Label Run"/>
 </Text>
@@ -5426,6 +5494,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Lightning Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Lightning Label Style" id="0:4096">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4096" text="Lightning" name="Lightning Label Run"/>
 </Text>
@@ -5447,6 +5516,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Thunderstorm Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Thunderstorm Label Style" id="0:4103">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4103" text="Thunderstorm" name="Thunderstorm Label Run"/>
 </Text>
@@ -5468,6 +5538,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Windy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Windy Label Style" id="0:4110">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4110" text="Windy" name="Windy Label Run"/>
 </Text>
@@ -5489,6 +5560,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Windy, cloudy Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Windy, cloudy Label Style" id="0:4117">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4117" text="Windy, cloudy" name="Windy, cloudy Label Run"/>
 </Text>
@@ -5510,6 +5582,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Exceptional Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Exceptional Label Style" id="0:4124">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4124" text="Exceptional" name="Exceptional Label Run"/>
 </Text>
@@ -5523,6 +5596,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Time of day Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Time of day Title Style" id="0:4165">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4165" text="TIME OF DAY" name="Time of day Title Run"/>
 </Text>
@@ -5546,6 +5620,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Morning Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Morning Label Style" id="0:4136">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4136" text="Morning" name="Morning Label Run"/>
 </Text>
@@ -5567,6 +5642,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Day Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Day Label Style" id="0:4142">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4142" text="Day" name="Day Label Run"/>
 </Text>
@@ -5588,6 +5664,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Evening Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Evening Label Style" id="0:4148">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4148" text="Evening" name="Evening Label Run"/>
 </Text>
@@ -5609,6 +5686,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Blue hour Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Blue hour Label Style" id="0:4154">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4154" text="Blue hour" name="Blue hour Label Run"/>
 </Text>
@@ -5630,6 +5708,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Night Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Night Label Style" id="0:4160">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4160" text="Night" name="Night Label Run"/>
 </Text>
@@ -5643,6 +5722,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Moon phase Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Moon phase Title Style" id="0:4218">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4218" text="MOON PHASE" name="Moon phase Title Run"/>
 </Text>
@@ -5666,6 +5746,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="New Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="New Label Style" id="0:4172">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4172" text="New" name="New Label Run"/>
 </Text>
@@ -5687,6 +5768,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Crescent Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Crescent Label Style" id="0:4178">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4178" text="Crescent" name="Crescent Label Run"/>
 </Text>
@@ -5708,6 +5790,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="1st qtr Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="1st qtr Label Style" id="0:4184">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4184" text="1st qtr" name="1st qtr Label Run"/>
 </Text>
@@ -5729,6 +5812,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Gibbous Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Gibbous Label Style" id="0:4190">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4190" text="Gibbous" name="Gibbous Label Run"/>
 </Text>
@@ -5750,6 +5834,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Full Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Full Label Style" id="0:4195">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4195" text="Full" name="Full Label Run"/>
 </Text>
@@ -5771,6 +5856,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Waning gib. Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Waning gib. Label Style" id="0:4201">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4201" text="Waning gib." name="Waning gib. Label Run"/>
 </Text>
@@ -5792,6 +5878,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="3rd qtr Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="3rd qtr Label Style" id="0:4207">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4207" text="3rd qtr" name="3rd qtr Label Run"/>
 </Text>
@@ -5813,6 +5900,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Old crescent Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Old crescent Label Style" id="0:4213">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4213" text="Old crescent" name="Old crescent Label Run"/>
 </Text>
@@ -5826,6 +5914,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Moon position Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Moon position Title Style" id="0:4241">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4241" text="MOON POSITION" name="Moon position Title Run"/>
 </Text>
@@ -5849,6 +5938,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Rising Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Rising Label Style" id="0:4225">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4225" text="Rising" name="Rising Label Run"/>
 </Text>
@@ -5870,6 +5960,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="High Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="High Label Style" id="0:4230">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4230" text="High" name="High Label Run"/>
 </Text>
@@ -5891,6 +5982,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Setting Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Setting Label Style" id="0:4236">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4236" text="Setting" name="Setting Label Run"/>
 </Text>
@@ -5904,6 +5996,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Fog Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Fog Title Style" id="0:4263">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4263" text="FOG" name="Fog Title Run"/>
 </Text>
@@ -5927,6 +6020,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="None Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="None Label Style" id="0:4247">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4247" text="None" name="None Label Run"/>
 </Text>
@@ -5948,6 +6042,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Mist Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Mist Label Style" id="0:4252">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4252" text="Mist" name="Mist Label Run"/>
 </Text>
@@ -5969,6 +6064,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Fog Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Fog Label Style" id="0:4258">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4258" text="Fog" name="Fog Label Run"/>
 </Text>
@@ -5982,6 +6078,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wind Title Layout"/>
     <TextStylePaint fontSize="10" fontAssetId="0:900" name="Wind Title Style" id="0:4292">
         <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4292" text="WIND" name="Wind Title Run"/>
 </Text>
@@ -6005,6 +6102,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Calm Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Calm Label Style" id="0:4269">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4269" text="Calm" name="Calm Label Run"/>
 </Text>
@@ -6026,6 +6124,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Light Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Light Label Style" id="0:4275">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4275" text="Light" name="Light Label Run"/>
 </Text>
@@ -6047,6 +6146,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Breeze Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Breeze Label Style" id="0:4281">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4281" text="Breeze" name="Breeze Label Run"/>
 </Text>
@@ -6068,6 +6168,7 @@
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Gale Label Layout"/>
     <TextStylePaint fontSize="11" fontAssetId="0:900" name="Gale Label Style" id="0:4287">
         <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
     </TextStylePaint>
     <TextValueRun styleId="0:4287" text="Gale" name="Gale Label Run"/>
 </Text>

@@ -655,6 +655,10 @@ const iconSlot = (label, lid, sid, w, h, path, night) => {
 // "nowrap" → one line at its natural width (times, values that must not break).
 // Card text colours follow the sky (dark text on bright skies): INK / INK_MUTED
 // bind a paint to the Weather view model's textColor / textMuted.
+// Text weight, on Roboto's variable `wght` axis (100..900, regular 400).
+const TEXT_WEIGHT = 500;
+const WGHT_TAG = 2003265652; // "wght"
+const weightAxis = `<TextStyleAxis tag="${WGHT_TAG}" axisValue="${TEXT_WEIGHT}" name="Weight"/>`;
 const INK = "ink";
 const INK_MUTED = "inkMuted";
 const INK_PATHS = { [INK]: "0:600-0:643", [INK_MUTED]: "0:600-0:644" };
@@ -673,6 +677,7 @@ const text = (tid, styleId, name, size, color, path, literal, truncate = false) 
     <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${styleId}">
 ${INK_PATHS[color] ? halo(size) : ""}
         <Fill name="Fill">${solid(color)}</Fill>
+        ${weightAxis}
     </TextStylePaint>
     <TextValueRun styleId="${styleId}" text="${literal}" name="${name} Run">
         <DataBindContext sourcePathIds="${path}" propertyKey="268"/>
@@ -1261,6 +1266,7 @@ const staticText = (name, size, color, literal) => {
     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="${name} Layout"/>
     <TextStylePaint fontSize="${size}" fontAssetId="0:900" name="${name} Style" id="${sid}">
         <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
+        ${weightAxis}
     </TextStylePaint>
     <TextValueRun styleId="${sid}" text="${literal}" name="${name} Run"/>
 </Text>`;
