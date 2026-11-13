@@ -165,14 +165,16 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Neumorphic pills. Each pill is the sky's own colour, pushed up out of
-// it: it has no outline and no tint of its own, only light. A soft shadow
-// (a deeper shade of the sky) falls away from the light and a soft light
-// glow rises on the side facing it, as if the surface were moulded; across
-// the face a faint grade, lighter towards the light, and a gentle roll at
-// the edge, catching the light on one side and turning away on the other.
-// The pill's icon and text lie on top in the card's adaptive ink. Light
-// comes from the upper left.
+// Glass button pills, seated in machined wells. Each pill is a glossy
+// smoked-glass dome sitting in a pill-shaped well cut into the card:
+// - the well's edge is stepped, a few thin concentric chamfers each catching
+//   a line of light (brightest on the far walls, which face the light, and
+//   along the outer lip on the light side), its walls in shade under the lip;
+// - a narrow dark groove runs round the button;
+// - the button bends what's behind it like a lens, slightly smoked; a sharp
+//   specular line runs along its upper inner edge, and light that enters it
+//   pools in a soft caustic glow along its lower edge.
+// The pill's icon and text lie on top, crisp. Light comes from the upper left.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -184,45 +186,21 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
 }
 
 const TO_LIGHT = vec2(-0.55, -0.83);
-const SHADOW_OFFSET = 3.5;   // points, away from the light
-const SHADOW_BLUR = 9.0;     // points of soft edge
-const HIGHLIGHT_OFFSET = 3.5;
-const HIGHLIGHT_BLUR = 9.0;
+const GROOVE = 1.3;     // points: the dark gap round the button
+const WELL = 4.2;       // points: the stepped wall, outside the groove
+const DOME_BEND = 6.0;  // points of refraction at the button's edge
+const SMOKE = 0.97;     // how much light the smoked glass lets through
 
-/// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
-fn soft(d: f32, blur: f32) -> f32 {
-    let t = clamp(1.0 - (d + blur * 0.35) / blur, 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
-}
-
-fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
-    let count = i32(u.pillMeta.x);
-    let toLight = normalize(TO_LIGHT);
-    var shadow = 0.0;
-    var highlight = 0.0;
-    for (var i = 0; i < 4; i++) {
-        if (i >= count) {
-            break;
-        }
-        let r = u.pills[i];
-        if (r.z < 1.0 || pillDist(p, r) > SHADOW_OFFSET + SHADOW_BLUR) {
-            continue;
-        }
-        shadow = max(shadow, soft(pillDist(p + toLight * SHADOW_OFFSET, r), SHADOW_BLUR));
-        highlight = max(highlight, soft(pillDist(p - toLight * HIGHLIGHT_OFFSET, r), HIGHLIGHT_BLUR));
-    }
-    // The shadow deepens the colour beneath (keeping, even enriching, its
-    // hue); the light side is lifted towards white, much less at night when
-    // there is little light to catch.
-    let deep = base.rgb * base.rgb * 0.85;
-    var col = mix(base.rgb, deep, shadow * mix(0.55, 0.5, daylight));
-    col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.06, 0.4, daylight));
-    return vec4(col, base.a);
+/// A thin line `w` points wide centred on distance `at`.
+fn line(d: f32, at: f32, w: f32) -> f32 {
+    let x = (d - at) / w;
+    return exp(-x * x);
 }
 
 fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
     let count = i32(u.pillMeta.x);
     let toLight = normalize(TO_LIGHT);
+    let lit = mix(0.45, 1.0, daylight);
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
             break;
@@ -232,39 +210,59 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
             continue;
         }
         let d = pillDist(p, r);
-        if (d > px) {
+        if (d > GROOVE + WELL + 1.0) {
             continue;
         }
         let e = 0.5;
         let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
                                pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        // A solid matte surface in the colour of the sky behind it: the
-        // world averaged over the pill's own area, so it is one even colour
-        // (rain behind it is hidden, not seen through).
-        let half = r.zw * 0.5;
-        let centre = r.xy + half;
-        var col = vec3(0.0);
-        for (var k = 0; k < 12; k++) {
-            let fk = f32(k) + 0.5;
-            let ang = fk * 2.39996;
-            let rad = sqrt(fk / 12.0);
-            col += world(centre + vec2(cos(ang) * half.x, sin(ang) * half.y) * rad, sizePts).rgb;
+        let facing = dot(n, toLight);   // +1 where the outline faces the light
+        var col = base.rgb;
+
+        if (d > GROOVE) {
+            // The well's stepped wall: in shade under the lip on the light
+            // side (its walls there face away), a little lit on the far
+            // side; three chamfer lines, the outermost the lip's edge.
+            let w = (d - GROOVE) / WELL;                     // 0 at the groove, 1 at the lip
+            let shade = mix(0.8, 0.96, w) * (1.0 - 0.1 * max(facing, 0.0)) + 0.06 * max(-facing, 0.0);
+            col = base.rgb * shade;
+            let farWall = 0.25 + 0.75 * max(-facing, 0.0);
+            let steps = line(d, GROOVE + 1.0, 0.35) * 0.35 + line(d, GROOVE + 2.4, 0.35) * 0.45;
+            col = mix(col, vec3(1.0), steps * farWall * 0.6 * lit);
+            let lip = line(d, GROOVE + WELL - 0.3, 0.4) * (0.3 + 0.7 * max(facing, 0.0));
+            col = mix(col, vec3(1.0), lip * 0.55 * lit);
+            // Into the plain surface beyond.
+            col = mix(col, base.rgb, smoothstep(GROOVE + WELL - 0.1, GROOVE + WELL + 0.8, d));
+            return vec4(col, base.a);
         }
-        col /= 12.0;
-        // Graded across the face: lighter towards the light.
-        let along = clamp(dot((p - (r.xy + half)) / vec2(half.x, half.y * 1.6), toLight), -1.0, 1.0);
-        col = col * (1.0 + along * 0.035);
-        // The edge rolls over (about 2.5 pt): lit where it faces the
-        // light, turning into shade where it faces away.
-        let roll = exp(d / 1.2);
-        let facing = dot(n, toLight);
-        col = mix(col, vec3(1.0), roll * max(facing, 0.0) * mix(0.05, 0.22, daylight));
-        col = col * (1.0 - roll * max(-facing, 0.0) * 0.1);
+        if (d > 0.0) {
+            // The groove: a dark gap, its far edge lit faintly.
+            col = base.rgb * 0.55 + vec3(0.12 * lit) * line(d, GROOVE - 0.2, 0.3) * max(-facing, 0.0);
+            return vec4(col, base.a);
+        }
+
+        // The button: a smoked-glass dome bending the world behind it.
+        let depthIn = clamp(-d / (r.w * 0.5), 0.0, 1.0);    // 0 at the edge, 1 in the middle
+        let q = p + n * pow(1.0 - depthIn, 2.2) * DOME_BEND;
+        var glass = waterAt(q, sizePts, px, daylight).rgb * SMOKE;
+        // Its edge turns dark where the dome curves away (fresnel-dark rim).
+        glass = glass * (1.0 - 0.2 * exp(d / 1.6));
+        // Specular: a sharp line along the upper inner edge, a softer
+        // broad sheen over the top of the dome.
+        let half = r.zw * 0.5;
+        let along = dot((p - (r.xy + half)) / vec2(half.x, half.y), toLight);
+        let spec = line(d, -1.1, 0.45) * smoothstep(0.0, 0.8, facing);
+        glass = mix(glass, vec3(1.0), spec * 0.8 * lit);
+        glass = mix(glass, vec3(1.0), smoothstep(0.2, 1.0, along) * 0.1 * lit);
+        // Caustic: light gathered along the lower inner edge.
+        let caustic = line(d, -2.6, 1.6) * smoothstep(0.0, 0.9, -facing);
+        glass = glass + vec3(0.3) * caustic * lit;
+        // Its outline, crisp against the groove.
+        glass = mix(glass, base.rgb * 0.55, smoothstep(-px, px * 0.5, d));
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
-        let glassCol = onTop.rgb + clamp(col, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
-        let edge = 1.0 - smoothstep(-px * 0.5, px * 0.5, d);
-        return vec4(mix(base.rgb, glassCol, edge), base.a);
+        col = onTop.rgb + clamp(glass, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
+        return vec4(col, base.a);
     }
     return base;
 }
@@ -451,5 +449,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    return softPills(p, sizePts, pillShadows(p, window, daylight), px, daylight);
+    return softPills(p, sizePts, window, px, daylight);
 }
