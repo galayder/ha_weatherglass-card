@@ -738,10 +738,6 @@ const tempGraph = (() => {
 
 // ---- third row: wind (arrow + speed), humidity, pressure, UV -------------------------
 const W_ = (n) => `0:600-0:${n}`;
-// The pills are glass in the sky's own colour (glass.wgsl draws them), so
-// their contents follow the card's adaptive ink.
-const PILL_INK = INK;
-const PILL_INK_MUTED = INK_MUTED;
 const ROW_WIND_ARROW = group("Row Wind Arrow", [
   formula("Row Bearing To Radians", [T.open, T.input, T.op("+"), T.v(180), T.close, T.op("*"), T.v(0.017453292)]),
   EASE,
@@ -832,8 +828,8 @@ const NEEDLE_REST = 0.7; // radians: pointing up and to the right
 const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="18" converterId="${ROW_HIDE_IF_NEGATIVE}"/>
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
-    ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(PILL_INK)}</Fill>`)}
-    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(PILL_INK_MUTED)}</Fill>`)}`, `x="7" y="7"`), 14, WIND_ART);
+    ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
+    ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`), 14, WIND_ART);
 // Humidity as three drops, small to big, that fill in thirds:
 //   under 33 %: the small drop filled, the mid one outlined, the big one hidden
 //   33–66 %:    small and mid filled, the big one outlined
@@ -854,8 +850,8 @@ const dropPath = (k) => `<PointsPath isClosed="true" name="P">
         <CubicDetachedVertex x="${f(-4.5 * k)}" y="${f(-4.5 * k)}" inRotation="1.5707964" inDistance="${f(2.5 * k)}" outRotation="-1.1415927" outDistance="${f(3 * k)}"/>
     </PointsPath>`;
 const humidityOpacity = (conv) => conv ? `<DataBindContext sourcePathIds="${W_(641)}" propertyKey="18" converterId="${conv}"/>` : "";
-// Styled like the forecast icons' rain, a shade deeper to stand out on the
-// pills' light faces: glossy water (lighter at the top, deeper below) with a soft highlight and a light rim, casting a
+// Styled like the forecast icons' rain: glossy glass water (light blue at
+// the top, deeper below) with a soft highlight and a light rim, casting a
 // soft shadow on whatever is behind it. An empty drop is just the rim around
 // clear glass. outlineOn / fillOn: the converter that shows each (null:
 // always shown). Listed front to back.
@@ -863,9 +859,9 @@ const humidityDrop = (name, nid, x, y, k, outlineOn, fillOn) => {
   const top = -12 * k;
   return node(name, `
     ${shape(`${name} Highlight`, humidityOpacity(fillOn) + ellipse(-1.5 * k, -4.6 * k, 1.9 * k, 3.4 * k) + softFill("B3FFFFFF", f(0.5 * k)))}
-    ${shape(`${name} Rim`, humidityOpacity(outlineOn) + dropPath(k) + gradStroke(0.8, [["FF6FB1FF", 0], ["FF2F7BD8", 1]], 0, top, 0, 0))}
-    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + gradFill([["FF9ACDFF", 0], ["FF3F8EEA", 1]], 0, top, 0, 0))}
-    ${shape(`${name} Glass`, humidityOpacity(outlineOn) + dropPath(k) + gradFill([["1A6FB1FF", 0], ["2E6FB1FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Rim`, humidityOpacity(outlineOn) + dropPath(k) + gradStroke(0.8, [["F2E6F4FF", 0], ["D98EC5FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + gradFill([["FFC4E3FF", 0], ["FF6FB1FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Glass`, humidityOpacity(outlineOn) + dropPath(k) + gradFill([["38FFFFFF", 0], ["14C4E3FF", 1]], 0, top, 0, 0))}
     ${shape(`${name} Shadow`, humidityOpacity(fillOn) + dropPath(k) + softFill("4D1A2A4A", f(0.9 * k)), `x="0.4" y="0.7"`)}`,
   `x="${x}" y="${y}"`, nid);
 };
@@ -876,9 +872,9 @@ const dropIcon = iconBox("Humidity Icon", `
     ${humidityDrop("Mid Drop", DROP_NODES[1], 7.2, 13.6, 0.7, null, HUMIDITY_33)}
     ${humidityDrop("Big Drop", DROP_NODES[2], 12, 11.8, 0.95, HUMIDITY_33, HUMIDITY_66)}`, 17);
 const gaugeIcon = iconBox("Pressure Icon", `
-    ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(PILL_INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
-    ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(PILL_INK_MUTED)}</Stroke>`)}`);
-const rowText = (tid, sid, name, path, literal, color = PILL_INK) => text(tid, sid, name, 12, color, path, literal, "nowrap");
+    ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
+    ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
+const rowText = (tid, sid, name, path, literal, color = INK) => text(tid, sid, name, 12, color, path, literal, "nowrap");
 const detailsRow = (() => {
   const sid = "0:661";
   return `<LayoutComponent clip="false" styleId="${sid}" name="Details Row" id="0:660">
@@ -890,7 +886,7 @@ const detailsRow = (() => {
 
     ${itemBox("Pressure Item", gaugeIcon + rowText("0:674", "0:675", "Pressure Value", W_(634), "1030 hPa"), "0:682", 3)}
 
-    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, PILL_INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"), "0:683", 4)}
+    ${itemBox("UV Item", text("0:676", "0:677", "UV Label", 11, INK_MUTED, W_(637), "UV", "nowrap") + rowText("0:678", "0:679", "UV Value", W_(635), "2"), "0:683", 4)}
 </LayoutComponent>`;
 })();
 

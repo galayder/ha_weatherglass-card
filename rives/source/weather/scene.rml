@@ -1296,7 +1296,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.25"/>
         <CubicDetachedVertex x="-2.25" y="-2.25" inRotation="1.5707964" inDistance="1.25" outRotation="-1.1415927" outDistance="1.5"/>
     </PointsPath><Stroke thickness="0.8" cap="round" join="round" name="Stroke"><LinearGradient startX="0" startY="-6" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF6FB1FF" position="0"/><GradientStop colorValue="FF2F7BD8" position="1"/>
+        <GradientStop colorValue="F2E6F4FF" position="0"/><GradientStop colorValue="D98EC5FF" position="1"/>
     </LinearGradient></Stroke></Shape>
     <Shape  name="Small Drop Water" id="0:2117"><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-6"/>
@@ -1304,7 +1304,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.25"/>
         <CubicDetachedVertex x="-2.25" y="-2.25" inRotation="1.5707964" inDistance="1.25" outRotation="-1.1415927" outDistance="1.5"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-6" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF9ACDFF" position="0"/><GradientStop colorValue="FF3F8EEA" position="1"/>
+        <GradientStop colorValue="FFC4E3FF" position="0"/><GradientStop colorValue="FF6FB1FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape  name="Small Drop Glass" id="0:2118"><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-6"/>
@@ -1312,7 +1312,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.25"/>
         <CubicDetachedVertex x="-2.25" y="-2.25" inRotation="1.5707964" inDistance="1.25" outRotation="-1.1415927" outDistance="1.5"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-6" endX="0" endY="0" name="G">
-        <GradientStop colorValue="1A6FB1FF" position="0"/><GradientStop colorValue="2E6FB1FF" position="1"/>
+        <GradientStop colorValue="38FFFFFF" position="0"/><GradientStop colorValue="14C4E3FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape x="0.4" y="0.7" name="Small Drop Shadow" id="0:2119"><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-6"/>
@@ -1328,7 +1328,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.75"/>
         <CubicDetachedVertex x="-3.15" y="-3.15" inRotation="1.5707964" inDistance="1.75" outRotation="-1.1415927" outDistance="2.1"/>
     </PointsPath><Stroke thickness="0.8" cap="round" join="round" name="Stroke"><LinearGradient startX="0" startY="-8.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF6FB1FF" position="0"/><GradientStop colorValue="FF2F7BD8" position="1"/>
+        <GradientStop colorValue="F2E6F4FF" position="0"/><GradientStop colorValue="D98EC5FF" position="1"/>
     </LinearGradient></Stroke></Shape>
     <Shape  name="Mid Drop Water" id="0:2122"><DataBindContext sourcePathIds="0:600-0:641" propertyKey="18" converterId="0:2112"/><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-8.4"/>
@@ -1336,7 +1336,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.75"/>
         <CubicDetachedVertex x="-3.15" y="-3.15" inRotation="1.5707964" inDistance="1.75" outRotation="-1.1415927" outDistance="2.1"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-8.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF9ACDFF" position="0"/><GradientStop colorValue="FF3F8EEA" position="1"/>
+        <GradientStop colorValue="FFC4E3FF" position="0"/><GradientStop colorValue="FF6FB1FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape  name="Mid Drop Glass" id="0:2123"><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-8.4"/>
@@ -1344,7 +1344,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="1.75"/>
         <CubicDetachedVertex x="-3.15" y="-3.15" inRotation="1.5707964" inDistance="1.75" outRotation="-1.1415927" outDistance="2.1"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-8.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="1A6FB1FF" position="0"/><GradientStop colorValue="2E6FB1FF" position="1"/>
+        <GradientStop colorValue="38FFFFFF" position="0"/><GradientStop colorValue="14C4E3FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape x="0.4" y="0.7" name="Mid Drop Shadow" id="0:2124"><DataBindContext sourcePathIds="0:600-0:641" propertyKey="18" converterId="0:2112"/><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-8.4"/>
@@ -1360,7 +1360,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="2.38"/>
         <CubicDetachedVertex x="-4.27" y="-4.27" inRotation="1.5707964" inDistance="2.38" outRotation="-1.1415927" outDistance="2.85"/>
     </PointsPath><Stroke thickness="0.8" cap="round" join="round" name="Stroke"><LinearGradient startX="0" startY="-11.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF6FB1FF" position="0"/><GradientStop colorValue="FF2F7BD8" position="1"/>
+        <GradientStop colorValue="F2E6F4FF" position="0"/><GradientStop colorValue="D98EC5FF" position="1"/>
     </LinearGradient></Stroke></Shape>
     <Shape  name="Big Drop Water" id="0:2127"><DataBindContext sourcePathIds="0:600-0:641" propertyKey="18" converterId="0:2114"/><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-11.4"/>
@@ -1368,7 +1368,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="2.38"/>
         <CubicDetachedVertex x="-4.27" y="-4.27" inRotation="1.5707964" inDistance="2.38" outRotation="-1.1415927" outDistance="2.85"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-11.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="FF9ACDFF" position="0"/><GradientStop colorValue="FF3F8EEA" position="1"/>
+        <GradientStop colorValue="FFC4E3FF" position="0"/><GradientStop colorValue="FF6FB1FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape  name="Big Drop Glass" id="0:2128"><DataBindContext sourcePathIds="0:600-0:641" propertyKey="18" converterId="0:2112"/><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-11.4"/>
@@ -1376,7 +1376,7 @@
         <CubicMirroredVertex x="0" y="0" rotation="3.1415927" distance="2.38"/>
         <CubicDetachedVertex x="-4.27" y="-4.27" inRotation="1.5707964" inDistance="2.38" outRotation="-1.1415927" outDistance="2.85"/>
     </PointsPath><Fill name="Fill"><LinearGradient startX="0" startY="-11.4" endX="0" endY="0" name="G">
-        <GradientStop colorValue="1A6FB1FF" position="0"/><GradientStop colorValue="2E6FB1FF" position="1"/>
+        <GradientStop colorValue="38FFFFFF" position="0"/><GradientStop colorValue="14C4E3FF" position="1"/>
     </LinearGradient></Fill></Shape>
     <Shape x="0.4" y="0.7" name="Big Drop Shadow" id="0:2129"><DataBindContext sourcePathIds="0:600-0:641" propertyKey="18" converterId="0:2114"/><PointsPath isClosed="true" name="P">
         <StraightVertex x="0" y="-11.4"/>
