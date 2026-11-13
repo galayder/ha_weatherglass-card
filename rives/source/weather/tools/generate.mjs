@@ -841,7 +841,6 @@ const humidityStep = (name, at) => group(`${name} Eased`, [
 ]);
 const HUMIDITY_33 = humidityStep("Humidity Over 33", 33);
 const HUMIDITY_66 = humidityStep("Humidity Over 66", 66);
-const DROP_BLUE = "FF8EC5FF";
 // A drop `scale` × 9 wide and × 12 tall, its origin at the bottom middle (so
 // it grows up from where it sits when scaled).
 const dropPath = (k) => `<PointsPath isClosed="true" name="P">
@@ -851,15 +850,27 @@ const dropPath = (k) => `<PointsPath isClosed="true" name="P">
         <CubicDetachedVertex x="${f(-4.5 * k)}" y="${f(-4.5 * k)}" inRotation="1.5707964" inDistance="${f(2.5 * k)}" outRotation="-1.1415927" outDistance="${f(3 * k)}"/>
     </PointsPath>`;
 const humidityOpacity = (conv) => conv ? `<DataBindContext sourcePathIds="${W_(641)}" propertyKey="18" converterId="${conv}"/>` : "";
-// outlineOn / fillOn: the converter that shows each (null: always shown).
-const humidityDrop = (name, nid, x, k, outlineOn, fillOn) => node(name, `
-    ${shape(`${name} Outline`, humidityOpacity(outlineOn) + dropPath(k) + `<Stroke thickness="0.9" join="round" name="S"><SolidColor colorValue="${DROP_BLUE}" name="C"/></Stroke>`)}
-    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + `<Fill name="Fill"><SolidColor colorValue="${DROP_BLUE}" name="C"/></Fill>`)}`,
-  `x="${x}" y="12.6"`, nid);
+// Styled like the forecast icons' rain: glossy glass water (light blue at
+// the top, deeper below) with a soft highlight and a light rim, casting a
+// soft shadow on whatever is behind it. An empty drop is just the rim around
+// clear glass. outlineOn / fillOn: the converter that shows each (null:
+// always shown). Listed front to back.
+const humidityDrop = (name, nid, x, y, k, outlineOn, fillOn) => {
+  const top = -12 * k;
+  return node(name, `
+    ${shape(`${name} Highlight`, humidityOpacity(fillOn) + ellipse(-1.5 * k, -4.6 * k, 1.9 * k, 3.4 * k) + softFill("B3FFFFFF", f(0.5 * k)))}
+    ${shape(`${name} Rim`, humidityOpacity(outlineOn) + dropPath(k) + gradStroke(0.8, [["F2E6F4FF", 0], ["D98EC5FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + gradFill([["FFC4E3FF", 0], ["FF6FB1FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Glass`, humidityOpacity(outlineOn) + dropPath(k) + gradFill([["38FFFFFF", 0], ["14C4E3FF", 1]], 0, top, 0, 0))}
+    ${shape(`${name} Shadow`, humidityOpacity(fillOn) + dropPath(k) + softFill("4D1A2A4A", f(0.9 * k)), `x="0.4" y="0.7"`)}`,
+  `x="${x}" y="${y}"`, nid);
+};
+// Stacked: the big drop behind, up and to the right; the mid one in front
+// of its lower left; the small one in front of that, lower left again.
 const dropIcon = iconBox("Humidity Icon", `
-    ${humidityDrop("Small Drop", DROP_NODES[0], 1.9, 0.38, null, null)}
-    ${humidityDrop("Mid Drop", DROP_NODES[1], 6.8, 0.55, null, HUMIDITY_33)}
-    ${humidityDrop("Big Drop", DROP_NODES[2], 13.4, 0.75, HUMIDITY_33, HUMIDITY_66)}`, 17);
+    ${humidityDrop("Small Drop", DROP_NODES[0], 3.2, 14.4, 0.5, null, null)}
+    ${humidityDrop("Mid Drop", DROP_NODES[1], 7.2, 13.6, 0.7, null, HUMIDITY_33)}
+    ${humidityDrop("Big Drop", DROP_NODES[2], 12, 11.8, 0.95, HUMIDITY_33, HUMIDITY_66)}`, 17);
 const gaugeIcon = iconBox("Pressure Icon", `
     ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
