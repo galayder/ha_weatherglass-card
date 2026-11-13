@@ -62,7 +62,8 @@ export interface WeatherValues {
   /**
    * Where the sun is on its arc across the card: 0 at sunrise (left), 0.5 at
    * the top, 1 at sunset (right); a little outside 0..1 just before sunrise or
-   * after sunset. moonPath is the same for the moon from sunset to sunrise.
+   * after sunset. moonPath is the same for the moon from its rising to its
+   * setting, which run later than the sun's by its phase (see moonPath).
    */
   sunPath: number;
   moonPath: number;
@@ -165,7 +166,7 @@ export function buildWeatherValues(
   const days = forecastSlots(hass, forecast, FORECAST_DAYS, type, round);
 
   const time = timeOfDay(hass, entity);
-  const paths = lightPaths(hass, time, options.now ?? new Date());
+  const paths = lightPaths(hass, time, options.now ?? new Date(), moonPhase(options.now ?? new Date()));
   const condition = toConditionValue(entity?.state);
   const light = lightElevation(sunElevation(hass, time), condition, cloudCover(entity));
   return {
@@ -356,7 +357,7 @@ const PATH_OVERSHOOT = 0.3;
  * is minutes out at most. Outside its own span each light is placed just past
  * the nearer end of its arc, so it rises from the left and sets to the right.
  */
-function lightPaths(hass: HomeAssistant, time: TimeOfDay, now: Date): { sun: number; moon: number } {
+function lightPaths(hass: HomeAssistant, time: TimeOfDay, now: Date, phase: number): { sun: number; moon: number } {
   const sun = hass.states["sun.sun"];
   const rising = dateAttr(sun, "next_rising")?.getTime();
   const setting = dateAttr(sun, "next_setting")?.getTime();
@@ -368,20 +369,52 @@ function lightPaths(hass: HomeAssistant, time: TimeOfDay, now: Date): { sun: num
   const outside = (sinceEnd: number, untilStart: number, span: number) =>
     sinceEnd < untilStart ? 1 + sinceEnd / span : -untilStart / span;
 
-  if (setting < rising) {
-    // Sun up: it rose a day before its next rising.
-    const sunrise = rising - DAY_MS;
-    const dayLength = setting - sunrise;
-    const nightLength = DAY_MS - dayLength;
-    if (dayLength <= 0 || nightLength <= 0) return fallback;
-    return { sun: clampPath((t - sunrise) / dayLength), moon: clampPath(outside(t - sunrise, setting - t, nightLength)) };
-  }
-  // Sun down: it set a day before its next setting.
-  const sunset = setting - DAY_MS;
-  const nightLength = rising - sunset;
-  const dayLength = setting - rising;
+  // The latest sunrise, and how long the sun is up.
+  const sunrise = rising - DAY_MS;
+  const dayLength = (((setting - rising) % DAY_MS) + DAY_MS) % DAY_MS;
+  const nightLength = DAY_MS - dayLength;
   if (dayLength <= 0 || nightLength <= 0) return fallback;
-  return { sun: clampPath(outside(t - sunset, rising - t, dayLength)), moon: clampPath((t - sunset) / nightLength) };
+  let sunPath: number;
+  if (setting < rising) {
+    // Sun up.
+    sunPath = (t - sunrise) / dayLength;
+  } else {
+    // Sun down: it set a day before its next setting.
+    const sunset = setting - DAY_MS;
+    sunPath = outside(t - sunset, rising - t, dayLength);
+  }
+  return { sun: clampPath(sunPath), moon: clampPath(moonPath(t, sunrise, dayLength, phase)) };
+}
+
+/** A lunar day: the moon rises about 50 minutes later each day. */
+const LUNAR_DAY_MS = 24.84 * 3_600_000;
+
+/**
+ * Where the moon is on its arc (0 rising, 1 setting, outside 0..1 below the
+ * horizon). It crosses the meridian a phase's worth of a lunar day after the
+ * sun: with the sun at new moon, at dusk at first quarter, at midnight at
+ * full moon, at dawn at last quarter. Its arc lasts about as long as the
+ * sun's day when new and as long as the night when full (it is then
+ * opposite the sun in the sky), so a winter full moon rises at sunset and
+ * stays up all night, and a young crescent follows the sun down soon after.
+ */
+function moonPath(t: number, sunrise: number, dayLength: number, phase: number): number {
+  const noon = sunrise + dayLength / 2;
+  const lit = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  const arc = dayLength + (DAY_MS - 2 * dayLength) * lit;
+  const transit = noon + phase * LUNAR_DAY_MS;
+  // Of the nearby transits, the arc this moment is on, or nearest to.
+  let best = Infinity;
+  let path = 0;
+  for (let k = -2; k <= 1; k++) {
+    const p = (t - (transit + k * LUNAR_DAY_MS - arc / 2)) / arc;
+    const off = p < 0 ? -p : p > 1 ? p - 1 : 0;
+    if (off < best) {
+      best = off;
+      path = p;
+    }
+  }
+  return path;
 }
 
 function dateAttr(entity: HassEntity | undefined, attribute: string): Date | undefined {

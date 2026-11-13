@@ -267,9 +267,9 @@ test("sun elevation comes from sun.sun, with a sensible default", () => {
   expect(buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "sunny", attributes: {} } }), "weather.forecast_home", undefined).sunElevation).toBe(45);
 });
 
-// The sun travels an arc across the card from sunrise to sunset, the moon from
-// sunset to sunrise; outside their span they sit just past the arc's ends.
-test("sun and moon paths follow sunrise and sunset", () => {
+// The sun travels an arc across the card from sunrise to sunset; outside its
+// span it sits just past the arc's ends.
+test("the sun's path follows sunrise and sunset", () => {
   const H = 3_600_000;
   const now = new Date("2026-06-01T12:00:00Z");
   const at = (hours: number) => new Date(now.getTime() + hours * H).toISOString();
@@ -280,13 +280,11 @@ test("sun and moon paths follow sunrise and sunset", () => {
     }), "weather.forecast_home", undefined, { now });
     return [v.sunPath, v.moonPath];
   };
-  // Up since 06:00, sets at 18:00: noon is the top of the arc; the moon is below.
-  const [noonSun, noonMoon] = paths("above_horizon", 18, 6);
+  // Up since 06:00, sets at 18:00: noon is the top of the arc.
+  const [noonSun] = paths("above_horizon", 18, 6);
   expect(noonSun).toBeCloseTo(0.5);
-  expect(noonMoon < 0 || noonMoon > 1).toBe(true);
-  // Set at 08:00 (four hours ago), rises in 8 hours: a third through the night.
-  const [eveSun, eveMoon] = paths("below_horizon", 8, 20);
-  expect(eveMoon).toBeCloseTo(4 / 12);
+  // Set four hours ago: just past the end of its arc.
+  const [eveSun] = paths("below_horizon", 8, 20);
   expect(eveSun).toBeGreaterThan(1);
   // Rises in an hour: the sun waits just before the start of the arc.
   const [dawnSun] = paths("below_horizon", 1, 13);
@@ -426,5 +424,26 @@ describe("overcast dims the light", () => {
   test("no shift in full daylight", () => {
     expect(lightElevation(40, "cloudy", 1)).toBe(40);
     expect(lightElevation(8, "cloudy", 1)).toBeLessThan(8);
+  });
+});
+
+// The moon runs the sun's course later by its phase: a young crescent follows
+// the sun down in the evening, a full moon rises as the sun sets.
+describe("the moon's path follows its phase", () => {
+  const moonAt = (now: string, rising: string, setting: string) => buildWeatherValues(fakeHass({
+    "weather.forecast_home": { state: "clear-night", attributes: { temperature: 20 } },
+    "sun.sun": { state: "below_horizon", attributes: { next_rising: rising, next_setting: setting } },
+  }), "weather.forecast_home", undefined, { now: new Date(now) }).moonPath;
+  test("a waxing crescent is low in the west after dusk", () => {
+    // Tel Aviv, 13 Nov 2026, 18:52: an 18 % crescent setting at 19:42.
+    const p = moonAt("2026-11-13T16:52:00Z", "2026-11-14T04:13:00Z", "2026-11-14T14:43:00Z");
+    expect(p).toBeGreaterThan(0.8);
+    expect(p).toBeLessThan(1);
+  });
+  test("a full moon rises around sunset", () => {
+    // 24 Nov 2026 is full moon; an hour after sunset it is just up in the east.
+    const p = moonAt("2026-11-24T15:45:00Z", "2026-11-25T04:22:00Z", "2026-11-25T14:39:00Z");
+    expect(p).toBeGreaterThan(-0.05);
+    expect(p).toBeLessThan(0.3);
   });
 });
