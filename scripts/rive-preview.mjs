@@ -5,8 +5,7 @@
 //   npm run rive:preview                       # the card, first weather.* entity
 //   npm run rive:preview -- --details          # the details dialog artboard
 //   npm run rive:preview -- weather.other      # another weather entity
-//   npm run rive:preview -- --place "Tromsø"   # real weather for a place (AccuWeather;
-//                                               needs VITE_ACCUWEATHER_API_KEY in .env.local)
+//   npm run rive:preview -- --place "Tromsø"   # real weather for a place (Open-Meteo)
 //
 // With --place, typing `place <city>` in this terminal reopens the preview
 // with that place's weather (`places <city>` lists the matches; `place 2
@@ -129,7 +128,7 @@ async function liveData() {
   }
 }
 
-/** Loads dev/live.ts (AccuWeather) through Vite. */
+/** Loads dev/live.ts (Open-Meteo) through Vite. */
 async function withLive(use) {
   const vite = await createServer({ root: ROOT, logLevel: "error", server: { middlewareMode: true }, appType: "custom" });
   try {
@@ -139,14 +138,14 @@ async function withLive(use) {
   }
 }
 
-/** Real weather for a place (AccuWeather), through the card's own code. */
+/** Real weather for a place (Open-Meteo), through the card's own code. */
 async function placeData(query, pick) {
   return withLive(async (live, vite) => {
     const found = await live.searchPlaces(query);
     if (!found.length) throw new Error(`no place called "${query}"`);
     const chosen = found[Math.min(pick, found.length - 1)];
     const w = await live.fetchWeather(chosen);
-    const entityId = "weather.accuweather";
+    const entityId = "weather.open_meteo";
     const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
     const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
     console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h`);

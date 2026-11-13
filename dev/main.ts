@@ -305,8 +305,8 @@ function field(parent: HTMLElement, key: keyof typeof state, label: string, html
   parent.appendChild(l);
 }
 
-// Location: real weather for a place, from AccuWeather (VITE_ACCUWEATHER_API_KEY in .env.local)
-const locationGroup = group("Location (real weather, AccuWeather)");
+// Location: real weather for a place, from Open-Meteo
+const locationGroup = group("Location (real weather)");
 locationGroup.innerHTML += `
   <div class="segmented"><input type="text" placeholder="Search a city…" style="flex:1"><button>Search</button></div>
   <div class="conditions" data-results></div>
@@ -328,8 +328,7 @@ async function useLive(place: Place): Promise<void> {
     status.textContent = `Live: ${place.label} · ${time} local · ${live.condition}, ${live.temperature} °C. Weather controls below are ignored.`;
     update();
     window.clearInterval(refreshTimer);
-    // AccuWeather updates hourly, and the free plan allows 50 calls a day.
-    refreshTimer = window.setInterval(() => void useLive(place), 60 * 60_000);
+    refreshTimer = window.setInterval(() => void useLive(place), 10 * 60_000);
   } catch (e) {
     status.textContent = `Couldn't load weather: ${(e as Error).message}`;
   }
