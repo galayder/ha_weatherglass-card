@@ -165,17 +165,14 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Soft-UI pills. Each pill is a slightly raised, solid matte surface in
-// the colour of the sky behind it, designed like a neumorphic control:
-// - it sits on a soft shadow that falls away from the light, tinted with
-//   the colour behind it (a deeper shade of the sky, never grey), and is
-//   answered on the light side by a much fainter highlight, so it reads as
-//   raised rather than glowing;
-// - its face is a touch lighter than the sky and gently graded, lighter
-//   towards the light;
-// - a one-point hairline defines its edge: bright where it faces the light,
-//   fading out on the far side.
-// The pill's icon and text lie on top, crisp. Light comes from the upper left.
+// Neumorphic pills. Each pill is the sky's own colour, pushed up out of
+// it: it has no outline and no tint of its own, only light. A soft shadow
+// (a deeper shade of the sky) falls away from the light and a soft light
+// glow rises on the side facing it, as if the surface were moulded; across
+// the face a faint grade, lighter towards the light, and a gentle roll at
+// the edge, catching the light on one side and turning away on the other.
+// The pill's icon and text lie on top in the card's adaptive ink. Light
+// comes from the upper left.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -187,10 +184,10 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
 }
 
 const TO_LIGHT = vec2(-0.55, -0.83);
-const SHADOW_OFFSET = 3.0;   // points, away from the light
-const SHADOW_BLUR = 7.0;     // points of soft edge
-const HIGHLIGHT_OFFSET = 2.0;
-const HIGHLIGHT_BLUR = 5.0;
+const SHADOW_OFFSET = 3.5;   // points, away from the light
+const SHADOW_BLUR = 9.0;     // points of soft edge
+const HIGHLIGHT_OFFSET = 3.5;
+const HIGHLIGHT_BLUR = 9.0;
 
 /// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
 fn soft(d: f32, blur: f32) -> f32 {
@@ -215,10 +212,11 @@ fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
         highlight = max(highlight, soft(pillDist(p - toLight * HIGHLIGHT_OFFSET, r), HIGHLIGHT_BLUR));
     }
     // The shadow deepens the colour beneath (keeping, even enriching, its
-    // hue); the highlight is only a whisper, and fades out at night.
-    let deep = base.rgb * base.rgb;
-    var col = mix(base.rgb, deep, shadow * mix(0.55, 0.42, daylight));
-    col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.03, 0.12, daylight));
+    // hue); the light side is lifted towards white, much less at night when
+    // there is little light to catch.
+    let deep = base.rgb * base.rgb * 0.85;
+    var col = mix(base.rgb, deep, shadow * mix(0.55, 0.5, daylight));
+    col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.06, 0.4, daylight));
     return vec4(col, base.a);
 }
 
@@ -253,19 +251,15 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
             col += world(centre + vec2(cos(ang) * half.x, sin(ang) * half.y) * rad, sizePts).rgb;
         }
         col /= 12.0;
-        // A touch lighter than what's around it, slightly muted.
-        let grey = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(grey), 0.1);
-        col = col + (vec3(1.0) - col) * mix(0.06, 0.12, daylight);
         // Graded across the face: lighter towards the light.
         let along = clamp(dot((p - (r.xy + half)) / vec2(half.x, half.y * 1.6), toLight), -1.0, 1.0);
-        col = col * (1.0 + along * 0.05) + vec3(along * 0.025 * daylight);
-        // Hairline edge, about a point wide inside the outline: bright on
-        // the side facing the light, gone on the far side.
-        let line = smoothstep(-1.6, -0.6, d);
-        let facing = dot(n, toLight) * 0.5 + 0.5;
-        col = mix(col, vec3(1.0), line * mix(0.0, mix(0.35, 0.6, daylight), smoothstep(0.35, 1.0, facing)));
-        col = col * (1.0 - line * 0.08 * smoothstep(0.4, 0.0, facing));
+        col = col * (1.0 + along * 0.035);
+        // The edge rolls over (about 2.5 pt): lit where it faces the
+        // light, turning into shade where it faces away.
+        let roll = exp(d / 1.2);
+        let facing = dot(n, toLight);
+        col = mix(col, vec3(1.0), roll * max(facing, 0.0) * mix(0.05, 0.22, daylight));
+        col = col * (1.0 - roll * max(-facing, 0.0) * 0.1);
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
         let glassCol = onTop.rgb + clamp(col, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
