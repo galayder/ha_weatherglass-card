@@ -54,7 +54,10 @@ export interface WeatherValues {
   timeOfDay: TimeOfDay;
   /** timeOfDay === "night": icons show the moon. */
   isNight: boolean;
-  /** Sun elevation in degrees (sun.sun); sets where the scene draws the sun or moon. */
+  /**
+   * The elevation (degrees) the scene's light comes from: sun.sun's, lowered
+   * near twilight under a thick overcast (see lightElevation).
+   */
   sunElevation: number;
   /**
    * Where the sun is on its arc across the card: 0 at sunrise (left), 0.5 at
@@ -163,15 +166,17 @@ export function buildWeatherValues(
 
   const time = timeOfDay(hass, entity);
   const paths = lightPaths(hass, time, options.now ?? new Date());
+  const condition = toConditionValue(entity?.state);
+  const light = lightElevation(sunElevation(hass, time), condition, cloudCover(entity));
   return {
-    condition: toConditionValue(entity?.state),
+    condition,
     timeOfDay: time,
     isNight: time === "night",
-    sunElevation: sunElevation(hass, time),
+    sunElevation: light,
     sunPath: paths.sun,
     moonPath: paths.moon,
-    textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
-    textTint: backgroundColor(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
+    textDarkness: textDarkness(condition, light, fogAmount(entity)),
+    textTint: backgroundColor(condition, light, fogAmount(entity)),
     fogAmount: fogAmount(entity),
     cloudCover: cloudCover(entity),
     highCloud: highCloud(entity),
@@ -310,6 +315,36 @@ function sunElevation(hass: HomeAssistant, time: TimeOfDay): number {
   if (typeof elevation === "number" && Number.isFinite(elevation)) return elevation;
   if (sun) return sun.state === "above_horizon" ? 45 : -30;
   return time === "night" ? -30 : 45;
+}
+
+/**
+ * Cover typical of each condition, for when the provider reports none.
+ * Rain, snow and storms come from thicker cloud than a plain overcast.
+ */
+const TYPICAL_COVER: Partial<Record<ConditionValue, number>> = {
+  partlyCloudy: 0.5, cloudy: 1, fog: 1, rainy: 1, pouring: 1, snowy: 1, snowyRainy: 1,
+  hail: 1, lightning: 0.9, lightningRainy: 1, exceptional: 0.8,
+};
+const THICK_CLOUD: Partial<Record<ConditionValue, number>> = {
+  rainy: 1.15, snowy: 1.15, snowyRainy: 1.15, pouring: 1.3, hail: 1.3, lightningRainy: 1.3, lightning: 1.2,
+};
+/** Degrees of sun descent a thick overcast's dimming is worth near twilight. */
+const OVERCAST_DIM = 4.5;
+
+/**
+ * The elevation the sky's light looks like it comes from. A thick overcast
+ * passes only a fraction of the low sun's light: near twilight, where the
+ * light falls by about ten times every 4–5°, that is like the sun standing
+ * several degrees lower, so an overcast dusk gets dark well before a clear
+ * one. In daylight the difference doesn't show, so the shift fades out as
+ * the sun climbs (none from 15° up). Scattered cloud dims nothing.
+ */
+export function lightElevation(elevation: number, condition: ConditionValue, cover: number): number {
+  const c = cover >= 0 ? cover : TYPICAL_COVER[condition] ?? 0;
+  const t = Math.min(1, Math.max(0, (c - 0.55) / 0.45));
+  const thick = t * t * (3 - 2 * t) * (THICK_CLOUD[condition] ?? 1);
+  const fade = Math.min(1, Math.max(0, (15 - elevation) / 13));
+  return Math.round((elevation - OVERCAST_DIM * thick * fade) * 100) / 100;
 }
 
 /** How far past either end of its arc the sun or moon is placed. */

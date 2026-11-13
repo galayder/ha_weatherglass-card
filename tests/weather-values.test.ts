@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { buildWeatherValues, toConditionValue } from "../src/weather/values";
+import { buildWeatherValues, lightElevation, toConditionValue } from "../src/weather/values";
 import type { HassEntity, HomeAssistant } from "../src/types";
 
 type StateInput = Record<string, { state: string; attributes: Record<string, unknown> }>;
@@ -409,4 +409,22 @@ test("sky light: a solid mid deck hides the high cloud above it; only an imminen
   "weather.forecast_home", undefined, { now, hourly: [hour(0.5, 100), hour(1.5, 98), hour(2.5, 76), hour(3.5, 3)] as never });
   expect(v.highCloud).toBeLessThan(0.25);   // Poliana, 13 Nov: a grey altostratus sunset
   expect(v.clearing).toBeLessThan(0.3);     // it clears, but not for a few hours
+});
+
+describe("overcast dims the light", () => {
+  test("a thick overcast at dusk lights the sky like a lower sun", () => {
+    expect(lightElevation(-6.3, "cloudy", 1)).toBeCloseTo(-10.8);
+    expect(lightElevation(-6.3, "pouring", 1)).toBeLessThan(-11);
+  });
+  test("scattered cloud and clear skies are not dimmed", () => {
+    expect(lightElevation(-6.3, "partlyCloudy", 0.4)).toBe(-6.3);
+    expect(lightElevation(-6.3, "sunny", -1)).toBe(-6.3);
+  });
+  test("the condition's typical cover stands in for a missing one", () => {
+    expect(lightElevation(-6.3, "cloudy", -1)).toBeCloseTo(-10.8);
+  });
+  test("no shift in full daylight", () => {
+    expect(lightElevation(40, "cloudy", 1)).toBe(40);
+    expect(lightElevation(8, "cloudy", 1)).toBeLessThan(8);
+  });
 });
