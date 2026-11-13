@@ -356,21 +356,21 @@ function fogAmount(entity: HassEntity | undefined): number {
  * the point where dark and white text contrast equally (about 0.21).
  */
 const BACKGROUND: Record<ConditionValue, [number, number, number, number]> = {
-  sunny: [0.022, 0.132, 0.271, 0.309],
-  clearNight: [0.022, 0.132, 0.271, 0.309],
+  sunny: [0.021, 0.132, 0.271, 0.309],
+  clearNight: [0.021, 0.132, 0.271, 0.309],
   partlyCloudy: [0.032, 0.173, 0.273, 0.31],
-  cloudy: [0.075, 0.26, 0.363, 0.417],
-  fog: [0.036, 0.099, 0.469, 0.483],
-  rainy: [0.062, 0.162, 0.191, 0.217],
-  pouring: [0.066, 0.158, 0.208, 0.203],
-  snowy: [0.077, 0.216, 0.27, 0.441],
-  snowyRainy: [0.069, 0.188, 0.272, 0.335],
-  hail: [0.059, 0.184, 0.267, 0.283],
-  lightning: [0.043, 0.057, 0.147, 0.161],
-  lightningRainy: [0.068, 0.108, 0.169, 0.154],
+  cloudy: [0.08, 0.187, 0.207, 0.413],
+  fog: [0.036, 0.098, 0.46, 0.483],
+  rainy: [0.06, 0.144, 0.158, 0.253],
+  pouring: [0.066, 0.142, 0.159, 0.203],
+  snowy: [0.086, 0.198, 0.241, 0.423],
+  snowyRainy: [0.069, 0.165, 0.183, 0.325],
+  hail: [0.057, 0.144, 0.161, 0.273],
+  lightning: [0.042, 0.107, 0.123, 0.157],
+  lightningRainy: [0.07, 0.111, 0.155, 0.152],
   windy: [0.024, 0.134, 0.273, 0.311],
-  windyVariant: [0.053, 0.156, 0.298, 0.422],
-  exceptional: [0.076, 0.145, 0.272, 0.373],
+  windyVariant: [0.053, 0.155, 0.295, 0.422],
+  exceptional: [0.08, 0.16, 0.226, 0.339],
 };
 /** Sun elevations of the four columns above. */
 const BACKGROUND_AT = [-10, -3, 5, 15];
@@ -399,21 +399,21 @@ export function backgroundLuminance(condition: ConditionValue, elevation: number
 
 /** Median background colour behind the text, measured like BACKGROUND. */
 const BACKGROUND_COLOR: Record<ConditionValue, [number, number, number, number]> = {
-  sunny: [0x1a2846, 0x67618c, 0xb28375, 0x689bd0],
-  clearNight: [0x1a2846, 0x67618c, 0xb28375, 0x689bd0],
+  sunny: [0x1a2746, 0x67618c, 0xb28375, 0x689bd0],
+  clearNight: [0x1a2746, 0x67618c, 0xb28375, 0x689bd0],
   partlyCloudy: [0x25314f, 0x7c6d8d, 0xb48375, 0x689bd0],
-  cloudy: [0x454d61, 0x858b99, 0x9fa2a8, 0xa6adb8],
-  fog: [0x2f3541, 0x57585f, 0xbeb5ab, 0xb4b9c0],
-  rainy: [0x3f4657, 0x6a707a, 0x76797c, 0x7a818a],
-  pouring: [0x424959, 0x686f7b, 0x787e89, 0x757d89],
-  snowy: [0x454e61, 0x7c8088, 0x8e8d8d, 0xaab2be],
-  snowyRainy: [0x424a5d, 0x727883, 0x8d8e91, 0x959daa],
-  hail: [0x3d4456, 0x707783, 0x878d96, 0x89919e],
-  lightning: [0x343a48, 0x404349, 0x656b73, 0x69707b],
-  lightningRainy: [0x434a59, 0x565d68, 0x6d737a, 0x676e7a],
+  cloudy: [0x474f64, 0x6e788d, 0x747e93, 0xa4adb9],
+  fog: [0x2f3541, 0x565861, 0xbbb3ad, 0xb4b9c0],
+  rainy: [0x3e4556, 0x616a7e, 0x656f84, 0x828a98],
+  pouring: [0x414858, 0x60697d, 0x666f84, 0x757d8a],
+  snowy: [0x4a5267, 0x737b8f, 0x7e879a, 0xa6aeba],
+  snowyRainy: [0x424a5d, 0x687185, 0x6d778c, 0x939ba8],
+  hail: [0x3c4355, 0x616a7e, 0x667085, 0x878f9c],
+  lightning: [0x343948, 0x535c6f, 0x596277, 0x686f7a],
+  lightningRainy: [0x444b5a, 0x555e70, 0x646e83, 0x666d79],
   windy: [0x1d2a49, 0x68618c, 0xb38375, 0x6a9bd0],
-  windyVariant: [0x35415c, 0x72688d, 0xb8897f, 0x93b1d1],
-  exceptional: [0x454d5f, 0x676870, 0x928d8a, 0x9da5b0],
+  windyVariant: [0x35415c, 0x72688d, 0xb6887f, 0x93b1d1],
+  exceptional: [0x485062, 0x686e80, 0x7d8294, 0x959ea8],
 };
 
 /** Estimated background colour behind the text (0xRRGGBB). */

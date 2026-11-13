@@ -100,7 +100,11 @@ fn fbm(p: vec2<f32>, octaves: i32) -> f32 {
 fn density(qw: vec2<f32>, coverage: f32, octaves: i32) -> f32 {
     let base = fbm(qw, octaves);
     let detail = noise(qw * 3.1 + vec2(3.7, 1.9));
-    let n = base - (detail - 0.5) * 0.06;
+    var n = base - (detail - 0.5) * 0.06;
+    // Towards overcast the clouds merge into an even deck (stratus): the
+    // texture keeps only a soft, low-contrast variation around a full sheet.
+    let deck = smoothstep(0.72, 0.95, coverage);
+    n = mix(n, 0.66 + (n - 0.5) * 0.35, deck);
     let threshold = mix(0.70, 0.26, coverage);
     let x = clamp((n - threshold) / 0.34, 0.0, 1.0);
     return x * x * (3.0 - 2.0 * x);
@@ -725,11 +729,16 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // glows, an overcast one stays grey.
     let gaps = 1.0 - smoothstep(0.5, 0.88, coverage);
     sunCol = mix(sunCol, warm, twilight * 0.85 * (1.0 - darkness * 0.5) * gaps);
+    // Under an overcast at dusk the deck is lit only by the fading, bluish
+    // skylight: cool blue-grey.
+    let duskOvercast = twilight * (1.0 - gaps);
+    sunCol = mix(sunCol, vec3(0.62, 0.68, 0.80), duskOvercast * 0.8);
     // Clouds at night are lit by the moon: dim on a moonless night.
     sunCol *= mix(1.0, 0.55 + 0.45 * illum, night);
     var shadowCol = mix(vec3(0.70, 0.75, 0.84), vec3(0.24, 0.28, 0.38) * (0.7 + 0.3 * illum), night);
     shadowCol = mix(shadowCol, mix(vec3(0.30, 0.33, 0.38), vec3(0.14, 0.16, 0.21), night), darkness);
     shadowCol = mix(shadowCol, shadowCol * vec3(0.94, 0.84, 0.94), twilight * 0.7 * gaps);
+    shadowCol = mix(shadowCol, vec3(0.30, 0.34, 0.44), duskOvercast * 0.7);
     let flash = clamp(u.c.z, 0.0, 1.0) * clamp(u.c.w, 0.0, 1.0);
     let flashCol = vec3(0.86, 0.90, 1.0);
     let lightVis = max(sunVis, moonVis * (0.4 + 0.6 * illum));
@@ -739,7 +748,9 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
 
     // ---- far layer: smaller, softer, flat-lit (cheap) ----------------------------
     let farScale = 0.010;
-    let farQ = (p - vec2(t * FAR_SPEED, 0.0)) * farScale * vec2(0.75, 1.0);
+    // An overcast deck is layered: its texture stretches out sideways.
+    let layered = mix(vec2(0.75, 1.0), vec2(0.45, 1.5), smoothstep(0.72, 0.95, coverage));
+    let farQ = (p - vec2(t * FAR_SPEED, 0.0)) * farScale * layered;
     let farD = density(warped(farQ, t * 0.7), coverage * 0.85, 4) * fall;
     // Cloud right in front of the sun glows with the light coming through it
     // (and thin cloud lets the disc show), instead of darkening it to a ring.
@@ -749,7 +760,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
 
     // ---- near layer: soft heaps lit towards the sun / moon ----------------------
     let nearScale = 0.012;
-    let nearQ = (p - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0)) * nearScale * vec2(0.75, 1.0);
+    let nearQ = (p - vec2(t * NEAR_SPEED, 0.0) + vec2(310.0, 57.0)) * nearScale * layered;
     let qw = warped(nearQ, t);
     let d = density(qw, coverage, 5) * fall;
 
@@ -762,7 +773,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         // the march samples (and so the shading) jump in wedges around it;
         // shrinking the march to nothing there keeps the shading smooth.
         let reach = smoothstep(0.0, 80.0, lightDist);
-        let stepQ = dir * nearScale * vec2(0.75, 1.0) * reach;
+        let stepQ = dir * nearScale * layered * reach;
         var blocking = 0.0;
         blocking += density(qw + stepQ * 12.0, coverage, 3);
         blocking += density(qw + stepQ * 26.0, coverage, 3);
