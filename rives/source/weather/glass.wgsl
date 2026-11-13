@@ -220,8 +220,8 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         // Height of the lens: a dome across the pill's half height.
         let depthIn = clamp(-d / (r.w * 0.5), 0.0, 1.0);    // 0 at the rim, 1 in the middle
         let slope = 1.0 - depthIn;                           // steepest at the rim
-        let bend = pow(slope, 2.2) * 10.0;
-        let fringe = pow(slope, 4.0) * 1.2;
+        let bend = pow(slope, 1.8) * 16.0;
+        let fringe = pow(slope, 3.0) * 2.0;
         // What's behind the pill (the wet world) is bent; the pill's own icon
         // and text lie on top of it and are not (the print layer has nothing
         // else under a pill).
@@ -231,7 +231,7 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         // strongly diffused; the drops on the window are just behind the glass
         // and stay recognisable, only softened.
         var blurred = vec3(0.0);
-        let RADIUS = 7.0;
+        let RADIUS = 3.5;
         for (var k = 0; k < 12; k++) {
             // Vogel spiral: even coverage of the disc with few taps.
             let fk = f32(k) + 0.5;
@@ -242,11 +242,11 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         }
         blurred /= 12.0;
         let wet = waterAt(q, sizePts, px, daylight).rgb - world(q, sizePts).rgb;
-        var col = blurred + wet * 0.5;
+        var col = blurred + wet * 0.75;
         // Scattered light lifts the glass a little and mutes its colour
         // (milky), with a fine grain from the roughened surface.
         let grey = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(grey), 0.18) * 0.94 + vec3(0.075);
+        col = mix(col, vec3(grey), 0.1) * 0.97 + vec3(0.04);
         let grain = (hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.025;
         col = col + vec3(grain);
         // One thin specular rim, brightest facing the light, an echo opposite.
