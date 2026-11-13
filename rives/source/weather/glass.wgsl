@@ -164,13 +164,14 @@ fn firstSeg(x: f32, count: i32) -> i32 {
     return lo;
 }
 
-// ---- liquid glass pills ------------------------------------------------------------
-// Each pill is a clear glass lens, rounded like a capsule seen from above:
-// the whole pill bends the scene behind it, gently in the middle and strongly
-// towards the edge (magnifying it, with a little colour fringing right at the
-// rim), lifts its brightness and colour a touch, and catches a single thin
-// specular rim — brightest where it faces the light (upper left), with a
-// fainter echo on the opposite side. No frost, bands or dark shading.
+// ---- frosted glass pills -----------------------------------------------------------
+// Each pill is a piece of frosted glass lying on the window: a capsule-shaped
+// lens (it bends what's behind it towards its edges, with a little colour
+// fringing) whose roughened surface scatters the light passing through. That
+// blurs what's behind by its distance from the glass (the far-off world much
+// more than the drops on the window), lifts it a little and mutes its colour,
+// with a fine grain. The polished edge still catches a single thin specular
+// rim. The pill's icon and text lie on top, crisp.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -207,14 +208,29 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         // and text lie on top of it and are not (the print layer has nothing
         // else under a pill).
         let q = p + n * bend;
-        let behindPill = waterAt(q, sizePts, px, daylight);
-        let qr = p + n * (bend - fringe);
-        let qb = p + n * (bend + fringe);
-        var col = vec3(world(qr, sizePts).r, behindPill.g, world(qb, sizePts).b);
-        col = mix(col, behindPill.rgb, 0.5);
-        // A touch brighter and more saturated, like looking through clear glass.
+        // Frosted: the rough surface scatters what comes through, blurring it
+        // by how far it is behind the glass. The world is far away, so it is
+        // strongly diffused; the drops on the window are just behind the glass
+        // and stay recognisable, only softened.
+        var blurred = vec3(0.0);
+        let RADIUS = 7.0;
+        for (var k = 0; k < 12; k++) {
+            // Vogel spiral: even coverage of the disc with few taps.
+            let fk = f32(k) + 0.5;
+            let ang = fk * 2.39996;
+            let rad = sqrt(fk / 12.0) * RADIUS;
+            let o = vec2(cos(ang), sin(ang)) * rad;
+            blurred += world(q + o + n * fringe * (fract(fk * 0.5) * 2.0 - 1.0), sizePts).rgb;
+        }
+        blurred /= 12.0;
+        let wet = waterAt(q, sizePts, px, daylight).rgb - world(q, sizePts).rgb;
+        var col = blurred + wet * 0.5;
+        // Scattered light lifts the glass a little and mutes its colour
+        // (milky), with a fine grain from the roughened surface.
         let grey = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(vec3(grey), col, 1.12) * 1.04 + vec3(0.015);
+        col = mix(col, vec3(grey), 0.18) * 0.94 + vec3(0.075);
+        let grain = (hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.025;
+        col = col + vec3(grain);
         // One thin specular rim, brightest facing the light, an echo opposite.
         let toLight = normalize(vec2(-0.55, -0.83));
         let facing = dot(n, toLight);
