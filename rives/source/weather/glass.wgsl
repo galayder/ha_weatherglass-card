@@ -99,7 +99,9 @@ fn world(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
 /// zenith. That is what gives a real drop its dark upper part (the ground,
 /// upside down) and bright lower part (the sky), even against a flat sky.
 fn scene(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
-    let s = world(p, sizePts);
+    // Sampled clear of the card's rounded (transparent) corners.
+    let CORNER = 18.0;
+    let s = world(clamp(p, vec2(CORNER), sizePts - vec2(CORNER)), sizePts);
     let horizon = sizePts.y + 12.0;
     let ground = smoothstep(horizon - 14.0, horizon + 30.0, p.y);
     let groundCol = s.rgb * vec3(0.4, 0.4, 0.42);
@@ -180,20 +182,14 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Soft-UI pills. Each pill is a slightly raised piece of clear glass,
-// designed like a neumorphic control:
-// - it sits on a soft shadow that falls away from the light, tinted with
-//   the colour behind it (a deeper shade of the sky, never grey), and is
-//   answered on the light side by a much fainter highlight, so it reads as
-//   raised rather than glowing;
-// - its face shows the sky (and the rain) sharply, bent strongly towards
-//   its curved edges like a lens (with a faint rainbow fringe), gently
-//   graded lighter towards the light;
-// - the light it focuses forms caustics: a bright crescent along its far
-//   inner edge, and a bright band inside its shadow on the card;
-// - a one-point hairline defines its edge: bright where it faces the light,
-//   fading out on the far side.
-// The pill's icon and text lie on top, crisp. Light comes from the upper left.
+// Glass pills: each pill is a convex bump in the window glass itself, the
+// same pane the rain sits on, shaped like a capsule with a rounded cross-
+// section. Light goes through it exactly as through a raindrop (glass,
+// n = 1.5, instead of water): the bump is a little lens showing an inverted
+// view of the scene, the ground in its upper part and the sky below, and
+// near its edges, where its surface turns steep, the room behind the viewer
+// is reflected (Fresnel), outlining it. Rain on the outside of the glass
+// still shows over it. The pill's icon and text lie on top, crisp.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -204,58 +200,13 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
 }
 
-const TO_LIGHT = vec2(-0.55, -0.83);
-const SHADOW_OFFSET = 3.0;   // points, away from the light
-const SHADOW_BLUR = 7.0;     // points of soft edge
-const HIGHLIGHT_OFFSET = 2.0;
-const HIGHLIGHT_BLUR = 5.0;
-
-/// A thin line `w` points wide centred on distance `at`.
-fn line(d: f32, at: f32, w: f32) -> f32 {
-    let x = (d - at) / w;
-    return exp(-x * x);
-}
-
-/// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
-fn soft(d: f32, blur: f32) -> f32 {
-    let t = clamp(1.0 - (d + blur * 0.35) / blur, 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
-}
-
-fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
-    let count = i32(u.pillMeta.x);
-    let toLight = normalize(TO_LIGHT);
-    var shadow = 0.0;
-    var highlight = 0.0;
-    var caustic = 0.0;
-    for (var i = 0; i < 4; i++) {
-        if (i >= count) {
-            break;
-        }
-        let r = u.pills[i];
-        if (r.z < 1.0 || pillDist(p, r) > SHADOW_OFFSET + SHADOW_BLUR) {
-            continue;
-        }
-        shadow = max(shadow, soft(pillDist(p + toLight * SHADOW_OFFSET, r), SHADOW_BLUR));
-        highlight = max(highlight, soft(pillDist(p - toLight * HIGHLIGHT_OFFSET, r), HIGHLIGHT_BLUR));
-        // Caustic: the dome focuses the light passing through it into a
-        // bright band inside its shadow, following its shape, strongest
-        // furthest from the light.
-        let ds = pillDist(p + toLight * SHADOW_OFFSET * 1.4, r);
-        caustic = max(caustic, line(ds, -r.w * 0.18, 1.6) * smoothstep(0.5, 2.5, pillDist(p, r)));
-    }
-    // The shadow deepens the colour beneath (keeping, even enriching, its
-    // hue); the highlight is only a whisper, and fades out at night.
-    let deep = base.rgb * base.rgb;
-    var col = mix(base.rgb, deep, shadow * mix(0.55, 0.42, daylight));
-    col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.03, 0.12, daylight));
-    col = col + (base.rgb * 0.5 + vec3(0.5)) * caustic * smoothstep(0.0, 0.35, shadow) * mix(0.1, 0.45, daylight);
-    return vec4(col, base.a);
-}
+const GLASS_ETA = 1.5;
+// The angle the bump's surface meets the flat pane at its edge (radians,
+// about 17°): a low, pressed bump, a gentle lens rather than a glass rod.
+const BUMP_CONTACT = 0.3;
 
 fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
     let count = i32(u.pillMeta.x);
-    let toLight = normalize(TO_LIGHT);
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
             break;
@@ -269,33 +220,16 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
             continue;
         }
         let e = 0.5;
-        let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
-                               pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        // Clear glass: the world (and the rain on the window) seen sharply
-        // through it, bent towards the edges where the slightly domed glass
-        // curves down, like a lens.
-        let half = r.zw * 0.5;
-        let depthIn = clamp(-d / half.y, 0.0, 1.0);          // 0 at the edge, 1 in the middle
-        let bend = n * pow(1.0 - depthIn, 1.7) * 11.0;
-        let q = p + bend;
-        var col = waterAt(q, sizePts, px, daylight).rgb;
-        // Dispersion: red bends a little less, blue a little more, so the
-        // strongly bent edge picks up a faint rainbow fringe.
-        let mid = world(q, sizePts).rgb;
-        col.r += world(p + bend * 0.9, sizePts).r - mid.r;
-        col.b += world(p + bend * 1.1, sizePts).b - mid.b;
-        // Caustic: light gathered by the dome along its far inner edge.
-        let facingL = dot(n, toLight);
-        col = col + vec3(1.0) * line(d, -2.6, 1.3) * max(-facingL, 0.0) * mix(0.08, 0.3, daylight);
-        // Graded across the face: lighter towards the light.
-        let along = clamp(dot((p - (r.xy + half)) / vec2(half.x, half.y * 1.6), toLight), -1.0, 1.0);
-        col = col * (1.0 + along * 0.05) + vec3(along * 0.025 * daylight);
-        // Hairline edge, about a point wide inside the outline: bright on
-        // the side facing the light, gone on the far side.
-        let line = smoothstep(-1.6, -0.6, d);
-        let facing = dot(n, toLight) * 0.5 + 0.5;
-        col = mix(col, vec3(1.0), line * mix(0.0, mix(0.35, 0.6, daylight), smoothstep(0.35, 1.0, facing)));
-        col = col * (1.0 - line * 0.08 * smoothstep(0.4, 0.0, facing));
+        let axis = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
+                                  pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
+        // A capsule's cross-section: distance from its middle line.
+        let a = r.w * 0.5;
+        let rho = clamp(a + d, 0.0, a);
+        let behind = world(p, sizePts);
+        var col = throughCap(p, sizePts, rho, a, axis, BUMP_CONTACT, GLASS_ETA, behind.rgb, daylight).rgb;
+        // Rain on the outside of the glass, just behind the bump: barely
+        // displaced, showing over what the bump shows.
+        col += waterAt(p, sizePts, px, daylight).rgb - behind.rgb;
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
         let glassCol = onTop.rgb + clamp(col, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
@@ -303,6 +237,38 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
         return vec4(mix(base.rgb, glassCol, edge), base.a);
     }
     return base;
+}
+
+/// What is seen through a cap of clear material (water: eta 1.333, glass:
+/// 1.5) bulging from the window: `a` its base half-width, `rho` how far this
+/// point is from its middle along `axis` (unit, outwards), `contact` the
+/// angle its surface meets the window at. A ray crosses the flat window
+/// undeflected and bends where it leaves the curved surface (Snell), then
+/// travels on to the scene, SCENE_DEPTH behind; Fresnel (Schlick) sends some
+/// back, all of it past the critical angle, showing the room behind the
+/// viewer instead (`roomBase`: the colour around, for its daytime glow).
+fn throughCap(p: vec2<f32>, sizePts: vec2<f32>, rho: f32, a: f32, axis: vec2<f32>, contact: f32,
+              eta: f32, roomBase: vec3<f32>, daylight: f32) -> vec4<f32> {
+    let sphereR = a / sin(contact);
+    let nz = sqrt(max(sphereR * sphereR - rho * rho, 0.0)) / sphereR;
+    // Outward normal of the surface (z: away from the viewer).
+    let normal = normalize(vec3(axis * (rho / sphereR), nz));
+    let cosI = normal.z;
+    let k = 1.0 - eta * eta * (1.0 - cosI * cosI);
+    let f0 = pow((eta - 1.0) / (eta + 1.0), 2.0);
+    var reflect = 1.0;
+    var src = p;
+    if (k > 0.0) {
+        let cosT = sqrt(k);
+        reflect = f0 + (1.0 - f0) * pow(1.0 - cosT, 5.0);
+        let t = eta * vec3(0.0, 0.0, 1.0) - (eta * cosI - cosT) * normal;
+        src = p + t.xy / max(t.z, 0.05) * SCENE_DEPTH;
+    }
+    let seen = scene(src, sizePts);
+    // The room behind the viewer: dark at night; by day lit by the window,
+    // about half as bright as the sky outside.
+    let room = mix(vec3(0.03, 0.035, 0.05), roomBase * 0.55 + vec3(0.03), daylight);
+    return vec4(seen.rgb * (1.0 - reflect) + room * reflect, seen.a);
 }
 
 /// The world behind the window as seen at `p` through the window's outer
@@ -445,33 +411,9 @@ fn waterAt(p: vec2<f32>, sizePts: vec2<f32>, px: f32, daylight: f32) -> vec4<f32
         axis = rel / max(length(rel), 1e-4);
         contact = 0.96;                                   // ~55°: rain on window glass
     }
-    let sphereR = a / sin(contact);
-    let nz = sqrt(max(sphereR * sphereR - rho * rho, 0.0)) / sphereR;
-    // Outward normal of the water surface (z: away from the viewer).
-    let normal = normalize(vec3(axis * (rho / sphereR), nz));
-    // Refract the view ray (0, 0, 1) from water into air.
-    let eta = 1.333;
-    let cosI = normal.z;
-    let k = 1.0 - eta * eta * (1.0 - cosI * cosI);
-    // Fresnel (Schlick) for how much reflects back; all of it past the
-    // critical angle.
-    let f0 = pow((eta - 1.0) / (eta + 1.0), 2.0);
-    var reflect = 1.0;
-    var src = p;
-    if (k > 0.0) {
-        let cosT = sqrt(k);
-        reflect = f0 + (1.0 - f0) * pow(1.0 - cosT, 5.0);
-        let t = eta * vec3(0.0, 0.0, 1.0) - (eta * cosI - cosT) * normal;
-        // Where the ray meets the scene, SCENE_DEPTH points behind the glass.
-        src = p + t.xy / max(t.z, 0.05) * SCENE_DEPTH;
-    }
-    let seen = scene(src, sizePts);
-    let seenA = seen.a;
-    // What reflects back is the room behind the viewer: dark at night; by
-    // day lit by the window, about half as bright as the sky outside.
-    let room = mix(vec3(0.03, 0.035, 0.05), behind.rgb * 0.55 + vec3(0.03), daylight);
-    let col = seen.rgb * (1.0 - reflect) + room * reflect;
-    let alpha = max(seenA, behind.a);
+    let through = throughCap(p, sizePts, rho, a, axis, contact, 1.333, behind.rgb, daylight);
+    let col = through.rgb;
+    let alpha = max(through.a, behind.a);
     let water = vec4(min(col, vec3(1.0)) * alpha, alpha);
     return mix(behind, water, cover);
 }
@@ -487,5 +429,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    return softPills(p, sizePts, pillShadows(p, window, daylight), px, daylight);
+    return softPills(p, sizePts, window, px, daylight);
 }
