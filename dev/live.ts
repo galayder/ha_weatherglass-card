@@ -29,6 +29,11 @@ export interface LiveWeather {
   uvIndex: number;
   /** km */
   visibility: number;
+  /** Cloud cover, %: total and per layer. */
+  cloudCover: number;
+  cloudLow: number;
+  cloudMid: number;
+  cloudHigh: number;
   /** Epoch ms of today's / tomorrow's sunrise and sunset. */
   sunrises: number[];
   sunsets: number[];
@@ -77,8 +82,8 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
   const params = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: "temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index",
-    hourly: "temperature_2m,weather_code,is_day,visibility",
+    current: "temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high",
+    hourly: "temperature_2m,weather_code,is_day,visibility,cloud_cover",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
     timezone: "auto",
     forecast_days: "8",
@@ -99,6 +104,7 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
       datetime: new Date(t).toISOString(),
       condition: condition(d.hourly.weather_code[i], d.hourly.is_day[i] === 1),
       temperature: d.hourly.temperature_2m[i],
+      cloud_coverage: d.hourly.cloud_cover?.[i],
     };
   });
   const daily: ForecastItem[] = d.daily.time.map((t: number, i: number) => ({
@@ -130,6 +136,10 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
     windBearing: d.current.wind_direction_10m,
     uvIndex: d.current.uv_index ?? 0,
     visibility: (d.hourly.visibility?.[nowIndex] ?? 10000) / 1000,
+    cloudCover: d.current.cloud_cover,
+    cloudLow: d.current.cloud_cover_low,
+    cloudMid: d.current.cloud_cover_mid,
+    cloudHigh: d.current.cloud_cover_high,
     sunrises: d.daily.sunrise.map(ms),
     sunsets: d.daily.sunset.map(ms),
     forecasts: { daily, hourly, twice_daily: twice },
@@ -185,6 +195,11 @@ export function liveEntities(w: LiveWeather, entityId: string, now = Date.now())
       wind_speed_unit: "km/h",
       wind_bearing: w.windBearing,
       uv_index: w.uvIndex,
+      cloud_coverage: w.cloudCover,
+      // Per-layer cover: not standard in HA, but the card uses it when present.
+      cloud_coverage_low: w.cloudLow,
+      cloud_coverage_mid: w.cloudMid,
+      cloud_coverage_high: w.cloudHigh,
       precipitation_unit: "mm",
       supported_features: 7,
     }),

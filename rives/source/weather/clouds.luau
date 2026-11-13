@@ -24,6 +24,12 @@ type Clouds = {
     pour: Input<number>,
     snow: Input<number>,
     fog: Input<number>,
+    -- From the provider, when it reports them (-1 otherwise): real cloud
+    -- cover 0..1, high / mid cloud not hidden by low cloud 0..1, and how
+    -- strongly the sky is clearing soon 0..1 (eased).
+    cloudCover: Input<number>,
+    highCloud: Input<number>,
+    clearing: Input<number>,
     wind: Input<number>,
 
     canvas: GPUCanvas?,
@@ -45,6 +51,7 @@ type Clouds = {
     -- included) bend their motion smoothly instead of shearing it.
     rainSlantNow: number,
     snowSlantNow: number,
+    coverNow: number,    -- the cover shown, easing towards cloudCover
     rainTravel: number,  -- seconds of fall along the slanted path
     snowDrift: number,   -- seconds of sideways drift (× each layer's speed)
     -- Counts lightning strikes, so each one gets its own bolt; a strike is a
@@ -57,7 +64,7 @@ type Clouds = {
     skyAngle: number,
 }
 
-local UNIFORM_BYTES = 112
+local UNIFORM_BYTES = 128
 
 -- Clouds are soft, so rendering below device resolution is invisible and
 -- cheap; never go under 1 pixel per point. Up to 3 keeps the moon's edge and
@@ -162,6 +169,12 @@ local function advance(self: Clouds, seconds: number): boolean
     -- daily jump is lost in the evolving clouds.
     self.drift = (self.drift + dt * self.speed) % 86400
     self.time = (self.time + dt) % 600
+    -- The real cloud cover, when reported, eased towards over ~1 s.
+    if self.cloudCover >= 0 then
+        self.coverNow += (math.clamp(self.cloudCover, 0, 1) - self.coverNow) * math.min(1, dt * 3)
+    else
+        self.coverNow = math.clamp(self.coverage, 0, 1)
+    end
     -- Gusts: the wind wavers over time (smooth, from mixed sines), more so
     -- the windier it is.
     local gusty = math.clamp(windMs(self.wind) / 15, 0, 1)
@@ -191,7 +204,12 @@ local function draw(self: Clouds, renderer: Renderer)
     if canvas == nil or pipeline == nil or ubo == nil or bind == nil or canvas.width < 1 then
         return
     end
+    -- The real cloud cover when the provider reports it, eased towards;
+    -- otherwise the condition's typical cover.
     local coverage = math.clamp(self.coverage, 0, 1)
+    if self.cloudCover >= 0 then
+        coverage = self.coverNow
+    end
 
     local s = renderScale(self)
     local data = self.uniforms
@@ -224,6 +242,10 @@ local function draw(self: Clouds, renderer: Renderer)
     buffer.writef32(data, 100, math.clamp(windMs(self.wind) / 15, 0, 1))
     buffer.writef32(data, 104, self.rainTravel)
     buffer.writef32(data, 108, self.snowDrift)
+    buffer.writef32(data, 112, self.highCloud)
+    buffer.writef32(data, 116, math.clamp(self.clearing, 0, 1))
+    buffer.writef32(data, 120, 0)
+    buffer.writef32(data, 124, 0)
     ubo:write(data)
 
     local pass = canvas:beginRenderPass({
@@ -259,6 +281,10 @@ return function(context: Context): Layout<Clouds>
         pour = 0,
         snow = 0,
         fog = 0,
+        cloudCover = -1,
+        highCloud = -1,
+        clearing = 0,
+        coverNow = 0,
         wind = -1,
         canvas = nil,
         pipeline = nil,

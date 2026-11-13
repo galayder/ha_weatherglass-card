@@ -218,8 +218,10 @@ const WEATHER_COND = "0:600-0:601";
 const IS_NIGHT = "0:600-0:602";
 // View-model paths the scene and icons bind to. Both artboards share the
 // scene, so this is switched before each one is built.
-const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630", sun: "0:600-0:638", sunPath: "0:600-0:639", moonPath: "0:600-0:640", fog: "0:600-0:649" };
-const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640", sun: "0:1600-0:1641", sunPath: "0:1600-0:1642", moonPath: "0:1600-0:1643", fog: "0:1600-0:1644" };
+const CARD_VM = { cond: WEATHER_COND, night: IS_NIGHT, wind: "0:600-0:607", moon: "0:600-0:608", tod: "0:600-0:630", sun: "0:600-0:638", sunPath: "0:600-0:639", moonPath: "0:600-0:640", fog: "0:600-0:649",
+  cover: "0:600-0:656", highCloud: "0:600-0:657", clearing: "0:600-0:658" };
+const DETAILS_VM = { cond: "0:1600-0:1601", night: "0:1600-0:1602", wind: "0:1600-0:1606", moon: "0:1600-0:1607", tod: "0:1600-0:1640", sun: "0:1600-0:1641", sunPath: "0:1600-0:1642", moonPath: "0:1600-0:1643", fog: "0:1600-0:1644",
+  cover: "0:1600-0:1645", highCloud: "0:1600-0:1646", clearing: "0:1600-0:1647" };
 let VM = CARD_VM;
 const bindOpacity = (path, converter) =>
   `<DataBindContext sourcePathIds="${path}" propertyKey="18" converterId="${converter}"/>`;
@@ -420,6 +422,13 @@ const clouds = absBox("Clouds", `<ScriptedLayout scriptAssetId="${CLOUDS_SCRIPT}
         ${scriptInput("pour", VM.cond, setConverter.pour)}
         ${scriptInput("snow", VM.cond, setConverter.snow)}
         ${scriptInput("fog", VM.fog, EASE)}
+        <ScriptInputNumber propertyValue="-1" name="cloudCover">
+            <DataBindContext sourcePathIds="${VM.cover}" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="-1" name="highCloud">
+            <DataBindContext sourcePathIds="${VM.highCloud}" propertyKey="243"/>
+        </ScriptInputNumber>
+        ${scriptInput("clearing", VM.clearing, EASE)}
         <ScriptInputNumber propertyValue="0" name="flash" id="${cloudFlashInput}"/>
         ${scriptInput("sunElevation", VM.sun, EASE)}
         ${scriptInput("sunPath", VM.sunPath, EASE)}
@@ -1478,6 +1487,9 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyString name="uvLabel" id="0:637"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
     <ViewModelPropertyNumber name="fogAmount" id="0:649"/>
+    <ViewModelPropertyNumber name="cloudCover" id="0:656"/>
+    <ViewModelPropertyNumber name="highCloud" id="0:657"/>
+    <ViewModelPropertyNumber name="clearing" id="0:658"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -1518,6 +1530,9 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceString propertyValue="UV" viewModelPropertyId="0:637"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:649"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:656"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:657"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:658"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
@@ -1551,6 +1566,9 @@ ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue=
     <ViewModelPropertyEnumCustom enumId="0:820" name="timeOfDay" id="0:1640"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:1641"/>
     <ViewModelPropertyNumber name="fogAmount" id="0:1644"/>
+    <ViewModelPropertyNumber name="cloudCover" id="0:1645"/>
+    <ViewModelPropertyNumber name="highCloud" id="0:1646"/>
+    <ViewModelPropertyNumber name="clearing" id="0:1647"/>
     <ViewModelPropertyNumber name="sunPath" id="0:1642"/>
     <ViewModelPropertyNumber name="moonPath" id="0:1643"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour${i}" id="0:${1610 + i}"/>`).join("\n")}
@@ -1569,6 +1587,9 @@ ${DETAIL_STRINGS.map(([name, n]) => `    <ViewModelPropertyString name="${name}"
         <ViewModelInstanceEnum propertyValue="0:822" viewModelPropertyId="0:1640"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:1641"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1644"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1645"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1646"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1647"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1642"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:1643"/>
 ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${720 + i}" viewModelPropertyId="0:${1610 + i}"/>`).join("\n")}

@@ -26,6 +26,8 @@ export interface ForecastItem {
   templow?: number;
   /** Only in twice-daily forecasts. */
   is_daytime?: boolean;
+  /** Cloud cover, %, where the provider gives it (hourly forecasts often do). */
+  cloud_coverage?: number;
 }
 
 export interface DayValues {
@@ -74,6 +76,20 @@ export interface WeatherValues {
    * so any condition can come with fog.
    */
   fogAmount: number;
+  /** Cloud cover 0..1 from the entity's cloud_coverage, or -1 without it. */
+  cloudCover: number;
+  /**
+   * How much high and mid cloud there is that low cloud doesn't hide, 0..1,
+   * or -1 when the provider doesn't report cloud layers. High cloud stays lit
+   * at sunset and glows; a low deck stays grey.
+   */
+  highCloud: number;
+  /**
+   * 0..1: how strongly the sky is clearing in the next hours (hourly
+   * forecast). A clearing usually means a gap near the horizon, letting low
+   * sun under the cloud deck.
+   */
+  clearing: number;
   conditionLabel: string;
   location: string;
   /** Local time and date at HA's time zone, in its language: "Thu, Nov 12, 7:05 PM". */
@@ -128,6 +144,8 @@ export interface WeatherOptions {
   /** Attribute shown instead of today's high / low, e.g. "humidity". */
   secondaryAttribute?: string;
   now?: Date;
+  /** The hourly forecast, when the entity has one: tells whether the sky is clearing. */
+  hourly?: ForecastItem[];
 }
 
 export function buildWeatherValues(
@@ -155,6 +173,9 @@ export function buildWeatherValues(
     textDarkness: textDarkness(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
     textTint: backgroundColor(toConditionValue(entity?.state), sunElevation(hass, time), fogAmount(entity)),
     fogAmount: fogAmount(entity),
+    cloudCover: cloudCover(entity),
+    highCloud: highCloud(entity),
+    clearing: clearing(entity, options.hourly, options.now ?? new Date()),
     conditionLabel: entity ? hass.formatEntityState(entity) : "",
     location: options.name ?? stringAttr(entity, "friendly_name"),
     dateTime: formatDateTime(options.now ?? new Date(), hass.locale.language, hass.config.time_zone),
@@ -332,6 +353,59 @@ function dateAttr(entity: HassEntity | undefined, attribute: string): Date | und
   const value = entity?.attributes[attribute];
   const date = typeof value === "string" ? new Date(value) : undefined;
   return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
+
+function percentAttr(entity: HassEntity | undefined, name: string): number | undefined {
+  const v = entity?.attributes[name];
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) / 100 : undefined;
+}
+
+function cloudCover(entity: HassEntity | undefined): number {
+  return percentAttr(entity, "cloud_coverage") ?? -1;
+}
+
+/**
+ * High and mid cloud not hidden behind low cloud. Uses per-layer cover
+ * (cloud_coverage_low / _mid / _high) when present — not standard in HA, but
+ * some setups (and the dev preview) provide it.
+ */
+function highCloud(entity: HassEntity | undefined): number {
+  const low = percentAttr(entity, "cloud_coverage_low");
+  const mid = percentAttr(entity, "cloud_coverage_mid");
+  const high = percentAttr(entity, "cloud_coverage_high");
+  if (low === undefined || mid === undefined || high === undefined) return -1;
+  // From the ground you see the base of the lowest layer: a layer only shows
+  // (and glows) where the layers below leave gaps. High cloud stays sunlit
+  // longest and glows most; a mid deck glows less, the more solid it is
+  // (thick altostratus stays grey); a low deck hides both.
+  const visibleHigh = high * (1 - mid) * (1 - low);
+  const visibleMid = mid * (1 - low) * 0.5 * (1 - 0.6 * mid);
+  return Math.round(Math.min(1, visibleHigh + visibleMid) * 1000) / 1000;
+}
+
+const CLEAR_CONDITIONS = new Set(["sunny", "clear-night", "partlycloudy"]);
+
+/** How strongly the sky clears in the coming ~3 hours, 0..1. */
+function clearing(entity: HassEntity | undefined, hourly: ForecastItem[] | undefined, now: Date): number {
+  const soon = (hourly ?? []).filter((item) => {
+    const t = Date.parse(item.datetime) - now.getTime();
+    return t > 0 && t <= 3.5 * 3_600_000;
+  });
+  if (!soon.length) return 0;
+  // Only an imminent clearing puts the deck's edge near the horizon now: a
+  // drop in cover an hour away counts fully, two hours away 60 %, three 30 %.
+  const weight = (item: ForecastItem) => {
+    const hours = (Date.parse(item.datetime) - now.getTime()) / 3_600_000;
+    return Math.max(0, Math.min(1, 1.4 - 0.37 * hours));
+  };
+  const nowCover = cloudCover(entity);
+  const withCover = soon.filter((i) => typeof i.cloud_coverage === "number");
+  if (nowCover >= 0 && withCover.length) {
+    const drop = Math.max(...withCover.map((i) => (nowCover - i.cloud_coverage! / 100) * weight(i)));
+    return Math.round(Math.min(1, Math.max(0, (drop - 0.1) / 0.5)) * 1000) / 1000;
+  }
+  const clearSoon = Math.max(0, ...soon.map((i) => (i.condition && CLEAR_CONDITIONS.has(i.condition) ? weight(i) : 0)));
+  return Math.round(clearSoon * 0.7 * 1000) / 1000;
 }
 
 /** Visibility (km) at or under which it's full fog, and from which there's none. */

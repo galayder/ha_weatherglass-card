@@ -63,6 +63,12 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.forecastReceived = items !== undefined;
     this.requestSync();
   });
+  /** The hourly forecast too (when the card shows another type): tells whether the sky is clearing. */
+  private hourly?: ForecastItem[];
+  private readonly hourlySubscription = new ForecastSubscription((items) => {
+    this.hourly = items;
+    this.requestSync();
+  });
   private syncGeneration = 0;
   /** Pill rim highlight colour / blur eases between styles as the light changes. */
   private rimShown?: RimStyle;
@@ -171,6 +177,8 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     if (!this.isConnected) return;
     // Also needed with the forecast row hidden: today's high / low comes from it.
     this.forecastSubscription.update(this.hass, this.config?.entity, this.forecastType());
+    // No second subscription when the card already shows the hourly forecast.
+    this.hourlySubscription.update(this.hass, this.forecastType() === "hourly" ? undefined : this.config?.entity, "hourly");
   }
 
   /** Refreshes the time and date line on each new minute. */
@@ -196,6 +204,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.rimFade.stop();
     window.clearTimeout(this.clockTimer);
     this.forecastSubscription.close();
+    this.hourlySubscription.close();
     this.reveal.reset();
   }
 
@@ -227,6 +236,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
       forecastType: this.forecastType(),
       roundTemperature: config.round_temperature,
       secondaryAttribute: config.secondary_info_attribute,
+      hourly: this.forecastType() === "hourly" ? this.forecast : this.hourly,
     });
 
     const tiles = buildDetailsValues(hass, config.entity, undefined, { name: config.name });
@@ -262,6 +272,9 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
     this.setVmNumber("fogAmount", v.fogAmount);
+    this.setVmNumber("cloudCover", v.cloudCover);
+    this.setVmNumber("highCloud", v.highCloud);
+    this.setVmNumber("clearing", v.clearing);
     this.easeInk({ darkness: v.textDarkness, tint: v.textTint });
     this.writePillLight(v);
     v.days.forEach((day, i) => {

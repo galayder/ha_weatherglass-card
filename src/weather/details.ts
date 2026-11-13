@@ -42,7 +42,7 @@ export function buildDetailsValues(
   options: WeatherOptions = {},
 ): DetailsValues {
   const entity = hass.states[entityId];
-  const base = buildWeatherValues(hass, entityId, undefined, { ...options, forecastType: "hourly" });
+  const base = buildWeatherValues(hass, entityId, undefined, { ...options, forecastType: "hourly", hourly: hourly ?? undefined });
   const now = options.now ?? new Date();
   const bearing = numberAttr(entity, "wind_bearing");
   const humidity = numberAttr(entity, "humidity");

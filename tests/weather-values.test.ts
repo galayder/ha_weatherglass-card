@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { buildWeatherValues, toConditionValue } from "../src/weather/values";
 import type { HassEntity, HomeAssistant } from "../src/types";
 
@@ -363,4 +363,50 @@ test("local time and date in the location's time zone and language", () => {
   expect(kyiv).toMatch(/Nov/);
   expect(make("uk", "Europe/Kyiv")).toMatch(/19:05/);
   expect(make("en", "America/Los_Angeles")).toMatch(/9:05/);
+});
+
+// The sky's real cloud amount, height and clearing drive how sunset light
+// reaches the clouds.
+describe("sky light data", () => {
+  const entity = (attributes: Record<string, unknown>, state = "cloudy") =>
+    fakeHass({ "weather.forecast_home": { state, attributes: { temperature: 3, ...attributes } } });
+
+  test("cloud cover comes from cloud_coverage, unknown without it", () => {
+    expect(buildWeatherValues(entity({ cloud_coverage: 87 }), "weather.forecast_home", undefined).cloudCover).toBeCloseTo(0.87);
+    expect(buildWeatherValues(entity({}), "weather.forecast_home", undefined).cloudCover).toBe(-1);
+  });
+
+  test("high cloud is the share of high and mid cloud that low cloud doesn't hide", () => {
+    const high = buildWeatherValues(entity({ cloud_coverage: 95, cloud_coverage_low: 5, cloud_coverage_mid: 30, cloud_coverage_high: 90 }),
+      "weather.forecast_home", undefined).highCloud;
+    const low = buildWeatherValues(entity({ cloud_coverage: 95, cloud_coverage_low: 95, cloud_coverage_mid: 10, cloud_coverage_high: 0 }),
+      "weather.forecast_home", undefined).highCloud;
+    expect(high).toBeGreaterThan(0.6);
+    expect(low).toBeLessThan(0.1);
+    expect(buildWeatherValues(entity({ cloud_coverage: 95 }), "weather.forecast_home", undefined).highCloud).toBe(-1);
+  });
+
+  test("clearing: the hourly forecast thins out soon", () => {
+    const now = new Date("2026-11-13T15:00:00Z");
+    const hour = (h: number, extra: Record<string, unknown>) => ({ datetime: new Date(now.getTime() + h * 3_600_000).toISOString(), ...extra });
+    const clearing = (attributes: Record<string, unknown>, hourly: Record<string, unknown>[]) =>
+      buildWeatherValues(entity(attributes), "weather.forecast_home", undefined, { now, hourly: hourly as never }).clearing;
+    // By cover: 95 % now, 30 % in two hours.
+    expect(clearing({ cloud_coverage: 95 }, [hour(1, { cloud_coverage: 80 }), hour(2, { cloud_coverage: 30 })])).toBeGreaterThan(0.5);
+    // Staying overcast.
+    expect(clearing({ cloud_coverage: 95 }, [hour(1, { cloud_coverage: 95 }), hour(2, { cloud_coverage: 98 })])).toBe(0);
+    // By condition when there's no cover: sunny next.
+    expect(clearing({}, [hour(1, { condition: "partlycloudy" }), hour(2, { condition: "sunny" })])).toBeGreaterThan(0.3);
+    expect(clearing({}, [])).toBe(0);
+  });
+});
+
+test("sky light: a solid mid deck hides the high cloud above it; only an imminent clearing counts", () => {
+  const now = new Date("2026-11-13T16:30:00Z");
+  const hour = (h: number, cover: number) => ({ datetime: new Date(now.getTime() + h * 3_600_000).toISOString(), cloud_coverage: cover });
+  const v = buildWeatherValues(fakeHass({ "weather.forecast_home": { state: "cloudy", attributes: {
+    temperature: 3, cloud_coverage: 100, cloud_coverage_low: 21, cloud_coverage_mid: 100, cloud_coverage_high: 79 } } }),
+  "weather.forecast_home", undefined, { now, hourly: [hour(0.5, 100), hour(1.5, 98), hour(2.5, 76), hour(3.5, 3)] as never });
+  expect(v.highCloud).toBeLessThan(0.25);   // Poliana, 13 Nov: a grey altostratus sunset
+  expect(v.clearing).toBeLessThan(0.3);     // it clears, but not for a few hours
 });

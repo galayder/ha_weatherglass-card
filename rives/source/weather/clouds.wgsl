@@ -38,6 +38,9 @@ struct U {
     // x: snow's slant (wind speed / its much slower fall); y: gustiness 0..1
     // z: rain travel (s of fall along its path), w: snow drift (s sideways)
     g: vec4<f32>,
+    // x: high / mid cloud not hidden by low cloud 0..1 (-1 unknown),
+    // y: how strongly the sky is clearing soon 0..1
+    h: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -725,13 +728,28 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // ---- cloud colours ----------------------------------------------------------
     let warm = mix(vec3(1.0, 0.80, 0.64), vec3(1.0, 0.56, 0.32), evening / max(morning + evening, 0.001));
     var sunCol = mix(mix(vec3(1.0, 0.98, 0.94), vec3(0.74, 0.80, 0.94), night), vec3(0.76, 0.79, 0.84), darkness * 0.6);
-    // Warm low sun only reaches clouds through gaps: a partly cloudy sunset
-    // glows, an overcast one stays grey.
-    let gaps = 1.0 - smoothstep(0.5, 0.88, coverage);
+    // How much warm low sunlight reaches the clouds at sunset:
+    // - through gaps in broken cloud (a partly cloudy sunset glows);
+    // - on high / mid cloud, which stays lit from below while low cloud and
+    //   the ground are already in shade (an overcast of high cloud glows);
+    // - under the deck, when a gap near the horizon lets the low sun in —
+    //   likely when the sky is about to clear.
+    // A low, unbroken deck with nothing clearing stays grey.
+    let holes = 1.0 - smoothstep(0.5, 0.88, coverage);
+    let upper = max(u.h.x, 0.0) * 0.95;
+    let under = clamp(u.h.y, 0.0, 1.0) * 0.9;
+    let gaps = max(holes, max(upper, under));
     sunCol = mix(sunCol, warm, twilight * 0.85 * (1.0 - darkness * 0.5) * gaps);
     // Under an overcast at dusk the deck is lit only by the fading, bluish
     // skylight: cool blue-grey.
     let duskOvercast = twilight * (1.0 - gaps);
+    // A deck lit from below: when high cloud is showing or a gap near the
+    // horizon lets the low sun under the clouds, their undersides catch warm
+    // light directly (not through the cloud), strongest towards the sun.
+    let underlight = twilight * max(upper, under) * (1.0 - darkness * 0.6);
+    let towardSun = 0.45 + 0.55 * exp(-length(p - sunPos) / (size.x * 0.7));
+    let glowCol = mix(warm, vec3(1.0, 0.55, 0.45), smoothstep(1.0, -4.0, elevation) * 0.6);
+    let underGlow = underlight * towardSun;
     sunCol = mix(sunCol, vec3(0.62, 0.68, 0.80), duskOvercast * 0.8);
     // Clouds at night are lit by the moon: dim on a moonless night.
     sunCol *= mix(1.0, 0.55 + 0.45 * illum, night);
@@ -755,7 +773,8 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // Cloud right in front of the sun glows with the light coming through it
     // (and thin cloud lets the disc show), instead of darkening it to a ring.
     let sunHalo = exp(-length(p - sunPos) / 34.0) * sunVis * (1.0 - darkness * 0.6);
-    let farRgb = mix(mix(shadowCol, sunCol, 0.65), min(sunCol * 1.2, vec3(1.0)), sunHalo) + flashCol * flash * 0.25;
+    var farRgb = mix(mix(shadowCol, sunCol, 0.65), min(sunCol * 1.2, vec3(1.0)), sunHalo) + flashCol * flash * 0.25;
+    farRgb = mix(farRgb, glowCol * 0.9, underGlow * 0.6);
     let farA = smoothstep(0.0, 0.9, farD) * 0.5 * (1.0 - 0.6 * sunHalo);
 
     // ---- near layer: soft heaps lit towards the sun / moon ----------------------
@@ -789,6 +808,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         rgb += flashCol * flash * (0.10 + 0.40 * d) * (0.6 + 0.4 * (1.0 - lit));
         rgb = mix(rgb, min(sunCol * 1.2, vec3(1.0)), sunHalo * (1.0 - 0.5 * d));
         let a = smoothstep(0.0, 0.75, d) * mix(0.93, 0.97, max(darkness, night)) * (1.0 - 0.5 * sunHalo * (1.0 - d));
+        rgb = mix(rgb, glowCol * (0.75 + 0.25 * (1.0 - d)), underGlow * 0.7);
         near = vec4(min(rgb, vec3(1.0)) * a, a);
     }
 

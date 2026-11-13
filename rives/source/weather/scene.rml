@@ -1462,6 +1462,15 @@
         <ScriptInputNumber propertyValue="0" name="fog">
             <DataBindContext sourcePathIds="0:600-0:649" propertyKey="243" converterId="0:2000"/>
         </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="-1" name="cloudCover">
+            <DataBindContext sourcePathIds="0:600-0:656" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="-1" name="highCloud">
+            <DataBindContext sourcePathIds="0:600-0:657" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="clearing">
+            <DataBindContext sourcePathIds="0:600-0:658" propertyKey="243" converterId="0:2000"/>
+        </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="flash" id="0:2788"/>
         <ScriptInputNumber propertyValue="0" name="sunElevation">
             <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="0:2000"/>
@@ -4352,6 +4361,15 @@
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="fog">
             <DataBindContext sourcePathIds="0:1600-0:1644" propertyKey="243" converterId="0:2000"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="-1" name="cloudCover">
+            <DataBindContext sourcePathIds="0:1600-0:1645" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="-1" name="highCloud">
+            <DataBindContext sourcePathIds="0:1600-0:1646" propertyKey="243"/>
+        </ScriptInputNumber>
+        <ScriptInputNumber propertyValue="0" name="clearing">
+            <DataBindContext sourcePathIds="0:1600-0:1647" propertyKey="243" converterId="0:2000"/>
         </ScriptInputNumber>
         <ScriptInputNumber propertyValue="0" name="flash" id="0:3992"/>
         <ScriptInputNumber propertyValue="0" name="sunElevation">
@@ -9130,6 +9148,9 @@
     <ViewModelPropertyString name="uvLabel" id="0:637"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:638"/>
     <ViewModelPropertyNumber name="fogAmount" id="0:649"/>
+    <ViewModelPropertyNumber name="cloudCover" id="0:656"/>
+    <ViewModelPropertyNumber name="highCloud" id="0:657"/>
+    <ViewModelPropertyNumber name="clearing" id="0:658"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -9180,6 +9201,9 @@
         <ViewModelInstanceString propertyValue="UV" viewModelPropertyId="0:637"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:638"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:649"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:656"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:657"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:658"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>
@@ -9223,6 +9247,9 @@
     <ViewModelPropertyEnumCustom enumId="0:820" name="timeOfDay" id="0:1640"/>
     <ViewModelPropertyNumber name="sunElevation" id="0:1641"/>
     <ViewModelPropertyNumber name="fogAmount" id="0:1644"/>
+    <ViewModelPropertyNumber name="cloudCover" id="0:1645"/>
+    <ViewModelPropertyNumber name="highCloud" id="0:1646"/>
+    <ViewModelPropertyNumber name="clearing" id="0:1647"/>
     <ViewModelPropertyNumber name="sunPath" id="0:1642"/>
     <ViewModelPropertyNumber name="moonPath" id="0:1643"/>
     <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="hour1" id="0:1611"/>
@@ -9260,6 +9287,9 @@
         <ViewModelInstanceEnum propertyValue="0:822" viewModelPropertyId="0:1640"/>
         <ViewModelInstanceNumber propertyValue="35" viewModelPropertyId="0:1641"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1644"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1645"/>
+        <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:1646"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:1647"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:1642"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:1643"/>
         <ViewModelInstanceViewModel propertyValue="0:721" viewModelPropertyId="0:1611"/>

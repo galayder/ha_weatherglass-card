@@ -172,7 +172,7 @@ async function fullCardData(vite, hass, entityId, daily, hourly) {
   const { inkColors } = await vite.ssrLoadModule("/src/weather/ink.ts");
   const { rimStyle } = await vite.ssrLoadModule("/src/weather/rim-light.ts");
   const { pillLightDirections } = await vite.ssrLoadModule("/src/weather/pill-light.ts");
-  const v = buildWeatherValues(hass, entityId, daily);
+  const v = buildWeatherValues(hass, entityId, daily, { hourly });
   const t = buildDetailsValues(hass, entityId, hourly ?? daily);
   const hex = (n) => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
   const ink = inkColors({ darkness: v.textDarkness, tint: v.textTint });
@@ -184,6 +184,7 @@ async function fullCardData(vite, hass, entityId, daily, hourly) {
     ...cardData(v),
     `timeOfDay=${v.timeOfDay}`, `sunElevation=${v.sunElevation}`, `sunPath=${v.sunPath}`, `moonPath=${v.moonPath}`,
     `fogAmount=${v.fogAmount}`, "showDetails=true",
+    `cloudCover=${v.cloudCover}`, `highCloud=${v.highCloud}`, `clearing=${v.clearing}`,
     `textColor=${hex(ink.text)}`, `textMuted=${hex(ink.muted)}`, `textHalo=${hex(ink.halo)}`,
     ...clockData(hass.locale.language, hass.config.time_zone),
     `windValue=${t.wind.value}`, `windBearing=${t.wind.bearing}`, `humidityValue=${t.humidity.value}`,
