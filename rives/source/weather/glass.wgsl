@@ -182,14 +182,14 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Glass pills: each pill is a convex bump in the window glass itself, the
-// same pane the rain sits on, shaped like a capsule with a rounded cross-
-// section. Light goes through it exactly as through a raindrop (glass,
-// n = 1.5, instead of water): the bump is a little lens showing an inverted
-// view of the scene, the ground in its upper part and the sky below, and
-// near its edges, where its surface turns steep, the room behind the viewer
-// is reflected (Fresnel), outlining it. Rain on the outside of the glass
-// still shows over it. The pill's icon and text lie on top, crisp.
+// ---- frosted glass pills -----------------------------------------------------------
+// Each pill is a piece of frosted glass lying on the window: a capsule-shaped
+// lens (it bends what's behind it towards its edges, with a little colour
+// fringing) whose roughened surface scatters the light passing through. That
+// blurs what's behind by its distance from the glass (the far-off world much
+// more than the drops on the window), lifts it a little and mutes its colour,
+// with a fine grain. The polished edge still catches a single thin specular
+// rim. The pill's icon and text lie on top, crisp.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -200,12 +200,7 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
 }
 
-const GLASS_ETA = 1.5;
-// The angle the bump's surface meets the flat pane at its edge (radians,
-// about 17°): a low, pressed bump, a gentle lens rather than a glass rod.
-const BUMP_CONTACT = 0.3;
-
-fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
+fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
     let count = i32(u.pillMeta.x);
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
@@ -220,20 +215,51 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
             continue;
         }
         let e = 0.5;
-        let axis = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
-                                  pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        // A capsule's cross-section: distance from its middle line.
-        let a = r.w * 0.5;
-        let rho = clamp(a + d, 0.0, a);
-        let behind = world(p, sizePts);
-        var col = throughCap(p, sizePts, rho, a, axis, BUMP_CONTACT, GLASS_ETA, behind.rgb, daylight).rgb;
-        // Rain on the outside of the glass, just behind the bump: barely
-        // displaced, showing over what the bump shows.
-        col += waterAt(p, sizePts, px, daylight).rgb - behind.rgb;
+        let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
+                               pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
+        // Height of the lens: a dome across the pill's half height.
+        let depthIn = clamp(-d / (r.w * 0.5), 0.0, 1.0);    // 0 at the rim, 1 in the middle
+        let slope = 1.0 - depthIn;                           // steepest at the rim
+        let bend = pow(slope, 2.2) * 10.0;
+        let fringe = pow(slope, 4.0) * 1.2;
+        // What's behind the pill (the wet world) is bent; the pill's own icon
+        // and text lie on top of it and are not (the print layer has nothing
+        // else under a pill).
+        let q = p + n * bend;
+        // Frosted: the rough surface scatters what comes through, blurring it
+        // by how far it is behind the glass. The world is far away, so it is
+        // strongly diffused; the drops on the window are just behind the glass
+        // and stay recognisable, only softened.
+        var blurred = vec3(0.0);
+        let RADIUS = 7.0;
+        for (var k = 0; k < 12; k++) {
+            // Vogel spiral: even coverage of the disc with few taps.
+            let fk = f32(k) + 0.5;
+            let ang = fk * 2.39996;
+            let rad = sqrt(fk / 12.0) * RADIUS;
+            let o = vec2(cos(ang), sin(ang)) * rad;
+            blurred += world(q + o + n * fringe * (fract(fk * 0.5) * 2.0 - 1.0), sizePts).rgb;
+        }
+        blurred /= 12.0;
+        let wet = waterAt(q, sizePts, px, daylight).rgb - world(q, sizePts).rgb;
+        var col = blurred + wet * 0.5;
+        // Scattered light lifts the glass a little and mutes its colour
+        // (milky), with a fine grain from the roughened surface.
+        let grey = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(col, vec3(grey), 0.18) * 0.94 + vec3(0.075);
+        let grain = (hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.025;
+        col = col + vec3(grain);
+        // One thin specular rim, brightest facing the light, an echo opposite.
+        let toLight = normalize(vec2(-0.55, -0.83));
+        let facing = dot(n, toLight);
+        let rimLine = exp(d / 0.9);                          // d <= 0: 1 at the rim
+        let spec = rimLine * (pow(max(facing, 0.0), 1.5) * 0.85 + pow(max(-facing, 0.0), 2.0) * 0.35 + 0.08)
+                 * mix(0.55, 1.0, daylight);
+        col = col + vec3(1.0) * spec;
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
-        let glassCol = onTop.rgb + clamp(col, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
-        let edge = 1.0 - smoothstep(-px * 0.5, px * 0.5, d);
+        let glassCol = onTop.rgb + min(col, vec3(1.0)) * (1.0 - onTop.a);
+        let edge = 1.0 - smoothstep(-px, px, d);
         return vec4(mix(base.rgb, glassCol, edge), base.a);
     }
     return base;
@@ -429,5 +455,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    return softPills(p, sizePts, window, px, daylight);
+    return liquidGlass(p, sizePts, window, px, daylight);
 }
