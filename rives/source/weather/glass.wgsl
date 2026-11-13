@@ -56,7 +56,7 @@ struct U {
 const DROP_REACH: f32 = 18.0;
 // How far behind the glass the scene is (points): sets how wide a view each
 // drop takes in, and so how small and inverted its image is.
-const SCENE_DEPTH: f32 = 200.0;
+const SCENE_DEPTH: f32 = 700.0;
 const SEG_REACH: f32 = 14.0;
 
 @vertex
@@ -90,6 +90,21 @@ fn smin(a: f32, b: f32, k: f32) -> f32 {
 fn world(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
     let uv = clamp(p / sizePts, vec2(0.0), vec2(1.0)) * u.c.xy;
     return textureSampleLevel(worldTex, sceneSamp, uv, 0.0);
+}
+
+/// The scene as a drop sees it, beyond the card's edges too: a drop is a
+/// tiny wide-angle lens showing an inverted view, so most of it looks well
+/// outside the card. Below the card the ground begins (a dark shade of the
+/// horizon's colour); above it the sky carries on, brightening towards the
+/// zenith. That is what gives a real drop its dark upper part (the ground,
+/// upside down) and bright lower part (the sky), even against a flat sky.
+fn scene(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
+    let s = world(p, sizePts);
+    let horizon = sizePts.y + 12.0;
+    let ground = smoothstep(horizon - 14.0, horizon + 30.0, p.y);
+    let groundCol = s.rgb * vec3(0.4, 0.4, 0.42);
+    let zenith = 1.0 + 0.18 * smoothstep(0.0, -120.0, p.y);
+    return vec4(mix(min(s.rgb * zenith, vec3(1.0)), groundCol, ground), s.a);
 }
 
 fn face(p: vec2<f32>, sizePts: vec2<f32>) -> vec4<f32> {
@@ -165,14 +180,17 @@ fn firstSeg(x: f32, count: i32) -> i32 {
 }
 
 // ---- glass pills -------------------------------------------------------------------
-// Soft-UI pills. Each pill is a slightly raised, solid matte surface in
-// the colour of the sky behind it, designed like a neumorphic control:
+// Soft-UI pills. Each pill is a slightly raised piece of clear glass,
+// designed like a neumorphic control:
 // - it sits on a soft shadow that falls away from the light, tinted with
 //   the colour behind it (a deeper shade of the sky, never grey), and is
 //   answered on the light side by a much fainter highlight, so it reads as
 //   raised rather than glowing;
-// - its face is a touch lighter than the sky and gently graded, lighter
-//   towards the light;
+// - its face shows the sky (and the rain) sharply, bent strongly towards
+//   its curved edges like a lens (with a faint rainbow fringe), gently
+//   graded lighter towards the light;
+// - the light it focuses forms caustics: a bright crescent along its far
+//   inner edge, and a bright band inside its shadow on the card;
 // - a one-point hairline defines its edge: bright where it faces the light,
 //   fading out on the far side.
 // The pill's icon and text lie on top, crisp. Light comes from the upper left.
@@ -192,6 +210,12 @@ const SHADOW_BLUR = 7.0;     // points of soft edge
 const HIGHLIGHT_OFFSET = 2.0;
 const HIGHLIGHT_BLUR = 5.0;
 
+/// A thin line `w` points wide centred on distance `at`.
+fn line(d: f32, at: f32, w: f32) -> f32 {
+    let x = (d - at) / w;
+    return exp(-x * x);
+}
+
 /// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
 fn soft(d: f32, blur: f32) -> f32 {
     let t = clamp(1.0 - (d + blur * 0.35) / blur, 0.0, 1.0);
@@ -203,6 +227,7 @@ fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
     let toLight = normalize(TO_LIGHT);
     var shadow = 0.0;
     var highlight = 0.0;
+    var caustic = 0.0;
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
             break;
@@ -213,12 +238,18 @@ fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
         }
         shadow = max(shadow, soft(pillDist(p + toLight * SHADOW_OFFSET, r), SHADOW_BLUR));
         highlight = max(highlight, soft(pillDist(p - toLight * HIGHLIGHT_OFFSET, r), HIGHLIGHT_BLUR));
+        // Caustic: the dome focuses the light passing through it into a
+        // bright band inside its shadow, following its shape, strongest
+        // furthest from the light.
+        let ds = pillDist(p + toLight * SHADOW_OFFSET * 1.4, r);
+        caustic = max(caustic, line(ds, -r.w * 0.18, 1.6) * smoothstep(0.5, 2.5, pillDist(p, r)));
     }
     // The shadow deepens the colour beneath (keeping, even enriching, its
     // hue); the highlight is only a whisper, and fades out at night.
     let deep = base.rgb * base.rgb;
     var col = mix(base.rgb, deep, shadow * mix(0.55, 0.42, daylight));
     col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.03, 0.12, daylight));
+    col = col + (base.rgb * 0.5 + vec3(0.5)) * caustic * smoothstep(0.0, 0.35, shadow) * mix(0.1, 0.45, daylight);
     return vec4(col, base.a);
 }
 
@@ -240,23 +271,22 @@ fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayligh
         let e = 0.5;
         let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
                                pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        // A solid matte surface in the colour of the sky behind it: the
-        // world averaged over the pill's own area, so it is one even colour
-        // (rain behind it is hidden, not seen through).
+        // Clear glass: the world (and the rain on the window) seen sharply
+        // through it, bent towards the edges where the slightly domed glass
+        // curves down, like a lens.
         let half = r.zw * 0.5;
-        let centre = r.xy + half;
-        var col = vec3(0.0);
-        for (var k = 0; k < 12; k++) {
-            let fk = f32(k) + 0.5;
-            let ang = fk * 2.39996;
-            let rad = sqrt(fk / 12.0);
-            col += world(centre + vec2(cos(ang) * half.x, sin(ang) * half.y) * rad, sizePts).rgb;
-        }
-        col /= 12.0;
-        // A touch lighter than what's around it, slightly muted.
-        let grey = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(grey), 0.1);
-        col = col + (vec3(1.0) - col) * mix(0.06, 0.12, daylight);
+        let depthIn = clamp(-d / half.y, 0.0, 1.0);          // 0 at the edge, 1 in the middle
+        let bend = n * pow(1.0 - depthIn, 1.7) * 11.0;
+        let q = p + bend;
+        var col = waterAt(q, sizePts, px, daylight).rgb;
+        // Dispersion: red bends a little less, blue a little more, so the
+        // strongly bent edge picks up a faint rainbow fringe.
+        let mid = world(q, sizePts).rgb;
+        col.r += world(p + bend * 0.9, sizePts).r - mid.r;
+        col.b += world(p + bend * 1.1, sizePts).b - mid.b;
+        // Caustic: light gathered by the dome along its far inner edge.
+        let facingL = dot(n, toLight);
+        col = col + vec3(1.0) * line(d, -2.6, 1.3) * max(-facingL, 0.0) * mix(0.08, 0.3, daylight);
         // Graded across the face: lighter towards the light.
         let along = clamp(dot((p - (r.xy + half)) / vec2(half.x, half.y * 1.6), toLight), -1.0, 1.0);
         col = col * (1.0 + along * 0.05) + vec3(along * 0.025 * daylight);
@@ -435,11 +465,11 @@ fn waterAt(p: vec2<f32>, sizePts: vec2<f32>, px: f32, daylight: f32) -> vec4<f32
         // Where the ray meets the scene, SCENE_DEPTH points behind the glass.
         src = p + t.xy / max(t.z, 0.05) * SCENE_DEPTH;
     }
-    let seen = world(src, sizePts);
+    let seen = scene(src, sizePts);
     let seenA = seen.a;
-    // What reflects back is the room behind the viewer: dim, a little brighter
-    // by day.
-    let room = mix(vec3(0.03, 0.035, 0.05), vec3(0.16, 0.17, 0.19), daylight);
+    // What reflects back is the room behind the viewer: dark at night; by
+    // day lit by the window, about half as bright as the sky outside.
+    let room = mix(vec3(0.03, 0.035, 0.05), behind.rgb * 0.55 + vec3(0.03), daylight);
     let col = seen.rgb * (1.0 - reflect) + room * reflect;
     let alpha = max(seenA, behind.a);
     let water = vec4(min(col, vec3(1.0)) * alpha, alpha);
