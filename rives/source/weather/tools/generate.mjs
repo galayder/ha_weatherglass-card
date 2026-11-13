@@ -325,10 +325,14 @@ function buildScene(sceneId = id()) {
 // sun's elevation, so the sky moves smoothly through the day.
 const SKIES = {
   day: { clear: ["FF2F74C8", "FF86B9EC"], grey: ["FF66778A", "FF9AA6B3"], storm: ["FF36414E", "FF5A6571"], fog: ["FF7E8891", "FFB3BAC1"] },
-  morningGold: { clear: ["FF5A86C0", "FFF7C3A2"], grey: ["FF68707E", "FFB4A2A0"], storm: ["FF363C48", "FF6A6062"], fog: ["FF8C8E94", "FFC6BABA"] },
-  eveningGold: { clear: ["FF5C6496", "FFFF9550"], grey: ["FF6E6676", "FFD08F64"], storm: ["FF3E3842", "FF84604A"], fog: ["FF948A86", "FFDDAA80"] },
-  // Blue hour: a deep, saturated blue overhead fading to soft lavender low down.
-  blue: { clear: ["FF142B6E", "FF7A78B8"], grey: ["FF26324E", "FF5E6080"], storm: ["FF1A2030", "FF3A3C50"], fog: ["FF384260", "FF6C6E8A"] },
+  // Under an overcast (grey, storm, fog) the low sun can't reach the sky you
+  // see: no sunset colours, just greys getting darker as the light fades
+  // (with the faintest warmth low down). Clear skies keep the glow.
+  morningGold: { clear: ["FF5A86C0", "FFF7C3A2"], grey: ["FF5E636C", "FF8C8C90"], storm: ["FF33363D", "FF55565B"], fog: ["FF7C7F85", "FFA4A4A6"] },
+  eveningGold: { clear: ["FF5C6496", "FFFF9550"], grey: ["FF5A5D64", "FF8E8A87"], storm: ["FF323439", "FF56544F"], fog: ["FF7A7C80", "FFA6A29E"] },
+  // Blue hour: a deep, saturated blue overhead fading to soft lavender low
+  // down when clear; slate greys under cloud.
+  blue: { clear: ["FF142B6E", "FF7A78B8"], grey: ["FF2A2F3A", "FF4A4E57"], storm: ["FF1B1E25", "FF31343B"], fog: ["FF383C44", "FF575A61"] },
   night: { clear: ["FF0A1430", "FF263B66"], grey: ["FF1C2431", "FF343F4E"], storm: ["FF11161D", "FF262E38"], fog: ["FF262C34", "FF414851"] },
 };
 const skySet = (label, palette) =>

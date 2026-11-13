@@ -1545,8 +1545,8 @@
         name="Sky grey Blue Hour Style" id="0:2770"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF26324E" position="0"/>
-        <GradientStop colorValue="FF5E6080" position="1"/>
+        <GradientStop colorValue="FF2A2F3A" position="0"/>
+        <GradientStop colorValue="FF4A4E57" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2772" name="Sky storm Blue Hour" id="0:2771">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1555,8 +1555,8 @@
         name="Sky storm Blue Hour Style" id="0:2772"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF1A2030" position="0"/>
-        <GradientStop colorValue="FF3A3C50" position="1"/>
+        <GradientStop colorValue="FF1B1E25" position="0"/>
+        <GradientStop colorValue="FF31343B" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2774" name="Sky fog Blue Hour" id="0:2773">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1565,8 +1565,8 @@
         name="Sky fog Blue Hour Style" id="0:2774"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF384260" position="0"/>
-        <GradientStop colorValue="FF6C6E8A" position="1"/>
+        <GradientStop colorValue="FF383C44" position="0"/>
+        <GradientStop colorValue="FF575A61" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node>
     <Node  name="Golden Hour Sky" id="0:2766">
@@ -1588,8 +1588,8 @@
         name="Sky grey Morning Gold Style" id="0:2751"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF68707E" position="0"/>
-        <GradientStop colorValue="FFB4A2A0" position="1"/>
+        <GradientStop colorValue="FF5E636C" position="0"/>
+        <GradientStop colorValue="FF8C8C90" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2753" name="Sky storm Morning Gold" id="0:2752">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1598,8 +1598,8 @@
         name="Sky storm Morning Gold Style" id="0:2753"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF363C48" position="0"/>
-        <GradientStop colorValue="FF6A6062" position="1"/>
+        <GradientStop colorValue="FF33363D" position="0"/>
+        <GradientStop colorValue="FF55565B" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2755" name="Sky fog Morning Gold" id="0:2754">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1608,8 +1608,8 @@
         name="Sky fog Morning Gold Style" id="0:2755"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF8C8E94" position="0"/>
-        <GradientStop colorValue="FFC6BABA" position="1"/>
+        <GradientStop colorValue="FF7C7F85" position="0"/>
+        <GradientStop colorValue="FFA4A4A6" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node>
     <Node  name="Evening Gold" id="0:2765"><LayoutComponent clip="false" width="100" height="100" styleId="0:2758" name="Sky clear Evening Gold" id="0:2757">
@@ -1629,8 +1629,8 @@
         name="Sky grey Evening Gold Style" id="0:2760"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF6E6676" position="0"/>
-        <GradientStop colorValue="FFD08F64" position="1"/>
+        <GradientStop colorValue="FF5A5D64" position="0"/>
+        <GradientStop colorValue="FF8E8A87" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2762" name="Sky storm Evening Gold" id="0:2761">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1639,8 +1639,8 @@
         name="Sky storm Evening Gold Style" id="0:2762"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF3E3842" position="0"/>
-        <GradientStop colorValue="FF84604A" position="1"/>
+        <GradientStop colorValue="FF323439" position="0"/>
+        <GradientStop colorValue="FF56544F" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:2764" name="Sky fog Evening Gold" id="0:2763">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -1649,8 +1649,8 @@
         name="Sky fog Evening Gold Style" id="0:2764"/>
     <DataBindContext sourcePathIds="0:600-0:601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="230" name="G">
-        <GradientStop colorValue="FF948A86" position="0"/>
-        <GradientStop colorValue="FFDDAA80" position="1"/>
+        <GradientStop colorValue="FF7A7C80" position="0"/>
+        <GradientStop colorValue="FFA6A29E" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node></Node>
     <Node  name="Day Sky" id="0:2747"><LayoutComponent clip="false" width="100" height="100" styleId="0:2740" name="Sky clear Day" id="0:2739">
@@ -4436,8 +4436,8 @@
         name="Sky grey Blue Hour Style" id="0:3974"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF26324E" position="0"/>
-        <GradientStop colorValue="FF5E6080" position="1"/>
+        <GradientStop colorValue="FF2A2F3A" position="0"/>
+        <GradientStop colorValue="FF4A4E57" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3976" name="Sky storm Blue Hour" id="0:3975">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4446,8 +4446,8 @@
         name="Sky storm Blue Hour Style" id="0:3976"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF1A2030" position="0"/>
-        <GradientStop colorValue="FF3A3C50" position="1"/>
+        <GradientStop colorValue="FF1B1E25" position="0"/>
+        <GradientStop colorValue="FF31343B" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3978" name="Sky fog Blue Hour" id="0:3977">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4456,8 +4456,8 @@
         name="Sky fog Blue Hour Style" id="0:3978"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF384260" position="0"/>
-        <GradientStop colorValue="FF6C6E8A" position="1"/>
+        <GradientStop colorValue="FF383C44" position="0"/>
+        <GradientStop colorValue="FF575A61" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node>
     <Node  name="Golden Hour Sky" id="0:3970">
@@ -4479,8 +4479,8 @@
         name="Sky grey Morning Gold Style" id="0:3955"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF68707E" position="0"/>
-        <GradientStop colorValue="FFB4A2A0" position="1"/>
+        <GradientStop colorValue="FF5E636C" position="0"/>
+        <GradientStop colorValue="FF8C8C90" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3957" name="Sky storm Morning Gold" id="0:3956">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4489,8 +4489,8 @@
         name="Sky storm Morning Gold Style" id="0:3957"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF363C48" position="0"/>
-        <GradientStop colorValue="FF6A6062" position="1"/>
+        <GradientStop colorValue="FF33363D" position="0"/>
+        <GradientStop colorValue="FF55565B" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3959" name="Sky fog Morning Gold" id="0:3958">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4499,8 +4499,8 @@
         name="Sky fog Morning Gold Style" id="0:3959"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF8C8E94" position="0"/>
-        <GradientStop colorValue="FFC6BABA" position="1"/>
+        <GradientStop colorValue="FF7C7F85" position="0"/>
+        <GradientStop colorValue="FFA4A4A6" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node>
     <Node  name="Evening Gold" id="0:3969"><LayoutComponent clip="false" width="100" height="100" styleId="0:3962" name="Sky clear Evening Gold" id="0:3961">
@@ -4520,8 +4520,8 @@
         name="Sky grey Evening Gold Style" id="0:3964"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2008"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF6E6676" position="0"/>
-        <GradientStop colorValue="FFD08F64" position="1"/>
+        <GradientStop colorValue="FF5A5D64" position="0"/>
+        <GradientStop colorValue="FF8E8A87" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3966" name="Sky storm Evening Gold" id="0:3965">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4530,8 +4530,8 @@
         name="Sky storm Evening Gold Style" id="0:3966"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2010"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF3E3842" position="0"/>
-        <GradientStop colorValue="FF84604A" position="1"/>
+        <GradientStop colorValue="FF323439" position="0"/>
+        <GradientStop colorValue="FF56544F" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent><LayoutComponent clip="false" width="100" height="100" styleId="0:3968" name="Sky fog Evening Gold" id="0:3967">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
@@ -4540,8 +4540,8 @@
         name="Sky fog Evening Gold Style" id="0:3968"/>
     <DataBindContext sourcePathIds="0:1600-0:1601" propertyKey="18" converterId="0:2012"/>
     <Fill name="Sky"><LinearGradient startX="0" startY="0" endX="0" endY="470" name="G">
-        <GradientStop colorValue="FF948A86" position="0"/>
-        <GradientStop colorValue="FFDDAA80" position="1"/>
+        <GradientStop colorValue="FF7A7C80" position="0"/>
+        <GradientStop colorValue="FFA6A29E" position="1"/>
     </LinearGradient></Fill>
 </LayoutComponent></Node></Node>
     <Node  name="Day Sky" id="0:3951"><LayoutComponent clip="false" width="100" height="100" styleId="0:3944" name="Sky clear Day" id="0:3943">

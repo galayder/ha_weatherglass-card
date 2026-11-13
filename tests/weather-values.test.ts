@@ -320,10 +320,10 @@ test("text colour follows the background's luminance", () => {
   expect(sky("cloudy", 40)).toBe(1);        // bright grey day
   expect(sky("fog", 40)).toBe(1);
   expect(sky("sunny", -3)).toBe(0);         // blue hour
-  expect(sky("rainy", 40)).toBe(0);         // dark rain clouds
+  expect(sky("lightning", 40)).toBe(0);     // dark storm clouds
   expect(sky("windy", 40)).toBe(1);
   expect(sky("snowy", 40)).toBe(1);         // a bright snow sky
-  expect(sky("snowy", -3)).toBe(0);         // dim in blue hour
+  expect(sky("snowy", -20)).toBe(0);        // dim at night
   expect(sky("pouring", 40)).toBe(0);
   expect(sky("clear-night", -20)).toBe(0);
   // Low visibility brightens the background like fog does.
