@@ -738,8 +738,8 @@ const tempGraph = (() => {
 
 // ---- third row: wind (arrow + speed), humidity, pressure, UV -------------------------
 const W_ = (n) => `0:600-0:${n}`;
-// The pills are the sky's own colour (glass.wgsl draws them), so their
-// contents follow the card's adaptive ink.
+// The pills are glass in the sky's own colour (glass.wgsl draws them), so
+// their contents follow the card's adaptive ink.
 const PILL_INK = INK;
 const PILL_INK_MUTED = INK_MUTED;
 const ROW_WIND_ARROW = group("Row Wind Arrow", [
