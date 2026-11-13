@@ -164,14 +164,18 @@ fn firstSeg(x: f32, count: i32) -> i32 {
     return lo;
 }
 
-// ---- frosted glass pills -----------------------------------------------------------
-// Each pill is a piece of frosted glass lying on the window: a capsule-shaped
-// lens (it bends what's behind it towards its edges, with a little colour
-// fringing) whose roughened surface scatters the light passing through. That
-// blurs what's behind by its distance from the glass (the far-off world much
-// more than the drops on the window), lifts it a little and mutes its colour,
-// with a fine grain. The polished edge still catches a single thin specular
-// rim. The pill's icon and text lie on top, crisp.
+// ---- glass pills -------------------------------------------------------------------
+// Soft-UI pills. Each pill is a slightly raised, solid matte surface in
+// the colour of the sky behind it, designed like a neumorphic control:
+// - it sits on a soft shadow that falls away from the light, tinted with
+//   the colour behind it (a deeper shade of the sky, never grey), and is
+//   answered on the light side by a much fainter highlight, so it reads as
+//   raised rather than glowing;
+// - its face is a touch lighter than the sky and gently graded, lighter
+//   towards the light;
+// - a one-point hairline defines its edge: bright where it faces the light,
+//   fading out on the far side.
+// The pill's icon and text lie on top, crisp. Light comes from the upper left.
 
 /// Signed distance to a rounded rectangle (negative inside).
 fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
@@ -182,8 +186,45 @@ fn pillDist(p: vec2<f32>, r: vec4<f32>) -> f32 {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - rad;
 }
 
-fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
+const TO_LIGHT = vec2(-0.55, -0.83);
+const SHADOW_OFFSET = 3.0;   // points, away from the light
+const SHADOW_BLUR = 7.0;     // points of soft edge
+const HIGHLIGHT_OFFSET = 2.0;
+const HIGHLIGHT_BLUR = 5.0;
+
+/// A soft-edged shape: 1 well inside `d` < 0, fading to 0 by `blur` outside.
+fn soft(d: f32, blur: f32) -> f32 {
+    let t = clamp(1.0 - (d + blur * 0.35) / blur, 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+fn pillShadows(p: vec2<f32>, base: vec4<f32>, daylight: f32) -> vec4<f32> {
     let count = i32(u.pillMeta.x);
+    let toLight = normalize(TO_LIGHT);
+    var shadow = 0.0;
+    var highlight = 0.0;
+    for (var i = 0; i < 4; i++) {
+        if (i >= count) {
+            break;
+        }
+        let r = u.pills[i];
+        if (r.z < 1.0 || pillDist(p, r) > SHADOW_OFFSET + SHADOW_BLUR) {
+            continue;
+        }
+        shadow = max(shadow, soft(pillDist(p + toLight * SHADOW_OFFSET, r), SHADOW_BLUR));
+        highlight = max(highlight, soft(pillDist(p - toLight * HIGHLIGHT_OFFSET, r), HIGHLIGHT_BLUR));
+    }
+    // The shadow deepens the colour beneath (keeping, even enriching, its
+    // hue); the highlight is only a whisper, and fades out at night.
+    let deep = base.rgb * base.rgb;
+    var col = mix(base.rgb, deep, shadow * mix(0.55, 0.42, daylight));
+    col = mix(col, vec3(1.0), highlight * (1.0 - shadow) * mix(0.03, 0.12, daylight));
+    return vec4(col, base.a);
+}
+
+fn softPills(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
+    let count = i32(u.pillMeta.x);
+    let toLight = normalize(TO_LIGHT);
     for (var i = 0; i < 4; i++) {
         if (i >= count) {
             break;
@@ -199,49 +240,36 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         let e = 0.5;
         let n = normalize(vec2(pillDist(p + vec2(e, 0.0), r) - pillDist(p - vec2(e, 0.0), r),
                                pillDist(p + vec2(0.0, e), r) - pillDist(p - vec2(0.0, e), r)) + vec2(1e-5));
-        // Height of the lens: a dome across the pill's half height.
-        let depthIn = clamp(-d / (r.w * 0.5), 0.0, 1.0);    // 0 at the rim, 1 in the middle
-        let slope = 1.0 - depthIn;                           // steepest at the rim
-        let bend = pow(slope, 2.2) * 10.0;
-        let fringe = pow(slope, 4.0) * 1.2;
-        // What's behind the pill (the wet world) is bent; the pill's own icon
-        // and text lie on top of it and are not (the print layer has nothing
-        // else under a pill).
-        let q = p + n * bend;
-        // Frosted: the rough surface scatters what comes through, blurring it
-        // by how far it is behind the glass. The world is far away, so it is
-        // strongly diffused; the drops on the window are just behind the glass
-        // and stay recognisable, only softened.
-        var blurred = vec3(0.0);
-        let RADIUS = 7.0;
+        // A solid matte surface in the colour of the sky behind it: the
+        // world averaged over the pill's own area, so it is one even colour
+        // (rain behind it is hidden, not seen through).
+        let half = r.zw * 0.5;
+        let centre = r.xy + half;
+        var col = vec3(0.0);
         for (var k = 0; k < 12; k++) {
-            // Vogel spiral: even coverage of the disc with few taps.
             let fk = f32(k) + 0.5;
             let ang = fk * 2.39996;
-            let rad = sqrt(fk / 12.0) * RADIUS;
-            let o = vec2(cos(ang), sin(ang)) * rad;
-            blurred += world(q + o + n * fringe * (fract(fk * 0.5) * 2.0 - 1.0), sizePts).rgb;
+            let rad = sqrt(fk / 12.0);
+            col += world(centre + vec2(cos(ang) * half.x, sin(ang) * half.y) * rad, sizePts).rgb;
         }
-        blurred /= 12.0;
-        let wet = waterAt(q, sizePts, px, daylight).rgb - world(q, sizePts).rgb;
-        var col = blurred + wet * 0.5;
-        // Scattered light lifts the glass a little and mutes its colour
-        // (milky), with a fine grain from the roughened surface.
+        col /= 12.0;
+        // A touch lighter than what's around it, slightly muted.
         let grey = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(grey), 0.18) * 0.94 + vec3(0.075);
-        let grain = (hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.025;
-        col = col + vec3(grain);
-        // One thin specular rim, brightest facing the light, an echo opposite.
-        let toLight = normalize(vec2(-0.55, -0.83));
-        let facing = dot(n, toLight);
-        let rimLine = exp(d / 0.9);                          // d <= 0: 1 at the rim
-        let spec = rimLine * (pow(max(facing, 0.0), 1.5) * 0.85 + pow(max(-facing, 0.0), 2.0) * 0.35 + 0.08)
-                 * mix(0.55, 1.0, daylight);
-        col = col + vec3(1.0) * spec;
+        col = mix(col, vec3(grey), 0.1);
+        col = col + (vec3(1.0) - col) * mix(0.06, 0.12, daylight);
+        // Graded across the face: lighter towards the light.
+        let along = clamp(dot((p - (r.xy + half)) / vec2(half.x, half.y * 1.6), toLight), -1.0, 1.0);
+        col = col * (1.0 + along * 0.05) + vec3(along * 0.025 * daylight);
+        // Hairline edge, about a point wide inside the outline: bright on
+        // the side facing the light, gone on the far side.
+        let line = smoothstep(-1.6, -0.6, d);
+        let facing = dot(n, toLight) * 0.5 + 0.5;
+        col = mix(col, vec3(1.0), line * mix(0.0, mix(0.35, 0.6, daylight), smoothstep(0.35, 1.0, facing)));
+        col = col * (1.0 - line * 0.08 * smoothstep(0.4, 0.0, facing));
         // The pill's contents, crisp, on the glass.
         let onTop = face(p, sizePts);
-        let glassCol = onTop.rgb + min(col, vec3(1.0)) * (1.0 - onTop.a);
-        let edge = 1.0 - smoothstep(-px, px, d);
+        let glassCol = onTop.rgb + clamp(col, vec3(0.0), vec3(1.0)) * (1.0 - onTop.a);
+        let edge = 1.0 - smoothstep(-px * 0.5, px * 0.5, d);
         return vec4(mix(base.rgb, glassCol, edge), base.a);
     }
     return base;
@@ -429,5 +457,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    return liquidGlass(p, sizePts, window, px, daylight);
+    return softPills(p, sizePts, pillShadows(p, window, daylight), px, daylight);
 }
