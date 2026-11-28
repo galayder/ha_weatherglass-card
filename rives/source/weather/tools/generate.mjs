@@ -1081,9 +1081,9 @@ pillEntrance(revealKey, slow(30), SLOW, 18);
 // The pills play their entrance again, slower than on load (a change of
 // values is not an arrival: each pill takes its time, well apart from the
 // last) and from a little less far, whenever what they show changes: the
-// card fires `pillsRefresh`.
-const REFRESH_PACE = 2.8; On its own layer,
-// which otherwise rests on an empty animation and leaves the pills alone.
+// card fires `pillsRefresh`. On its own layer, which otherwise rests on an
+// empty animation and leaves the pills alone.
+const REFRESH_PACE = 2.8;
 const pillsIdle = { name: "Pills Idle", frames: 1, loop: "oneShot", keyed: [], id: id() };
 const pillsRefresh = { name: "Pills Refresh", frames: 0, loop: "oneShot", keyed: [], id: id() };
 pillEntrance((objectId, prop, _from, frames, ease) => {
