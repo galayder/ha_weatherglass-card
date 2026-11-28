@@ -730,7 +730,12 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // The sun's disc is gone once it has set (its afterglow is in the sky
     // gradient); the moon is up from around sunset, so blue hour has it.
     let sunVis = smoothstep(-1.0, 0.8, elevation) * max(overcast, 0.0);
-    let moonVis = (1.0 - smoothstep(-1.5, 2.5, elevation)) * max(overcast, 0.0);
+    // The moon shows only while it is up: its place on the arc runs from 0
+    // (rising) to 1 (setting) and beyond either end it is below the horizon,
+    // which on the card is a line across its middle, not its bottom edge. It
+    // fades in as it rises and out as it sets.
+    let moonUp = smoothstep(-0.05, 0.03, u.d.w) * (1.0 - smoothstep(0.97, 1.05, u.d.w));
+    let moonVis = (1.0 - smoothstep(-1.5, 2.5, elevation)) * max(overcast, 0.0) * moonUp;
     let sunPos = arcPos(u.d.z, size);
     let moonPos = arcPos(u.d.w, size);
     let lightPos = select(moonPos, sunPos, elevation > -3.0);
