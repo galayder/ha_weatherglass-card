@@ -7,7 +7,8 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 const PROJECT = "rives/source/weather";
 
 // scene.rml is generated; regenerate so it can't drift from the generator.
-const scene = execFileSync("node", [`${PROJECT}/tools/generate.mjs`], { encoding: "utf8" });
+// (The scene is over a megabyte, past execFileSync's default output limit.)
+const scene = execFileSync("node", [`${PROJECT}/tools/generate.mjs`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 writeFileSync(`${PROJECT}/scene.rml`, scene);
 
 execFileSync("rive", [PROJECT, "--publish"], { stdio: "inherit" });
