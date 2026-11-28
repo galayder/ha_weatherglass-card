@@ -827,7 +827,7 @@ const iconBox = (name, art, width = 14, artId = id()) => {
 };
 // Icon parts the reveal animates once their pill has landed.
 const WIND_ART = id();
-const DROP_NODES = [id(), id(), id()]; // small, mid, big
+const DROP_NODES = [id(), id(), id()]; // small, big, side: the order they pop up in
 const NEEDLE = id();
 const NEEDLE_REST = 0.7; // radians: pointing up and to the right
 const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
@@ -835,9 +835,9 @@ const windArrowIcon = iconBox("Wind Icon", node("Wind Arrow", `
     <DataBindContext sourcePathIds="${W_(632)}" propertyKey="15" converterId="${ROW_WIND_ARROW}"/>
     ${shape("Head", `<PointsPath isClosed="true" name="P"><StraightVertex x="0" y="-6.5"/><StraightVertex x="4" y="0.5"/><StraightVertex x="0" y="-1.5"/><StraightVertex x="-4" y="0.5"/></PointsPath><Fill name="Fill">${solid(INK)}</Fill>`)}
     ${shape("Tail", rect(-0.75, -1.5, 1.5, 7.5, 0.75) + `<Fill name="Fill">${solid(INK_MUTED)}</Fill>`)}`, `x="7" y="7"`), 14, WIND_ART);
-// Humidity as three drops, small to big, that fill in thirds:
-//   under 33 %: the small drop filled, the mid one outlined, the big one hidden
-//   33–66 %:    small and mid filled, the big one outlined
+// Humidity as a cluster of three drops that fill in thirds, left to right:
+//   under 33 %: the small drop filled, the big one outlined, the side one hidden
+//   33–66 %:    small and big filled, the side one outlined
 //   66 % up:    all three filled
 // Each step crossfades (eased) as humidity crosses it.
 const humidityStep = (name, at) => group(`${name} Eased`, [
@@ -870,12 +870,15 @@ const humidityDrop = (name, nid, x, y, k, outlineOn, fillOn) => {
     ${shape(`${name} Shadow`, humidityOpacity(fillOn) + dropPath(k) + softFill("4D1A2A4A", f(0.9 * k)), `x="0.4" y="0.7"`)}`,
   `x="${x}" y="${y}"`, nid);
 };
-// Stacked: the big drop behind, up and to the right; the mid one in front
-// of its lower left; the small one in front of that, lower left again.
+// Arranged as a cluster: the big drop in the middle; the small one in front
+// of its left shoulder; the side one behind its right shoulder, raised.
+// They fill from left to right: the small one always, the big one from a
+// third, the side one from two thirds (each shows as an outline one step
+// before it fills). Listed front to back.
 const dropIcon = iconBox("Humidity Icon", `
-    ${humidityDrop("Small Drop", DROP_NODES[0], 3.2, 14.4, 0.5, null, null)}
-    ${humidityDrop("Mid Drop", DROP_NODES[1], 7.2, 13.6, 0.7, null, HUMIDITY_33)}
-    ${humidityDrop("Big Drop", DROP_NODES[2], 12, 11.8, 0.95, HUMIDITY_33, HUMIDITY_66)}`, 17);
+    ${humidityDrop("Small Drop", DROP_NODES[0], 3.0, 11.4, 0.5, null, null)}
+    ${humidityDrop("Big Drop", DROP_NODES[1], 8.8, 13.9, 0.95, null, HUMIDITY_33)}
+    ${humidityDrop("Side Drop", DROP_NODES[2], 14.4, 9.8, 0.68, HUMIDITY_33, HUMIDITY_66)}`, 18);
 const gaugeIcon = iconBox("Pressure Icon", `
     ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
