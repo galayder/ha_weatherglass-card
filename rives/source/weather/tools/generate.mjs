@@ -244,6 +244,7 @@ const resetAnims = () => {
   bob: anim("Cloud Bob", 240),
   glow: anim("Glow Pulse", 360),
   flash: anim("Lightning", 420),
+  bolt: anim("Bolt Flash", 150),
   };
 };
 resetAnims();
@@ -614,6 +615,14 @@ const icon = (label, path, night) => {
   const glassBars = (name, bars) => shape(name, bars.map(([x, y, w]) => pill(x, y, w, 3.4)).join("") +
     gradFill([["F2FFFFFF", 0], ["B3E3EAF3", 1]], 0, 14, 0, 46) + gradStroke(0.8, [["CCFFFFFF", 0], ["33FFFFFF", 1]], 0, 14, 0, 46));
   const drops = [[17, 35], [24.5, 38], [32, 35]];
+  // The bolt flashes: dim most of the time, then a strike and a re-strike,
+  // every 2.5 s; the light inside the cloud flashes with it.
+  const bolt = id();
+  const boltLight = id();
+  const flashKeys = (dim) => [[0, dim, "hold"], [20, 1, "hold"], [23, dim + 0.15, "hold"], [27, 1], [40, 0.6], [62, dim, "hold"],
+    [150, dim, "hold"]];
+  key(A.bolt, bolt, "opacity", flashKeys(0.4), false);
+  key(A.bolt, boltLight, "opacity", flashKeys(0.15), false);
 
   return `
     ${part("iFog", glassBars("Fog Bars", [[9, 34.5, 30], [14, 40.5, 24]]))}
@@ -622,11 +631,11 @@ const icon = (label, path, night) => {
         ${dayOnly(glowInside("Sun Through", 11.8, -16.5, 34, "8CFFAA55", 7))}
         ${nightOnly(glowInside("Moon Through", 11.8, -16.5, 30, "4DE6ECFF", 7))}`))}
     ${part("iCloudLight", cloud(24, 23, 1.1, "light"))}
-    ${part("iCloudDark", cloud(24, 20, 1.05, "dark", part("iBolt", glowInside("Bolt Through", 4, 10, 18, "998C7BFF", 4))))}
+    ${part("iCloudDark", cloud(24, 20, 1.05, "dark", part("iBolt", node("Bolt Light", glowInside("Bolt Through", 4, 10, 18, "B3FFCB52", 4), "", boltLight))))}
     ${part("iBolt", node("Bolt", `
-        ${shape("Bolt Edge", BOLT + `<Stroke thickness="0.9" join="round" name="S"><SolidColor colorValue="FFC2B8FF" name="C"/></Stroke>`)}
-        ${shape("Bolt Body", BOLT + gradFill([["F29A8CFF", 0], ["F26652E6", 1]], 0, 27, 0, 47))}
-        ${shape("Bolt Glow", BOLT + `<Stroke thickness="4" join="round" name="S"><SolidColor colorValue="997B6BFF" name="C"/><Feather strength="3" name="F"/></Stroke>`)}`))}
+        ${shape("Bolt Edge", BOLT + `<Stroke thickness="0.9" join="round" name="S"><SolidColor colorValue="FFFFF2B0" name="C"/></Stroke>`)}
+        ${shape("Bolt Body", BOLT + gradFill([["FFFFE566", 0], ["FFFFAE1F", 1]], 0, 27, 0, 47))}
+        ${shape("Bolt Glow", BOLT + `<Stroke thickness="4" join="round" name="S"><SolidColor colorValue="99FFC233" name="C"/><Feather strength="3" name="F"/></Stroke>`)}`, "", bolt))}
     ${part("iRain", shape("Drops", drops.map(([x, y]) => pill(x, y, 2.8, 7.5)).join("") +
       gradFill([["FFC4E3FF", 0], ["FF6FB1FF", 1]], 0, 35, 0, 46), `rotation="0.22" x="5" y="-5"`))}
     ${part("iSnow", node("Flakes", `
@@ -1031,32 +1040,68 @@ fadeIn(DAYS_ROW, slow(18), slow(24));
 revealKey(DAYS_ROW, "y", 12, [[0, 12], [slow(18), 12, "out"], [slow(46), 0]]);
 // Each pill starts a little later than the gap before, and springs softer and
 // slower than the one before it.
-let pillStart = slow(30);
-// Once a pill has landed (most of a swing after it starts) its icon comes
-// alive: the wind arrow blows in from the left, the humidity drops pop up
-// one after another, the pressure needle swings over to its reading.
+// The pills' entrance: each springs up from `drop` points below, a little
+// after the one before, softer and slower; once a pill has landed (most of
+// a swing after it starts) its icon comes alive: the wind arrow blows in
+// from the left, the humidity drops pop up one after another, the pressure
+// needle swings over to its reading. `emit(objectId, prop, from, frames,
+// ease)` receives each keyed property; `pace` stretches every timing.
 const at = (keys, rest) => keys.map(([frame, v, kind]) => [frame, f(rest + v), kind]);
-const iconStarts = [];
-PILL_IDS.forEach((pill, i) => {
-  const period = (0.34 + 0.07 * i) * SLOW;
-  fadeIn(pill, pillStart, slow(10));
-  revealKey(pill, "y", 18, springKeys(pillStart, 18, period, 0.38), false);
-  iconStarts.push(pillStart + Math.round(period * FPS * 0.8));
-  pillStart += slow(5 + 2 * i);
-});
-{
+const pillEntrance = (emit, start, pace, drop) => {
+  const t = (frames) => Math.round(frames * pace);
+  const iconStarts = [];
+  let pillStart = start;
+  PILL_IDS.forEach((pill, i) => {
+    const period = (0.34 + 0.07 * i) * pace;
+    emit(pill, "opacity", 0, [[0, 0], [pillStart, 0, "out"], [pillStart + t(10), 1]], true);
+    emit(pill, "y", drop, springKeys(pillStart, drop, period, 0.38), false);
+    iconStarts.push(pillStart + Math.round(period * FPS * 0.8));
+    pillStart += t(5 + 2 * i);
+  });
   const [wind, humidity, pressure] = iconStarts;
-  revealKey(WIND_ART, "x", -7, springKeys(wind, -7, 0.32 * SLOW, 0.45), false);
-  revealKey(WIND_ART, "opacity", 0, [[0, 0], [wind, 0], [wind + slow(8), 1]]);
-  DROP_NODES.forEach((drop, j) => {
-    const start = humidity + slow(5) * j;
-    const keys = at(springKeys(start, -1, 0.26 * SLOW, 0.4), 1);
-    revealKey(drop, "scaleX", 0, keys, false);
-    revealKey(drop, "scaleY", 0, keys, false);
+  emit(WIND_ART, "x", -7, springKeys(wind, -7, 0.32 * pace, 0.45), false);
+  emit(WIND_ART, "opacity", 0, [[0, 0], [wind, 0], [wind + t(8), 1]], true);
+  DROP_NODES.forEach((dropNode, j) => {
+    const keys = at(springKeys(humidity + t(5) * j, -1, 0.26 * pace, 0.4), 1);
+    emit(dropNode, "scaleX", 0, keys, false);
+    emit(dropNode, "scaleY", 0, keys, false);
   });
   const swing = -2.1; // starts pointing left, low
-  revealKey(NEEDLE, "rotation", NEEDLE_REST + swing, at(springKeys(pressure, swing, 0.4 * SLOW, 0.35), NEEDLE_REST), false);
-}
+  emit(NEEDLE, "rotation", NEEDLE_REST + swing, at(springKeys(pressure, swing, 0.4 * pace, 0.35), NEEDLE_REST), false);
+};
+pillEntrance(revealKey, slow(30), SLOW, 18);
+
+// The pills play their entrance again, brisker and from less far, whenever
+// what they show changes: the card fires `pillsRefresh`. On its own layer,
+// which otherwise rests on an empty animation and leaves the pills alone.
+const pillsIdle = { name: "Pills Idle", frames: 1, loop: "oneShot", keyed: [], id: id() };
+const pillsRefresh = { name: "Pills Refresh", frames: 0, loop: "oneShot", keyed: [], id: id() };
+pillEntrance((objectId, prop, _from, frames, ease) => {
+  key(pillsRefresh, objectId, prop, frames, ease);
+  pillsRefresh.frames = Math.max(pillsRefresh.frames, ...frames.map(([frame]) => frame));
+}, 0, 1, 10);
+const pillsIdleState = id();
+const pillsPlayState = id();
+const pillsLayer = `<StateMachineLayer name="Pills" id="${id()}">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="${pillsPlayState}">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="0:600-0:663" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="${pillsIdleState}"/></EntryState>
+                <AnimationState x="200" y="0" animationId="${pillsIdle.id}" id="${pillsIdleState}"/>
+                <AnimationState x="400" y="0" animationId="${pillsRefresh.id}" id="${pillsPlayState}">
+                    <StateTransition stateToId="${pillsIdleState}" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>`;
 // Fallback: if nothing fires `reveal` within 3 s (the plain `rive .`
 // previewer, or a card whose data never arrives) the card reveals itself.
 // The card fires it well within that, so this never shows in Home Assistant.
@@ -1099,7 +1144,7 @@ const loopLayers = (list) => list.map((a) => {
                 <AnimationState x="200" animationId="${a.id}" id="${stateId}"/>
             </StateMachineLayer>`;
 });
-const layers = [revealLayer, ...loopLayers(cardAnims)];
+const layers = [revealLayer, pillsLayer, ...loopLayers(cardAnims)];
 
 // =====================================================================================
 // Details artboard: the dialog the card opens on tap. Same live sky, plus an
@@ -1559,7 +1604,7 @@ ${card}
     <StateMachine name="Weather Scene SM" id="0:7">
             ${layers.join("\n            ")}
     </StateMachine>
-    ${[hidden, waiting, reveal, ...cardAnims].map(renderAnim).join("\n    ")}
+    ${[hidden, waiting, reveal, pillsIdle, pillsRefresh, ...cardAnims].map(renderAnim).join("\n    ")}
 </Artboard>
 
 <Artboard defaultStateMachineId="0:1502" styleId="0:1501" viewModelId="0:1600" viewModelInstanceId="0:1650" x="600" y="0" width="520" height="470" name="Details" id="0:1500">
@@ -1667,6 +1712,7 @@ ${[1, 2, 3, 4].map((n) => `    <ViewModelPropertyNumber name="pill${n}LightX" id
     <ViewModelPropertyNumber name="pill${n}LightY" id="0:${691 + n * 2}"/>`).join("\n")}
 ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReferenceId="0:700" name="day${i}" id="0:${610 + i}"/>`).join("\n")}
     <ViewModelPropertyTrigger name="reveal" id="0:620"/>
+    <ViewModelPropertyTrigger name="pillsRefresh" id="0:663"/>
     <ViewModelInstance exports="true" name="Default" id="0:650">
         <ViewModelInstanceEnum propertyValue="${condId("cloudy")}" viewModelPropertyId="0:601"/>
         <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:602"/>
@@ -1710,6 +1756,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
 ${[1, 2, 3, 4].map((n) => `        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:${690 + n * 2}"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:${691 + n * 2}"/>`).join("\n")}
         <ViewModelInstanceTrigger viewModelPropertyId="0:620"/>
+        <ViewModelInstanceTrigger viewModelPropertyId="0:663"/>
 ${[1, 2, 3, 4, 5].map((i) => `        <ViewModelInstanceViewModel propertyValue="0:${710 + i}" viewModelPropertyId="0:${610 + i}"/>`).join("\n")}
     </ViewModelInstance>
 </ViewModel>

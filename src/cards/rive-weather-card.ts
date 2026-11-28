@@ -56,6 +56,8 @@ const DETAILS_HEIGHT = { both: 32, current: 44, forecast: 40 };
 const CLEAR_SKIES = new Set<string>(["sunny", "clearNight", "partlyCloudy", "windy", "windyVariant"]);
 
 export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
+  /** What the third-row pills last showed (undefined before the first write). */
+  private pillsShown?: string;
   private forecast?: ForecastItem[];
   private forecastReceived = false;
   private readonly forecastSubscription = new ForecastSubscription((items) => {
@@ -206,6 +208,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.forecastSubscription.close();
     this.hourlySubscription.close();
     this.reveal.reset();
+    this.pillsShown = undefined;
   }
 
   protected override updated(changed: Map<PropertyKey, unknown>): void {
@@ -354,6 +357,10 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
 
   /** Third row: wind (speed + arrow from its bearing), humidity, pressure, UV. */
   private writeDetailsRow(t: DetailsValues): void {
+    // When what the pills show changes, they play their entrance again.
+    const shown = [t.wind.value, t.wind.bearing, t.humidity.value, t.pressure.value, t.uv.value].join("|");
+    if (this.pillsShown !== undefined && this.pillsShown !== shown) this.fireVmTrigger("pillsRefresh");
+    this.pillsShown = shown;
     this.setVmString("windValue", t.wind.value);
     this.setVmNumber("windBearing", t.wind.bearing);
     this.setVmString("humidityValue", t.humidity.value);
