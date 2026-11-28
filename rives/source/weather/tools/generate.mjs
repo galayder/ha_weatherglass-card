@@ -855,30 +855,40 @@ const dropPath = (k) => `<PointsPath isClosed="true" name="P">
         <CubicDetachedVertex x="${f(-4.5 * k)}" y="${f(-4.5 * k)}" inRotation="1.5707964" inDistance="${f(2.5 * k)}" outRotation="-1.1415927" outDistance="${f(3 * k)}"/>
     </PointsPath>`;
 const humidityOpacity = (conv) => conv ? `<DataBindContext sourcePathIds="${W_(641)}" propertyKey="18" converterId="${conv}"/>` : "";
-// Styled like the forecast icons' rain: glossy glass water (light blue at
-// the top, deeper below) with a soft highlight and a light rim, casting a
-// soft shadow on whatever is behind it. An empty drop is just the rim around
-// clear glass. outlineOn / fillOn: the converter that shows each (null:
-// always shown). Listed front to back.
-const humidityDrop = (name, nid, x, y, k, outlineOn, fillOn) => {
-  const top = -12 * k;
-  return node(name, `
-    ${shape(`${name} Highlight`, humidityOpacity(fillOn) + ellipse(-1.5 * k, -4.6 * k, 1.9 * k, 3.4 * k) + softFill("B3FFFFFF", f(0.5 * k)))}
-    ${shape(`${name} Rim`, humidityOpacity(outlineOn) + dropPath(k) + gradStroke(0.8, [["F2E6F4FF", 0], ["D98EC5FF", 1]], 0, top, 0, 0))}
-    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + gradFill([["FFC4E3FF", 0], ["FF6FB1FF", 1]], 0, top, 0, 0))}
-    ${shape(`${name} Glass`, humidityOpacity(outlineOn) + dropPath(k) + gradFill([["38FFFFFF", 0], ["14C4E3FF", 1]], 0, top, 0, 0))}
-    ${shape(`${name} Shadow`, humidityOpacity(fillOn) + dropPath(k) + softFill("4D1A2A4A", f(0.9 * k)), `x="0.4" y="0.7"`)}`,
+// Drawn like the other pill icons: flat, in the card's ink. A full drop is
+// solid; an empty one is its outline. Where one drop passes in front of
+// another, the one behind stops short of it, leaving a hairline gap (it is
+// clipped to everywhere but a slightly enlarged copy of the one in front),
+// so the three read apart in a single colour.
+// outlineOn / fillOn: the converter that shows each (null: always shown).
+const DROP_GAP = 1.0;   // points between a drop and the one behind it
+const humidityDrop = (name, nid, x, y, k, outlineOn, fillOn, behind = "") => node(name, `
+    ${behind ? `<ClippingShape sourceId="${behind}" fillRule="evenOdd" name="Clip"/>` : ""}
+    ${shape(`${name} Water`, humidityOpacity(fillOn) + dropPath(k) + `<Fill name="Fill">${solid(INK)}</Fill>`)}
+    ${shape(`${name} Outline`, humidityOpacity(outlineOn) + dropPath(k) + `<Stroke thickness="1.1" join="round" name="S">${solid(INK)}</Stroke>`)}`,
   `x="${x}" y="${y}"`, nid);
+/** Everywhere except a drop (at x, y, size k) enlarged by the gap: what a drop behind it is clipped to. */
+const outsideDrop = (name, x, y, k) => {
+  const sid = id();
+  const grown = k + (2 * DROP_GAP + 1.1) / 9;                // its outline's half-width and the gap, each side
+  return [sid, shape(name, `<PointsPath isClosed="true" name="All">
+        <StraightVertex x="-40" y="-40"/><StraightVertex x="40" y="-40"/><StraightVertex x="40" y="40"/><StraightVertex x="-40" y="40"/>
+    </PointsPath>` + dropPath(grown), `x="${x}" y="${f(y + 6 * (grown - k))}"`, sid)];
 };
 // Arranged as a cluster: the big drop in the middle; the small one in front
 // of its left shoulder; the side one behind its right shoulder, raised.
 // They fill from left to right: the small one always, the big one from a
 // third, the side one from two thirds (each shows as an outline one step
-// before it fills). Listed front to back.
+// before it fills).
+const DROPS = { small: [3.0, 11.4, 0.5], big: [8.8, 13.9, 0.95], side: [14.4, 9.8, 0.68] };
+const [outsideSmall, outsideSmallShape] = outsideDrop("Outside Small Drop", ...DROPS.small);
+const [outsideBig, outsideBigShape] = outsideDrop("Outside Big Drop", ...DROPS.big);
 const dropIcon = iconBox("Humidity Icon", `
-    ${humidityDrop("Small Drop", DROP_NODES[0], 3.0, 11.4, 0.5, null, null)}
-    ${humidityDrop("Big Drop", DROP_NODES[1], 8.8, 13.9, 0.95, null, HUMIDITY_33)}
-    ${humidityDrop("Side Drop", DROP_NODES[2], 14.4, 9.8, 0.68, HUMIDITY_33, HUMIDITY_66)}`, 18);
+    ${humidityDrop("Small Drop", DROP_NODES[0], ...DROPS.small, null, null)}
+    ${humidityDrop("Big Drop", DROP_NODES[1], ...DROPS.big, null, HUMIDITY_33, outsideSmall)}
+    ${humidityDrop("Side Drop", DROP_NODES[2], ...DROPS.side, HUMIDITY_33, HUMIDITY_66, outsideBig)}
+    ${outsideSmallShape}
+    ${outsideBigShape}`, 18);
 const gaugeIcon = iconBox("Pressure Icon", `
     ${node("Needle Pivot", shape("Needle", `<Rectangle x="-0.6" y="-4" width="1.2" height="5" originX="0" originY="0" cornerRadiusTL="0.6" name="R"/><Fill name="Fill">${solid(INK)}</Fill>`), `rotation="${NEEDLE_REST}" x="7" y="7"`, NEEDLE)}
     ${shape("Dial", `${ellipse(7, 7, 11)}<Stroke thickness="1.4" name="S">${solid(INK_MUTED)}</Stroke>`)}`);
