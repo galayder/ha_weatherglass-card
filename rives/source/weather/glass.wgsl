@@ -40,6 +40,8 @@ struct U {
     pills: array<vec4<f32>, 4>,
     // x: how many pills are shown
     pillMeta: vec4<f32>,
+    // How much of each pill's glass shows (0 hidden .. 1), in step with its contents
+    pillAlpha: vec4<f32>,
     drops: array<Drop, 96>,
     segs: array<Seg, 96>,
 };
@@ -207,7 +209,8 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
             break;
         }
         let r = u.pills[i];
-        if (r.z < 1.0) {
+        let showing = clamp(u.pillAlpha[i], 0.0, 1.0);
+        if (r.z < 1.0 || showing <= 0.003) {
             continue;
         }
         let d = pillDist(p, r);
@@ -260,7 +263,7 @@ fn liquidGlass(p: vec2<f32>, sizePts: vec2<f32>, base: vec4<f32>, px: f32, dayli
         let onTop = face(p, sizePts);
         let glassCol = onTop.rgb + min(col, vec3(1.0)) * (1.0 - onTop.a);
         let edge = 1.0 - smoothstep(-px, px, d);
-        return vec4(mix(base.rgb, glassCol, edge), base.a);
+        return vec4(mix(base.rgb, glassCol, edge * showing), base.a);
     }
     return base;
 }

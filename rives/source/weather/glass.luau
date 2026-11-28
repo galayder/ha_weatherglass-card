@@ -101,7 +101,7 @@ type ClockSetup = {
     out: Property<string>,
 }
 
-type PillRect = { x: number, y: number, w: number, h: number }
+type PillRect = { x: number, y: number, w: number, h: number, a: number }
 
 type Seg = {
     x0: number, y0: number, x1: number, y1: number,
@@ -111,9 +111,9 @@ type Seg = {
 local MAX_DROPS = 96
 local MAX_SEGS = 96
 -- Header (3 vec4) + 2 vec4 per drop + 2 vec4 per trail segment.
--- Header (3 vec4) + 4 pill rects + 1 pill meta, then drops and segments.
+-- Header (3 vec4) + 4 pill rects + pill meta + pill alphas, then drops and segments.
 local PILLS_AT = 48
-local DROPS_AT = PILLS_AT + 5 * 16
+local DROPS_AT = PILLS_AT + 6 * 16
 local UNIFORM_BYTES = DROPS_AT + MAX_DROPS * 32 + MAX_SEGS * 32
 -- The details row's glass pills (names of their boxes in Weather Scene).
 local PILL_NAMES = { 'Wind Item', 'Humidity Item', 'Pressure Item', 'UV Item' }
@@ -590,7 +590,11 @@ local function readPills(self: Glass)
             local finish = inst:node(name .. ' End')
             if node ~= nil and finish ~= nil then
                 local m = node.worldTransform
-                table.insert(rects, { x = m.tx, y = m.ty, w = math.max(finish.worldTransform.tx - m.tx, 0), h = PILL_HEIGHT })
+                -- How much of the capsule shows: the x scale of the pill's
+                -- "Fade" marker, animated in step with the pill's opacity.
+                local fade = inst:node(name .. ' Fade')
+                local a = if fade ~= nil then math.clamp(fade.worldTransform.xx, 0, 1) else 1
+                table.insert(rects, { x = m.tx, y = m.ty, w = math.max(finish.worldTransform.tx - m.tx, 0), h = PILL_HEIGHT, a = a })
             end
         end
     end
@@ -662,6 +666,10 @@ local function writeUniforms(self: Glass)
     buffer.writef32(data, PILLS_AT + 68, 0)
     buffer.writef32(data, PILLS_AT + 72, 0)
     buffer.writef32(data, PILLS_AT + 76, 0)
+    for k = 1, 4 do
+        local p = self.pillRects[k]
+        buffer.writef32(data, PILLS_AT + 80 + (k - 1) * 4, if p ~= nil then p.a else 0)
+    end
     for k = 1, MAX_DROPS do
         local o = DROPS_AT + (k - 1) * 32
         local d = drops[k]

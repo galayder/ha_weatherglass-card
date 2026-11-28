@@ -806,6 +806,11 @@ const pillGlass = (n) => {
         <GradientStop colorValue="409CC4FF" position="0.7"><DataBindContext sourcePathIds="0:600-0:648" propertyKey="38"/></GradientStop>
     </LinearGradient><Feather strength="0.3" name="Soft"><DataBindContext sourcePathIds="0:600-0:647" propertyKey="749"/></Feather></Stroke>`;
 };
+// Each pill's glass capsule is drawn by glass.wgsl, which can't see the
+// pill's opacity (scripts read transforms only). So each pill carries an
+// empty marker whose x scale is animated in step with the pill's opacity;
+// glass.luau reads that as how much of the capsule to show.
+const PILL_FADES = [id(), id(), id(), id()];
 const itemBox = (name, body, lid = id(), pill = 0) => {
   const sid = id();
   const radius = PILL_H / 2;
@@ -823,7 +828,7 @@ const itemBox = (name, body, lid = id(), pill = 0) => {
             positionTop="0" positionTopUnitsValue="points"
             layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="${name} End Style" id="${endSid}"/>
     </LayoutComponent>
-    ${pill ? "" : glass(PILL_H)}
+    ${pill ? node(`${name} Fade`, "", "", PILL_FADES[pill - 1]) : glass(PILL_H)}
     ${body}
 </LayoutComponent>`;
 };
@@ -1053,7 +1058,9 @@ const pillEntrance = (emit, start, pace, drop) => {
   let pillStart = start;
   PILL_IDS.forEach((pill, i) => {
     const period = (0.34 + 0.07 * i) * pace;
-    emit(pill, "opacity", 0, [[0, 0], [pillStart, 0, "out"], [pillStart + t(10), 1]], true);
+    const fade = [[0, 0], [pillStart, 0, "out"], [pillStart + t(10), 1]];
+    emit(pill, "opacity", 0, fade, true);
+    emit(PILL_FADES[i], "scaleX", 0, fade, true);
     emit(pill, "y", drop, springKeys(pillStart, drop, period, 0.38), false);
     iconStarts.push(pillStart + Math.round(period * FPS * 0.8));
     pillStart += t(5 + 2 * i);
