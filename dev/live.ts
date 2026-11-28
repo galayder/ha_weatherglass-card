@@ -7,7 +7,8 @@
 //   cover per layer, the hourly and daily forecasts.
 // - Open-Meteo fills in what MET Norway doesn't return: place search, the
 //   time zone, sunrise / sunset, visibility, the real (not clear-sky) UV
-//   index, and the part of today already past for today's high and low.
+//   index, the part of today already past for today's high and low, and
+//   thunderstorms (MET Norway only forecasts thunder for the Nordic region).
 //   It also stands in for anything MET Norway leaves out of a reply, and
 //   for all of it if MET Norway can't be reached.
 // Dev only; not part of the bundle.
@@ -215,6 +216,12 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
   if (!series) return openMeteo;
 
   // ---- MET Norway first ---------------------------------------------------------
+  // Thunder is Open-Meteo's to add: where it forecasts a thunderstorm and
+  // MET Norway has cloud or precipitation, the storm stands.
+  const STORMY = new Set(["lightning-rainy", "hail"]);
+  const CAN_STORM = new Set(["cloudy", "rainy", "pouring", "snowy-rainy", "snowy", "exceptional"]);
+  const withThunder = (met: string, om: string | null | undefined) => (om && STORMY.has(om) && CAN_STORM.has(met) ? om : met);
+  const omHour = new Map(omHourly.map((h) => [Date.parse(h.datetime), h.condition]));
   const isDayAt = (t: number) => sunElevation(place.latitude, place.longitude, t) > -0.833;
   const symbol = (e: MetEntry) =>
     (e.data.next_1_hours ?? e.data.next_6_hours ?? e.data.next_12_hours)?.summary.symbol_code;
@@ -227,7 +234,7 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
   // Hourly: MET Norway is hourly for about two days, then six-hourly.
   const hourly: ForecastItem[] = series.slice(nowIndex, nowIndex + 24).map((e, k) => ({
     datetime: e.time,
-    condition: metCondition(symbol(e), isDayAt(times[nowIndex + k])),
+    condition: withThunder(metCondition(symbol(e), isDayAt(times[nowIndex + k])), omHour.get(times[nowIndex + k])),
     temperature: e.data.instant.details.air_temperature as number,
     cloud_coverage: e.data.instant.details.cloud_area_fraction,
   }));
@@ -265,16 +272,17 @@ export async function fetchWeather(place: Place): Promise<LiveWeather> {
       high = Math.max(high, past.temperature as number);
       low = Math.min(low, past.templow as number);
     }
-    return { datetime: entries[0].time, condition: metCondition(daySymbol(nearest(entries, 12)), true), temperature: high, templow: low };
+    const condition = withThunder(metCondition(daySymbol(nearest(entries, 12)), true), omDay.get(key)?.condition);
+    return { datetime: entries[0].time, condition, temperature: high, templow: low };
   });
-  const nights = days.map(([, entries]) => metCondition(daySymbol(nearest(entries, 23)), false));
+  const nights = days.map(([key, entries]) => withThunder(metCondition(daySymbol(nearest(entries, 23)), false), omDay.get(key)?.condition));
 
   // Each value from MET Norway when it has it, else Open-Meteo's.
   const pick = (met: number | undefined, fallback: number) => (typeof met === "number" && Number.isFinite(met) ? met : fallback);
   return {
     ...openMeteo,
     source: "met.no + open-meteo",
-    condition: symbol(current) ? metCondition(symbol(current), isDayAt(now)) : openMeteo.condition,
+    condition: symbol(current) ? withThunder(metCondition(symbol(current), isDayAt(now)), openMeteo.condition) : openMeteo.condition,
     temperature: pick(c.air_temperature, openMeteo.temperature),
     humidity: Math.round(pick(c.relative_humidity, openMeteo.humidity)),
     pressure: pick(c.air_pressure_at_sea_level, openMeteo.pressure),
