@@ -305,7 +305,7 @@ function field(parent: HTMLElement, key: keyof typeof state, label: string, html
   parent.appendChild(l);
 }
 
-// Location: real weather for a place, from MET Norway
+// Location: real weather for a place, from MET Norway and Open-Meteo
 const locationGroup = group("Location (real weather)");
 locationGroup.innerHTML += `
   <div class="segmented"><input type="text" placeholder="Search a city…" style="flex:1"><button>Search</button></div>

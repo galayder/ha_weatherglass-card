@@ -5,7 +5,7 @@
 //   npm run rive:preview                       # the card, first weather.* entity
 //   npm run rive:preview -- --details          # the details dialog artboard
 //   npm run rive:preview -- weather.other      # another weather entity
-//   npm run rive:preview -- --place "Tromsø"   # real weather for a place (MET Norway)
+//   npm run rive:preview -- --place "Tromsø"   # real weather for a place (MET Norway + Open-Meteo)
 //
 // With --place, typing `place <city>` in this terminal reopens the preview
 // with that place's weather (`places <city>` lists the matches; `place 2
@@ -138,7 +138,7 @@ async function withLive(use) {
   }
 }
 
-/** Real weather for a place (MET Norway), through the card's own code. */
+/** Real weather for a place (MET Norway + Open-Meteo), through the card's own code. */
 async function placeData(query, pick) {
   return withLive(async (live, vite) => {
     const found = await live.searchPlaces(query);
@@ -148,7 +148,7 @@ async function placeData(query, pick) {
     const entityId = "weather.forecast_home";
     const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
     const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h`);
+    console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h (${w.source})`);
     // The best match is only a small town: probably a region was meant.
     if (chosen.population < 30000) {
       console.log(`  Not the place you meant? The search only knows towns and cities, not states or countries: try a city, e.g. \`place Los Angeles\`.`);
