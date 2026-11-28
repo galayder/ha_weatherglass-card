@@ -19,7 +19,7 @@
                 <DataBindContext sourcePathIds="0:600-0:636" propertyKey="243" converterId="0:850"/>
             </ScriptInputNumber>
             <ScriptInputNumber propertyValue="1" name="daylight">
-                <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="0:4300"/>
+                <DataBindContext sourcePathIds="0:600-0:638" propertyKey="243" converterId="0:4433"/>
             </ScriptInputNumber>
         </ScriptedLayout>
     </LayoutComponent>
@@ -4873,29 +4873,29 @@
     </LayoutComponent>
 
     <StateMachine name="Details SM" id="0:1502">
-            <StateMachineLayer name="Sun Spin" id="0:4302">
+            <StateMachineLayer name="Sun Spin" id="0:4435">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4301"/></EntryState>
-                <AnimationState x="200" animationId="0:2834" id="0:4301"/>
+                <EntryState><StateTransition stateToId="0:4434"/></EntryState>
+                <AnimationState x="200" animationId="0:2834" id="0:4434"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Cloud Bob" id="0:4304">
+            <StateMachineLayer name="Cloud Bob" id="0:4437">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4303"/></EntryState>
-                <AnimationState x="200" animationId="0:2835" id="0:4303"/>
+                <EntryState><StateTransition stateToId="0:4436"/></EntryState>
+                <AnimationState x="200" animationId="0:2835" id="0:4436"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Glow Pulse" id="0:4306">
+            <StateMachineLayer name="Glow Pulse" id="0:4439">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4305"/></EntryState>
-                <AnimationState x="200" animationId="0:2836" id="0:4305"/>
+                <EntryState><StateTransition stateToId="0:4438"/></EntryState>
+                <AnimationState x="200" animationId="0:2836" id="0:4438"/>
             </StateMachineLayer>
-            <StateMachineLayer name="Lightning" id="0:4308">
+            <StateMachineLayer name="Lightning" id="0:4441">
                 <AnyState x="200" y="-120"/>
                 <ExitState x="400" y="-120"/>
-                <EntryState><StateTransition stateToId="0:4307"/></EntryState>
-                <AnimationState x="200" animationId="0:2837" id="0:4307"/>
+                <EntryState><StateTransition stateToId="0:4440"/></EntryState>
+                <AnimationState x="200" animationId="0:2837" id="0:4440"/>
             </StateMachineLayer>
     </StateMachine>
     <LinearAnimation loopValue="loop" duration="1800" name="Sun Spin" id="0:2834">
@@ -5232,20 +5232,172 @@
     </LinearAnimation>
 </Artboard>
 
-<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="0:1800" viewModelInstanceId="0:1850" x="1200" y="0" width="420" height="730" name="Playground" id="0:1804">
+<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="0:1800" viewModelInstanceId="0:1850" x="1200" y="0" width="464" height="820" name="Playground" id="0:1804">
     <LayoutComponentStyle name="Playground Artboard Style" id="0:1803"/>
-    <LayoutComponent clip="true" width="420" height="730" styleId="0:4296" name="Panel" id="0:4295">
-        <LayoutComponentStyle flexDirectionValue="column" gapVertical="12"
-            paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
-            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4296"/>
+    <LayoutComponent clip="true" width="464" height="820" styleId="0:4366" name="Panel" id="0:4365">
+        <LayoutComponentStyle flexDirectionValue="column"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4366"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
-        <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="0:1800-0:1801"
-            instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
-            <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:1806"/>
-        </NestedArtboardLayout>
-        <LayoutComponent clip="false" styleId="0:4298" name="Controls" id="0:4297">
+        <LayoutComponent clip="true" width="464" height="326" styleId="0:4369" name="Stage" id="0:4370">
+    <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="center"
+        paddingLeft="32" paddingRight="32" paddingTop="32" paddingBottom="32"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Stage Style" id="0:4369"/>
+    <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="0:1800-0:1801"
+        instanceWidth="400" instanceHeight="262" name="Card" id="0:4371">
+        <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:4372"/>
+    </NestedArtboardLayout>
+    <LayoutComponent clip="false" width="100" height="100" styleId="0:4378" name="Wallpaper" id="0:4379">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="Wallpaper Style" id="0:4378"/>
+    <DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="18"/>
+        <Shape  name="Glow Warm" id="0:4373"><Ellipse x="380.48" y="65.2" width="300" height="240" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="B3F2A36B" name="C"/><Feather strength="60" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Rose" id="0:4374"><Ellipse x="92.8" y="309.7" width="320" height="260" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="99C8588F" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Teal" id="0:4375"><Ellipse x="46.4" y="32.6" width="300" height="260" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="A62F9E9A" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Blue" id="0:4376"><Ellipse x="417.6" y="309.7" width="320" height="280" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="B33A5BD0" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Base" id="0:4377"><Rectangle x="0" y="0" width="464" height="326" originX="0" originY="0" cornerRadiusTL="0" name="R"/><Fill name="Fill"><LinearGradient startX="0" startY="0" endX="464" endY="326" name="G">
+        <GradientStop colorValue="FF232A4A" position="0"/><GradientStop colorValue="FF3A2A52" position="1"/>
+    </LinearGradient></Fill></Shape>
+</LayoutComponent>
+    <Fill name="Solid"><SolidColor colorValue="FF1B2030" name="C"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="37"/></SolidColor></Fill>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4368" name="Controls" id="0:4367">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
-                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="0:4298"/>
+                paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="0:4368"/>
+            <LayoutComponent clip="false" styleId="0:4426" name="Background" id="0:4428">
+    <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Background Style" id="0:4426"/>
+    <Text wrapValue="noWrap" name="Background Title" id="0:4430">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Background Title Layout"/>
+    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Background Title Style" id="0:4429">
+        <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4429" text="BACKGROUND" name="Background Title Run"/>
+</Text>
+    <LayoutComponent clip="false" styleId="0:4427" name="Background Chips" id="0:4431">
+        <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Background Chips Style" id="0:4427"/>
+        <LayoutComponent clip="false" styleId="0:4381" name="Chip Wallpaper" id="0:4380">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Wallpaper Style" id="0:4381"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4254"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4254"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Wallpaper Label" id="0:4384">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wallpaper Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Wallpaper Label Style" id="0:4383">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4383" text="Wallpaper" name="Wallpaper Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4386" name="Chip Solid" id="0:4385">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Solid Style" id="0:4386"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4168"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4168"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Solid Label" id="0:4389">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Solid Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Solid Label Style" id="0:4388">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4388" text="Solid" name="Solid Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4391" name="Swatch FF000000" id="0:4390">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF000000 Style" id="0:4391"/>
+    <Fill name="Fill"><SolidColor colorValue="FF000000" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4394" name="Swatch FF1B2030" id="0:4393">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF1B2030 Style" id="0:4394"/>
+    <Fill name="Fill"><SolidColor colorValue="FF1B2030" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4397" name="Swatch FF2F343E" id="0:4396">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2F343E Style" id="0:4397"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2F343E" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4400" name="Swatch FF5A6272" id="0:4399">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF5A6272 Style" id="0:4400"/>
+    <Fill name="Fill"><SolidColor colorValue="FF5A6272" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4403" name="Swatch FFA9B0BD" id="0:4402">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFA9B0BD Style" id="0:4403"/>
+    <Fill name="Fill"><SolidColor colorValue="FFA9B0BD" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4406" name="Swatch FFE9EBF0" id="0:4405">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFE9EBF0 Style" id="0:4406"/>
+    <Fill name="Fill"><SolidColor colorValue="FFE9EBF0" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4409" name="Swatch FFFFFFFF" id="0:4408">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFFFFFFF Style" id="0:4409"/>
+    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4412" name="Swatch FFE7D8C4" id="0:4411">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFE7D8C4 Style" id="0:4412"/>
+    <Fill name="Fill"><SolidColor colorValue="FFE7D8C4" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4415" name="Swatch FF2E5B4E" id="0:4414">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2E5B4E Style" id="0:4415"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2E5B4E" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4418" name="Swatch FF2B5FB8" id="0:4417">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2B5FB8 Style" id="0:4418"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2B5FB8" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4421" name="Swatch FF5A3F9B" id="0:4420">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF5A3F9B Style" id="0:4421"/>
+    <Fill name="Fill"><SolidColor colorValue="FF5A3F9B" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4424" name="Swatch FFA8443F" id="0:4423">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFA8443F Style" id="0:4424"/>
+    <Fill name="Fill"><SolidColor colorValue="FFA8443F" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+    </LayoutComponent>
+</LayoutComponent>
             <LayoutComponent clip="false" styleId="0:4126" name="Condition" id="0:4128">
     <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
         layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Condition Style" id="0:4126"/>
@@ -6374,6 +6526,285 @@
         <StateMachineListenerSingle targetId="0:4284" listenerTypeValue="click" name="Gale" id="0:4286">
         <ListenerViewModelChange><BindablePropertyNumber propertyValue="70"><DataBindContext sourcePathIds="0:1800-0:1801-0:607" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
         <ListenerViewModelChange><BindablePropertyString propertyValue="70 km/h"><DataBindContext sourcePathIds="0:1800-0:1801-0:631" propertyKey="635" direction="true"/></BindablePropertyString></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4380" listenerTypeValue="click" name="Wallpaper" id="0:4382">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4385" listenerTypeValue="click" name="Solid" id="0:4387">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4390" listenerTypeValue="click" name="Swatch FF000000" id="0:4392">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF000000"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4393" listenerTypeValue="click" name="Swatch FF1B2030" id="0:4395">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF1B2030"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4396" listenerTypeValue="click" name="Swatch FF2F343E" id="0:4398">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2F343E"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4399" listenerTypeValue="click" name="Swatch FF5A6272" id="0:4401">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF5A6272"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4402" listenerTypeValue="click" name="Swatch FFA9B0BD" id="0:4404">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFA9B0BD"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4405" listenerTypeValue="click" name="Swatch FFE9EBF0" id="0:4407">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFE9EBF0"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4408" listenerTypeValue="click" name="Swatch FFFFFFFF" id="0:4410">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFFFFFFF"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4411" listenerTypeValue="click" name="Swatch FFE7D8C4" id="0:4413">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFE7D8C4"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4414" listenerTypeValue="click" name="Swatch FF2E5B4E" id="0:4416">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2E5B4E"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4417" listenerTypeValue="click" name="Swatch FF2B5FB8" id="0:4419">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2B5FB8"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4420" listenerTypeValue="click" name="Swatch FF5A3F9B" id="0:4422">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF5A3F9B"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4423" listenerTypeValue="click" name="Swatch FFA8443F" id="0:4425">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFA8443F"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+    </StateMachine>
+</Artboard>
+<Artboard defaultStateMachineId="0:1811" styleId="0:1812" viewModelId="0:1800" viewModelInstanceId="0:1850" x="1700" y="0" width="464" height="388" name="Preview" id="0:1810">
+    <LayoutComponentStyle name="Preview Artboard Style" id="0:1812"/>
+    <LayoutComponent clip="true" width="464" height="388" styleId="0:4297" name="Panel" id="0:4299">
+        <LayoutComponentStyle flexDirectionValue="column"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="0:4297"/>
+        <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
+        <LayoutComponent clip="true" width="464" height="326" styleId="0:4300" name="Stage" id="0:4301">
+    <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="center"
+        paddingLeft="32" paddingRight="32" paddingTop="32" paddingBottom="32"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Stage Style" id="0:4300"/>
+    <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="0:1800-0:1801"
+        instanceWidth="400" instanceHeight="262" name="Card" id="0:4302">
+        <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:4303"/>
+    </NestedArtboardLayout>
+    <LayoutComponent clip="false" width="100" height="100" styleId="0:4309" name="Wallpaper" id="0:4310">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="Wallpaper Style" id="0:4309"/>
+    <DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="18"/>
+        <Shape  name="Glow Warm" id="0:4304"><Ellipse x="380.48" y="65.2" width="300" height="240" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="B3F2A36B" name="C"/><Feather strength="60" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Rose" id="0:4305"><Ellipse x="92.8" y="309.7" width="320" height="260" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="99C8588F" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Teal" id="0:4306"><Ellipse x="46.4" y="32.6" width="300" height="260" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="A62F9E9A" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Glow Blue" id="0:4307"><Ellipse x="417.6" y="309.7" width="320" height="280" originX="0.5" originY="0.5" name="E"/><Fill fillRule="clockwise" name="Soft Fill"><SolidColor colorValue="B33A5BD0" name="C"/><Feather strength="70" name="Feather"/></Fill></Shape>
+        <Shape  name="Base" id="0:4308"><Rectangle x="0" y="0" width="464" height="326" originX="0" originY="0" cornerRadiusTL="0" name="R"/><Fill name="Fill"><LinearGradient startX="0" startY="0" endX="464" endY="326" name="G">
+        <GradientStop colorValue="FF232A4A" position="0"/><GradientStop colorValue="FF3A2A52" position="1"/>
+    </LinearGradient></Fill></Shape>
+</LayoutComponent>
+    <Fill name="Solid"><SolidColor colorValue="FF1B2030" name="C"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="37"/></SolidColor></Fill>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4298" name="Controls" id="0:4311">
+            <LayoutComponentStyle flexDirectionValue="column" paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="0:4298"/>
+            <LayoutComponent clip="false" styleId="0:4358" name="Background" id="0:4360">
+    <LayoutComponentStyle flexDirectionValue="column" gapVertical="4"
+        layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Background Style" id="0:4358"/>
+    <Text wrapValue="noWrap" name="Background Title" id="0:4362">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Background Title Layout"/>
+    <TextStylePaint fontSize="10" fontAssetId="0:900" name="Background Title Style" id="0:4361">
+        <Fill name="Fill"><SolidColor colorValue="FF9AA1B2" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4361" text="BACKGROUND" name="Background Title Run"/>
+</Text>
+    <LayoutComponent clip="false" styleId="0:4359" name="Background Chips" id="0:4363">
+        <LayoutComponentStyle flexDirectionValue="row" flexWrapValue="wrap" gapHorizontal="5" gapVertical="5"
+            layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Background Chips Style" id="0:4359"/>
+        <LayoutComponent clip="false" styleId="0:4313" name="Chip Wallpaper" id="0:4312">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Wallpaper Style" id="0:4313"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4254"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4254"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Wallpaper Label" id="0:4316">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Wallpaper Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Wallpaper Label Style" id="0:4315">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4315" text="Wallpaper" name="Wallpaper Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" styleId="0:4318" name="Chip Solid" id="0:4317">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+        paddingLeft="9" paddingRight="9" paddingTop="5" paddingBottom="5"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Chip Solid Style" id="0:4318"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2A3142" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF3D4660" name="C"/></Stroke>
+    <Fill name="Selected Fill"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4168"/>
+        <GradientStop colorValue="FF3558C8" position="0"/><GradientStop colorValue="FF3558C8" position="1"/>
+    </LinearGradient></Fill>
+    <Stroke thickness="1" name="Selected Outline"><LinearGradient opacity="0" startX="0" startY="0" endX="0" endY="24" name="G"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="46" converterId="0:4168"/>
+        <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
+    </LinearGradient></Stroke>
+    <Text wrapValue="noWrap" name="Solid Label" id="0:4321">
+    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Solid Label Layout"/>
+    <TextStylePaint fontSize="11" fontAssetId="0:900" name="Solid Label Style" id="0:4320">
+        <Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill>
+        <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+    </TextStylePaint>
+    <TextValueRun styleId="0:4320" text="Solid" name="Solid Label Run"/>
+</Text>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4323" name="Swatch FF000000" id="0:4322">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF000000 Style" id="0:4323"/>
+    <Fill name="Fill"><SolidColor colorValue="FF000000" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4326" name="Swatch FF1B2030" id="0:4325">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF1B2030 Style" id="0:4326"/>
+    <Fill name="Fill"><SolidColor colorValue="FF1B2030" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4329" name="Swatch FF2F343E" id="0:4328">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2F343E Style" id="0:4329"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2F343E" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4332" name="Swatch FF5A6272" id="0:4331">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF5A6272 Style" id="0:4332"/>
+    <Fill name="Fill"><SolidColor colorValue="FF5A6272" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4335" name="Swatch FFA9B0BD" id="0:4334">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFA9B0BD Style" id="0:4335"/>
+    <Fill name="Fill"><SolidColor colorValue="FFA9B0BD" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4338" name="Swatch FFE9EBF0" id="0:4337">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFE9EBF0 Style" id="0:4338"/>
+    <Fill name="Fill"><SolidColor colorValue="FFE9EBF0" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4341" name="Swatch FFFFFFFF" id="0:4340">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFFFFFFF Style" id="0:4341"/>
+    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4344" name="Swatch FFE7D8C4" id="0:4343">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFE7D8C4 Style" id="0:4344"/>
+    <Fill name="Fill"><SolidColor colorValue="FFE7D8C4" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4347" name="Swatch FF2E5B4E" id="0:4346">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2E5B4E Style" id="0:4347"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2E5B4E" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4350" name="Swatch FF2B5FB8" id="0:4349">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF2B5FB8 Style" id="0:4350"/>
+    <Fill name="Fill"><SolidColor colorValue="FF2B5FB8" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4353" name="Swatch FF5A3F9B" id="0:4352">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FF5A3F9B Style" id="0:4353"/>
+    <Fill name="Fill"><SolidColor colorValue="FF5A3F9B" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+        <LayoutComponent clip="false" width="22" height="22" styleId="0:4356" name="Swatch FFA8443F" id="0:4355">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch FFA8443F Style" id="0:4356"/>
+    <Fill name="Fill"><SolidColor colorValue="FFA8443F" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>
+    </LayoutComponent>
+</LayoutComponent>
+        </LayoutComponent>
+    </LayoutComponent>
+    <StateMachine name="Preview SM" id="0:1811">
+        <StateMachineLayer name="Layer" id="0:4364"><AnyState x="0" y="0"/><ExitState x="200" y="0"/><EntryState x="0" y="120"/></StateMachineLayer>
+        <StateMachineListenerSingle targetId="0:4312" listenerTypeValue="click" name="Wallpaper" id="0:4314">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4317" listenerTypeValue="click" name="Solid" id="0:4319">
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4322" listenerTypeValue="click" name="Swatch FF000000" id="0:4324">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF000000"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4325" listenerTypeValue="click" name="Swatch FF1B2030" id="0:4327">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF1B2030"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4328" listenerTypeValue="click" name="Swatch FF2F343E" id="0:4330">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2F343E"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4331" listenerTypeValue="click" name="Swatch FF5A6272" id="0:4333">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF5A6272"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4334" listenerTypeValue="click" name="Swatch FFA9B0BD" id="0:4336">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFA9B0BD"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4337" listenerTypeValue="click" name="Swatch FFE9EBF0" id="0:4339">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFE9EBF0"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4340" listenerTypeValue="click" name="Swatch FFFFFFFF" id="0:4342">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFFFFFFF"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4343" listenerTypeValue="click" name="Swatch FFE7D8C4" id="0:4345">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFE7D8C4"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4346" listenerTypeValue="click" name="Swatch FF2E5B4E" id="0:4348">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2E5B4E"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4349" listenerTypeValue="click" name="Swatch FF2B5FB8" id="0:4351">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF2B5FB8"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4352" listenerTypeValue="click" name="Swatch FF5A3F9B" id="0:4354">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FF5A3F9B"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
+    </StateMachineListenerSingle>
+        <StateMachineListenerSingle targetId="0:4355" listenerTypeValue="click" name="Swatch FFA8443F" id="0:4357">
+        <ListenerViewModelChange><BindablePropertyColor propertyValue="FFA8443F"><DataBindContext sourcePathIds="0:1800-0:4296" propertyKey="638" direction="true"/></BindablePropertyColor></ListenerViewModelChange>
+        <ListenerViewModelChange><BindablePropertyNumber propertyValue="0"><DataBindContext sourcePathIds="0:1800-0:4295" propertyKey="636" direction="true"/></BindablePropertyNumber></ListenerViewModelChange>
     </StateMachineListenerSingle>
     </StateMachine>
 </Artboard>
@@ -9294,7 +9725,7 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
-<DataConverterFormula name="Daylight" id="0:4299">
+<DataConverterFormula name="Daylight" id="0:4432">
     <FormulaTokenFunction functionType="0"/>
     <FormulaTokenValue operationValue="1"/>
     <FormulaTokenArgumentSeparator/>
@@ -9311,8 +9742,8 @@
     <FormulaTokenParenthesisClose/>
     <FormulaTokenParenthesisClose/>
 </DataConverterFormula>
-<DataConverterGroup name="Daylight Eased" id="0:4300">
-    <DataConverterGroupItem converterId="0:4299"/>
+<DataConverterGroup name="Daylight Eased" id="0:4433">
+    <DataConverterGroupItem converterId="0:4432"/>
     <DataConverterGroupItem converterId="0:2000"/>
 </DataConverterGroup>
 
@@ -9653,8 +10084,12 @@
 </ViewModel>
 <ViewModel defaultInstanceId="0:1850" name="Playground" id="0:1800">
     <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="0:1801"/>
+    <ViewModelPropertyNumber name="bgImage" id="0:4295"/>
+    <ViewModelPropertyColor name="bgColor" id="0:4296"/>
     <ViewModelInstance exports="true" name="Playground" id="0:1850">
         <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="0:1801"/>
+        <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="0:4295"/>
+        <ViewModelInstanceColor propertyValue="FF1B2030" viewModelPropertyId="0:4296"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>

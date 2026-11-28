@@ -49,7 +49,12 @@ async function launch() {
     console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
     return [];
   });
-  const riveArgs = [".", ...(details ? ["--artboard=Details"] : []), ...data.map((d) => `--data=${d}`)];
+  // The card opens on the dev-only "Preview" artboard: the card with room
+  // round it, on a backdrop you can switch (wallpaper / solid colours). Its
+  // view model holds the card's as `weather`.
+  const riveArgs = details
+    ? [".", "--artboard=Details", ...data.map((d) => `--data=${d}`)]
+    : [".", "--artboard=Preview", ...data.map((d) => `--data=weather/${d}`)];
   if (process.env.PREVIEW_DRY_RUN) {
     // For checks: print the previewer arguments instead of opening the window.
     console.log(JSON.stringify(riveArgs));

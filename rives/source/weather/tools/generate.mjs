@@ -1301,10 +1301,10 @@ const selectedPaints = (bind) => `<Fill name="Selected Fill"><LinearGradient opa
         <GradientStop colorValue="FF8AB4FF" position="0"/><GradientStop colorValue="FF8AB4FF" position="1"/>
     </LinearGradient></Stroke>`;
 /** A tappable chip; `actions` are `write.*` bindables applied on click, `selected` an optional `selectedWhen`. */
-const chip = (label, actions, selected = "") => {
+const chip = (label, actions, selected = "", listeners = pgListeners) => {
   const lid = id();
   const sid = id();
-  pgListeners.push(`<StateMachineListenerSingle targetId="${lid}" listenerTypeValue="click" name="${label}" id="${id()}">
+  listeners.push(`<StateMachineListenerSingle targetId="${lid}" listenerTypeValue="click" name="${label}" id="${id()}">
         ${actions.map((a) => `<ListenerViewModelChange>${a}</ListenerViewModelChange>`).join("\n        ")}
     </StateMachineListenerSingle>`);
   return `<LayoutComponent clip="false" styleId="${sid}" name="Chip ${label}" id="${lid}">
@@ -1374,26 +1374,118 @@ const playgroundControls = [
     chip(l, [write.number(607, v), write.string(631, `${v} km/h`)], selectedWhen(PG_W(607), v)))),
 ];
 
+// ---- the stage: the card with room round it, on a backdrop (dev only) ---------------
+// So the card's rounded glass edge can be judged against what's behind it:
+// a wallpaper (a soft abstract one, like a dashboard background) or, with
+// that hidden, a solid colour picked from the swatches. Both live on the
+// Playground view model (bgImage: 1 shows the wallpaper; bgColor).
+const PG_BG_IMAGE = id();
+const PG_BG_COLOR = id();
+const PG_BG = (prop) => `${PG_VM}-${prop}`;
+const STAGE_PAD = 32;
+const STAGE = { w: 400 + 2 * STAGE_PAD, h: 262 + 2 * STAGE_PAD };
+const fillBox = (name, body) => {
+  const sid = id();
+  return `<LayoutComponent clip="false" width="100" height="100" styleId="${sid}" name="${name}" id="${id()}">
+    <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
+        positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+        positionTop="0" positionTopUnitsValue="points" positionBottom="0" positionBottomUnitsValue="points"
+        name="${name} Style" id="${sid}"/>
+    ${body}
+</LayoutComponent>`;
+};
+const stage = () => {
+  const sid = id();
+  const blob = (name, x, y, w, h, color, soft) => shape(name, ellipse(x, y, w, h) + softFill(color, soft));
+  return `<LayoutComponent clip="true" width="${STAGE.w}" height="${STAGE.h}" styleId="${sid}" name="Stage" id="${id()}">
+    <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="center"
+        paddingLeft="${STAGE_PAD}" paddingRight="${STAGE_PAD}" paddingTop="${STAGE_PAD}" paddingBottom="${STAGE_PAD}"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Stage Style" id="${sid}"/>
+    <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="${PG_VM}-${PG_WEATHER}"
+        instanceWidth="400" instanceHeight="262" name="Card" id="${id()}">
+        <NestedStateMachine animationId="0:1901" name="Weather SM" id="${id()}"/>
+    </NestedArtboardLayout>
+    ${fillBox("Wallpaper", `<DataBindContext sourcePathIds="${PG_BG(PG_BG_IMAGE)}" propertyKey="18"/>
+        ${blob("Glow Warm", STAGE.w * 0.82, STAGE.h * 0.2, 300, 240, "B3F2A36B", 60)}
+        ${blob("Glow Rose", STAGE.w * 0.2, STAGE.h * 0.95, 320, 260, "99C8588F", 70)}
+        ${blob("Glow Teal", STAGE.w * 0.1, STAGE.h * 0.1, 300, 260, "A62F9E9A", 70)}
+        ${blob("Glow Blue", STAGE.w * 0.9, STAGE.h * 0.95, 320, 280, "B33A5BD0", 70)}
+        ${shape("Base", rect(0, 0, STAGE.w, STAGE.h) + `<Fill name="Fill">${grad([["FF232A4A", 0], ["FF3A2A52", 1]], 0, 0, STAGE.w, STAGE.h)}</Fill>`)}`)}
+    <Fill name="Solid"><SolidColor colorValue="FF1B2030" name="C"><DataBindContext sourcePathIds="${PG_BG(PG_BG_COLOR)}" propertyKey="37"/></SolidColor></Fill>
+</LayoutComponent>`;
+};
+const SWATCHES = ["FF000000", "FF1B2030", "FF2F343E", "FF5A6272", "FFA9B0BD", "FFE9EBF0", "FFFFFFFF", "FFE7D8C4", "FF2E5B4E",
+  "FF2B5FB8", "FF5A3F9B", "FFA8443F"];
+const writeBg = {
+  image: (v) => `<BindablePropertyNumber propertyValue="${v}"><DataBindContext sourcePathIds="${PG_BG(PG_BG_IMAGE)}" propertyKey="636" direction="true"/></BindablePropertyNumber>`,
+  color: (v) => `<BindablePropertyColor propertyValue="${v}"><DataBindContext sourcePathIds="${PG_BG(PG_BG_COLOR)}" propertyKey="638" direction="true"/></BindablePropertyColor>`,
+};
+/** A round colour swatch: tapping it hides the wallpaper and sets the solid colour. */
+const swatch = (color, listeners) => {
+  const lid = id();
+  const sid = id();
+  listeners.push(`<StateMachineListenerSingle targetId="${lid}" listenerTypeValue="click" name="Swatch ${color}" id="${id()}">
+        <ListenerViewModelChange>${writeBg.color(color)}</ListenerViewModelChange>
+        <ListenerViewModelChange>${writeBg.image(0)}</ListenerViewModelChange>
+    </StateMachineListenerSingle>`);
+  return `<LayoutComponent clip="false" width="22" height="22" styleId="${sid}" name="Swatch ${color}" id="${lid}">
+    <LayoutComponentStyle cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Swatch ${color} Style" id="${sid}"/>
+    <Fill name="Fill"><SolidColor colorValue="${color}" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF6B7388" name="C"/></Stroke>
+</LayoutComponent>`;
+};
+const backgroundSection = (listeners) => section("Background", [
+  chip("Wallpaper", [writeBg.image(1)], selectedWhen(PG_BG(PG_BG_IMAGE), 1), listeners),
+  chip("Solid", [writeBg.image(0)], selectedWhen(PG_BG(PG_BG_IMAGE), 0), listeners),
+  ...SWATCHES.map((c) => swatch(c, listeners)),
+]);
+
+// ---- Preview: the card on the stage, with only the background controls ---------------
+// What `npm run rive:preview` opens: the real card (bound to the Playground
+// view model's weather, which the script fills) with room round it.
+const PV_HEIGHT = STAGE.h + 62;
+const previewArtboard = (() => {
+  const listeners = [];
+  const ps = id();
+  const cs = id();
+  return `<Artboard defaultStateMachineId="0:1811" styleId="0:1812" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1700" y="0" width="${STAGE.w}" height="${PV_HEIGHT}" name="Preview" id="0:1810">
+    <LayoutComponentStyle name="Preview Artboard Style" id="0:1812"/>
+    <LayoutComponent clip="true" width="${STAGE.w}" height="${PV_HEIGHT}" styleId="${ps}" name="Panel" id="${id()}">
+        <LayoutComponentStyle flexDirectionValue="column"
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${ps}"/>
+        <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
+        ${stage()}
+        <LayoutComponent clip="false" styleId="${cs}" name="Controls" id="${id()}">
+            <LayoutComponentStyle flexDirectionValue="column" paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+                layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="${cs}"/>
+            ${backgroundSection(listeners)}
+        </LayoutComponent>
+    </LayoutComponent>
+    <StateMachine name="Preview SM" id="0:1811">
+        <StateMachineLayer name="Layer" id="${id()}"><AnyState x="0" y="0"/><ExitState x="200" y="0"/><EntryState x="0" y="120"/></StateMachineLayer>
+        ${listeners.join("\n        ")}
+    </StateMachine>
+</Artboard>`;
+})();
+
 const playground = (() => {
   const bg = id();
   const bgs = id();
   const col = id();
   const cols = id();
-  return `<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1200" y="0" width="420" height="730" name="Playground" id="0:1804">
+  return `<Artboard defaultStateMachineId="0:1802" styleId="0:1803" viewModelId="${PG_VM}" viewModelInstanceId="${PG_INSTANCE}" x="1200" y="0" width="${STAGE.w}" height="820" name="Playground" id="0:1804">
     <LayoutComponentStyle name="Playground Artboard Style" id="0:1803"/>
-    <LayoutComponent clip="true" width="420" height="730" styleId="${bgs}" name="Panel" id="${bg}">
-        <LayoutComponentStyle flexDirectionValue="column" gapVertical="12"
-            paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+    <LayoutComponent clip="true" width="${STAGE.w}" height="820" styleId="${bgs}" name="Panel" id="${bg}">
+        <LayoutComponentStyle flexDirectionValue="column"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${bgs}"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
-        <NestedArtboardLayout artboardId="0:1900" dataBindPathIds="${PG_VM}-${PG_WEATHER}"
-            instanceWidth="400" instanceHeight="262" name="Card" id="0:1805">
-            <NestedStateMachine animationId="0:1901" name="Weather SM" id="0:1806"/>
-        </NestedArtboardLayout>
+        ${stage()}
         <LayoutComponent clip="false" styleId="${cols}" name="Controls" id="${col}">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9"
+                paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="${cols}"/>
-            ${playgroundControls.join("\n            ")}
+            ${[backgroundSection(pgListeners), ...playgroundControls].join("\n            ")}
         </LayoutComponent>
     </LayoutComponent>
     <StateMachine name="Playground SM" id="0:1802">
@@ -1464,6 +1556,7 @@ ${detailsCard}
 </Artboard>
 
 ${playground}
+${previewArtboard}
 <ComponentAsset artboardId="0:2" name="Weather Scene"/>
 <ComponentAsset artboardId="0:1900" name="Weather"/>
 
@@ -1648,8 +1741,12 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
 </ViewModel>
 <ViewModel defaultInstanceId="${PG_INSTANCE}" name="Playground" id="${PG_VM}">
     <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="${PG_WEATHER}"/>
+    <ViewModelPropertyNumber name="bgImage" id="${PG_BG_IMAGE}"/>
+    <ViewModelPropertyColor name="bgColor" id="${PG_BG_COLOR}"/>
     <ViewModelInstance exports="true" name="Playground" id="${PG_INSTANCE}">
         <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="${PG_WEATHER}"/>
+        <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="${PG_BG_IMAGE}"/>
+        <ViewModelInstanceColor propertyValue="FF1B2030" viewModelPropertyId="${PG_BG_COLOR}"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>
