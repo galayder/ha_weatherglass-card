@@ -338,8 +338,18 @@ const SKIES = {
   blue: { clear: ["FF142B6E", "FF7A78B8"], grey: ["FF262E44", "FF434D66"], storm: ["FF191E2A", "FF2D3442"], fog: ["FF343B4C", "FF525A6C"] },
   night: { clear: ["FF0A1430", "FF263B66"], grey: ["FF1C2431", "FF343F4E"], storm: ["FF11161D", "FF262E38"], fog: ["FF262C34", "FF414851"] },
 };
+// The skies are drawn a little more saturated than these palettes, so the
+// weather's colours read at a glance; clouds.wgsl does the same to what it
+// draws over them (its SATURATION).
+const SKY_SATURATION = 1.3;
+const vivid = (argb) => {
+  const [r, g, b] = [2, 4, 6].map((i) => parseInt(argb.slice(i, i + 2), 16));
+  const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+  const push = (v) => Math.round(Math.min(255, Math.max(0, grey + (v - grey) * SKY_SATURATION))).toString(16).padStart(2, "0").toUpperCase();
+  return argb.slice(0, 2) + push(r) + push(g) + push(b);
+};
 const skySet = (label, palette) =>
-  ["clear", "grey", "storm", "fog"].map((set) => skyBox(`Sky ${set} ${label}`, ...palette[set], set)).join("");
+  ["clear", "grey", "storm", "fog"].map((set) => skyBox(`Sky ${set} ${label}`, ...palette[set].map(vivid), set)).join("");
 const daySky = node("Day Sky", skySet("Day", SKIES.day));
 const goldenSky = node("Golden Hour Sky", `
     ${bindOpacity(VM.sun, GOLDEN_HOUR)}

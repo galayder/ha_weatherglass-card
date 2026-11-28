@@ -701,6 +701,25 @@ fn arcPos(t: f32, size: vec2<f32>) -> vec2<f32> {
     return vec2(half - (half - ARC_INSET) * cos(a), horizon - (horizon - ARC_PEAK) * sin(a));
 }
 
+// The scene's colours are pushed a little past natural, so the weather
+// reads at a glance: more saturation, and a touch more contrast (darks a
+// little deeper, lights a little brighter). The sky gradients behind get
+// the same saturation in tools/generate.mjs (SKY_SATURATION).
+const SATURATION: f32 = 1.3;
+const CONTRAST: f32 = 0.18;
+
+/// `c` (premultiplied) with its colour made more vivid.
+fn vivid(c: vec4<f32>) -> vec4<f32> {
+    if (c.a <= 0.001) {
+        return c;
+    }
+    let rgb = c.rgb / c.a;
+    let grey = dot(rgb, vec3(0.299, 0.587, 0.114));
+    var out = clamp(vec3(grey) + (rgb - vec3(grey)) * SATURATION, vec3(0.0), vec3(1.0));
+    out = mix(out, out * out * (vec3(3.0) - 2.0 * out), CONTRAST);
+    return vec4(out * c.a, c.a);
+}
+
 @fragment
 fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let ppp = max(u.a.z, 0.0001);
@@ -865,7 +884,7 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     }
     let fogLayer = fogVeil(p, height, t, clamp(u.f.w, 0.0, 1.0), elevation, twilight, illum);
     if (coverage <= 0.001) {
-        return over(precip, over(fogLayer, over(flare, sky)));
+        return vivid(over(precip, over(fogLayer, over(flare, sky))));
     }
 
     // ---- cloud colours ----------------------------------------------------------
@@ -961,5 +980,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     if (flash > 0.01) {
         bolt = lightningBolt(p, size, u.f.y, flash, 1.0 / ppp);
     }
-    return over(precip, over(fogLayer, over(flare, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky))))));
+    return vivid(over(precip, over(fogLayer, over(flare, over(near, over(bolt, over(vec4(farRgb * farA, farA), sky)))))));
 }
