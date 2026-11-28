@@ -1078,16 +1078,18 @@ const pillEntrance = (emit, start, pace, drop) => {
 };
 pillEntrance(revealKey, slow(30), SLOW, 18);
 
-// The pills play their entrance again, at the same unhurried pace as on
-// load and from a little less far, whenever what they show changes: the
-// card fires `pillsRefresh`. On its own layer,
+// The pills play their entrance again, slower than on load (a change of
+// values is not an arrival: each pill takes its time, well apart from the
+// last) and from a little less far, whenever what they show changes: the
+// card fires `pillsRefresh`.
+const REFRESH_PACE = 2.8; On its own layer,
 // which otherwise rests on an empty animation and leaves the pills alone.
 const pillsIdle = { name: "Pills Idle", frames: 1, loop: "oneShot", keyed: [], id: id() };
 const pillsRefresh = { name: "Pills Refresh", frames: 0, loop: "oneShot", keyed: [], id: id() };
 pillEntrance((objectId, prop, _from, frames, ease) => {
   key(pillsRefresh, objectId, prop, frames, ease);
   pillsRefresh.frames = Math.max(pillsRefresh.frames, ...frames.map(([frame]) => frame));
-}, 0, SLOW, 14);
+}, 0, REFRESH_PACE, 14);
 const pillsIdleState = id();
 const pillsPlayState = id();
 const pillsLayer = `<StateMachineLayer name="Pills" id="${id()}">
