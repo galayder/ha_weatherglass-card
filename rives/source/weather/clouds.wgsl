@@ -702,22 +702,55 @@ fn arcPos(t: f32, size: vec2<f32>) -> vec2<f32> {
 }
 
 // The scene's colours are pushed a little past natural, so the weather
-// reads at a glance: more saturation, and a touch more contrast (darks a
-// little deeper, lights a little brighter). The sky gradients behind get
-// the same saturation in tools/generate.mjs (SKY_SATURATION).
-const SATURATION: f32 = 1.3;
+// reads at a glance. This is done in OKLCH (the OKLab space as lightness,
+// chroma and hue), where the three are independent to the eye: chroma is
+// raised without the hue drifting or the colour getting lighter or darker,
+// and the touch of extra contrast is applied to lightness alone. The sky
+// gradients behind get the same in tools/generate.mjs.
+const CHROMA: f32 = 1.25;
 const CONTRAST: f32 = 0.18;
+
+fn toLinear(c: vec3<f32>) -> vec3<f32> {
+    return mix(c / 12.92, pow((c + vec3(0.055)) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+fn toSrgb(c: vec3<f32>) -> vec3<f32> {
+    let x = max(c, vec3(0.0));
+    return mix(x * 12.92, 1.055 * pow(x, vec3(1.0 / 2.4)) - vec3(0.055), step(vec3(0.0031308), x));
+}
+
+/// sRGB (0..1) to OKLab: x lightness, y green-red, z blue-yellow.
+fn toOklab(srgb: vec3<f32>) -> vec3<f32> {
+    let c = toLinear(srgb);
+    let lms = pow(max(vec3(
+        0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b,
+        0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b,
+        0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b), vec3(0.0)), vec3(1.0 / 3.0));
+    return vec3(
+        0.2104542553 * lms.x + 0.7936177850 * lms.y - 0.0040720468 * lms.z,
+        1.9779984951 * lms.x - 2.4285922050 * lms.y + 0.4505937099 * lms.z,
+        0.0259040371 * lms.x + 0.7827717662 * lms.y - 0.8086757660 * lms.z);
+}
+
+fn fromOklab(lab: vec3<f32>) -> vec3<f32> {
+    let l = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
+    let m = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
+    let s = lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z;
+    let lms = vec3(l * l * l, m * m * m, s * s * s);
+    return toSrgb(vec3(
+        4.0767416621 * lms.x - 3.3077115913 * lms.y + 0.2309699292 * lms.z,
+        -1.2684380046 * lms.x + 2.6097574011 * lms.y - 0.3413193965 * lms.z,
+        -0.0041960863 * lms.x - 0.7034186147 * lms.y + 1.7076147010 * lms.z));
+}
 
 /// `c` (premultiplied) with its colour made more vivid.
 fn vivid(c: vec4<f32>) -> vec4<f32> {
     if (c.a <= 0.001) {
         return c;
     }
-    let rgb = c.rgb / c.a;
-    let grey = dot(rgb, vec3(0.299, 0.587, 0.114));
-    var out = clamp(vec3(grey) + (rgb - vec3(grey)) * SATURATION, vec3(0.0), vec3(1.0));
-    out = mix(out, out * out * (vec3(3.0) - 2.0 * out), CONTRAST);
-    return vec4(out * c.a, c.a);
+    var lab = toOklab(clamp(c.rgb / c.a, vec3(0.0), vec3(1.0)));
+    lab = vec3(mix(lab.x, lab.x * lab.x * (3.0 - 2.0 * lab.x), CONTRAST), lab.yz * CHROMA);
+    return vec4(clamp(fromOklab(lab), vec3(0.0), vec3(1.0)) * c.a, c.a);
 }
 
 @fragment

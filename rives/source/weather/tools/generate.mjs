@@ -338,15 +338,35 @@ const SKIES = {
   blue: { clear: ["FF142B6E", "FF7A78B8"], grey: ["FF262E44", "FF434D66"], storm: ["FF191E2A", "FF2D3442"], fog: ["FF343B4C", "FF525A6C"] },
   night: { clear: ["FF0A1430", "FF263B66"], grey: ["FF1C2431", "FF343F4E"], storm: ["FF11161D", "FF262E38"], fog: ["FF262C34", "FF414851"] },
 };
-// The skies are drawn a little more saturated than these palettes, so the
-// weather's colours read at a glance; clouds.wgsl does the same to what it
-// draws over them (its SATURATION).
-const SKY_SATURATION = 1.3;
+// The skies are drawn a little more vivid than these palettes, so the
+// weather's colours read at a glance: their chroma is raised in OKLCH,
+// which leaves hue and lightness as they are. clouds.wgsl does the same to
+// what it draws over them (its CHROMA).
+const SKY_CHROMA = 1.25;
+const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const toSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055);
+/** sRGB bytes → OKLCH { l, c, h } (h in radians). */
+const toOklch = (r, g, b) => {
+  const [lr, lg, lb] = [r, g, b].map((v) => toLinear(v / 255));
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { l: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, c: Math.hypot(a, bb), h: Math.atan2(bb, a) };
+};
+/** OKLCH → sRGB bytes, clipped to what a screen can show. */
+const fromOklch = ({ l, c, h }) => {
+  const a = c * Math.cos(h);
+  const b = c * Math.sin(h);
+  const [L, M, S] = [l + 0.3963377774 * a + 0.2158037573 * b, l - 0.1055613458 * a - 0.0638541728 * b,
+    l - 0.0894841775 * a - 1.291485548 * b].map((v) => v ** 3);
+  return [4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S, -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S].map((v) => Math.round(Math.min(1, Math.max(0, toSrgb(v))) * 255));
+};
 const vivid = (argb) => {
-  const [r, g, b] = [2, 4, 6].map((i) => parseInt(argb.slice(i, i + 2), 16));
-  const grey = 0.299 * r + 0.587 * g + 0.114 * b;
-  const push = (v) => Math.round(Math.min(255, Math.max(0, grey + (v - grey) * SKY_SATURATION))).toString(16).padStart(2, "0").toUpperCase();
-  return argb.slice(0, 2) + push(r) + push(g) + push(b);
+  const lch = toOklch(...[2, 4, 6].map((i) => parseInt(argb.slice(i, i + 2), 16)));
+  return argb.slice(0, 2) + fromOklch({ ...lch, c: lch.c * SKY_CHROMA }).map((v) => v.toString(16).padStart(2, "0").toUpperCase()).join("");
 };
 const skySet = (label, palette) =>
   ["clear", "grey", "storm", "fog"].map((set) => skyBox(`Sky ${set} ${label}`, ...palette[set].map(vivid), set)).join("");
