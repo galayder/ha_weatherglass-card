@@ -321,28 +321,9 @@ const CLOUDS_SCRIPT = id();
 // Temperature graph across the forecast columns (tempgraph.luau).
 const GRAPH_SCRIPT = id();
 
-/** The animated sky behind an artboard, bound to the current VM paths. */
-function buildScene(sceneId = id()) {
-// One sky per phase of the sun, each with a gradient per sky type
-// ([top, horizon]). Later phases are drawn over earlier ones, faded in by the
-// sun's elevation, so the sky moves smoothly through the day.
-const SKIES = {
-  day: { clear: ["FF2F74C8", "FF86B9EC"], grey: ["FF66778A", "FF9AA6B3"], storm: ["FF36414E", "FF5A6571"], fog: ["FF7E8891", "FFB3BAC1"] },
-  // Under an overcast (grey, storm, fog) the low sun can't reach the sky you
-  // see: no sunset colours, just a cool blue-grey, lit by the fading
-  // skylight, darkening as the light goes. Clear skies keep the glow.
-  morningGold: { clear: ["FF5A86C0", "FFF7C3A2"], grey: ["FF56607A", "FF8590A6"], storm: ["FF2F3542", "FF4D5566"], fog: ["FF717888", "FF9AA1AE"] },
-  eveningGold: { clear: ["FF5C6496", "FFFF9550"], grey: ["FF525B74", "FF7F89A0"], storm: ["FF2D3340", "FF4A5262"], fog: ["FF6E7585", "FF969DAA"] },
-  // Blue hour: a deep, saturated blue overhead fading to soft lavender low
-  // down when clear; slate greys under cloud.
-  blue: { clear: ["FF142B6E", "FF7A78B8"], grey: ["FF262E44", "FF434D66"], storm: ["FF191E2A", "FF2D3442"], fog: ["FF343B4C", "FF525A6C"] },
-  night: { clear: ["FF0A1430", "FF263B66"], grey: ["FF1C2431", "FF343F4E"], storm: ["FF11161D", "FF262E38"], fog: ["FF262C34", "FF414851"] },
-};
-// The skies are drawn a little more vivid than these palettes, so the
-// weather's colours read at a glance: their chroma is raised in OKLCH,
-// which leaves hue and lightness as they are. clouds.wgsl does the same to
-// what it draws over them (its CHROMA).
-const SKY_CHROMA = 1.25;
+// ---- colour: OKLCH ----------------------------------------------------------------
+// OKLab as lightness, chroma and hue. Rive stores sRGB, so colours are
+// written or adjusted here in OKLCH and converted when the scene is built.
 const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toSrgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055);
 /** sRGB bytes → OKLCH { l, c, h } (h in radians). */
@@ -364,6 +345,61 @@ const fromOklch = ({ l, c, h }) => {
   return [4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S, -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
     -0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S].map((v) => Math.round(Math.min(1, Math.max(0, toSrgb(v))) * 255));
 };
+/** A colour written in OKLCH (hue in degrees), as the AARRGGBB Rive takes. */
+const oklch = (l, c, h, alpha = "FF") =>
+  alpha + fromOklch({ l, c, h: (h * Math.PI) / 180 }).map((v) => v.toString(16).padStart(2, "0").toUpperCase()).join("");
+
+/** The animated sky behind an artboard, bound to the current VM paths. */
+function buildScene(sceneId = id()) {
+// One sky per phase of the sun, each with a gradient per sky type
+// ([top, horizon]). Later phases are drawn over earlier ones, faded in by the
+// sun's elevation, so the sky moves smoothly through the day.
+// Written in OKLCH: oklch(lightness 0..1, chroma, hue in degrees). The three
+// are independent to the eye, so a palette is easy to tune by hand: change
+// the hue and it is the same colour in another tint; the lightness, and
+// nothing else shifts.
+const SKIES = {
+  day: {
+    clear: [oklch(0.559, 0.147, 255.3), oklch(0.769, 0.091, 249.1)],
+    grey: [oklch(0.562, 0.036, 251.3), oklch(0.720, 0.023, 250.3)],
+    storm: [oklch(0.371, 0.027, 252.8), oklch(0.502, 0.023, 250.6)],
+    fog: [oklch(0.622, 0.018, 245.2), oklch(0.786, 0.013, 248.0)],
+  },
+  // Under an overcast (grey, storm, fog) the low sun can't reach the sky you
+  // see: no sunset colours, just a cool blue-grey, lit by the fading
+  // skylight, darkening as the light goes. Clear skies keep the glow.
+  morningGold: {
+    clear: [oklch(0.613, 0.101, 255.7), oklch(0.855, 0.074, 53.9)],
+    grey: [oklch(0.491, 0.044, 268.4), oklch(0.652, 0.035, 264.3)],
+    storm: [oklch(0.329, 0.025, 265.6), oklch(0.449, 0.030, 265.3)],
+    fog: [oklch(0.572, 0.026, 266.7), oklch(0.708, 0.021, 263.0)],
+  },
+  eveningGold: {
+    clear: [oklch(0.518, 0.080, 276.3), oklch(0.770, 0.152, 51.6)],
+    grey: [oklch(0.473, 0.042, 269.3), oklch(0.630, 0.037, 266.7)],
+    storm: [oklch(0.321, 0.025, 265.6), oklch(0.438, 0.028, 264.2)],
+    fog: [oklch(0.562, 0.026, 266.7), oklch(0.695, 0.021, 263.0)],
+  },
+  // Blue hour: a deep, saturated blue overhead fading to soft lavender low
+  // down when clear; slate greys under cloud.
+  blue: {
+    clear: [oklch(0.317, 0.120, 265.5), oklch(0.601, 0.096, 284.5)],
+    grey: [oklch(0.304, 0.042, 268.5), oklch(0.422, 0.044, 267.6)],
+    storm: [oklch(0.236, 0.024, 267.0), oklch(0.324, 0.027, 264.1)],
+    fog: [oklch(0.353, 0.031, 267.3), oklch(0.467, 0.031, 266.3)],
+  },
+  night: {
+    clear: [oklch(0.201, 0.058, 266.5), oklch(0.358, 0.080, 263.3)],
+    grey: [oklch(0.259, 0.027, 260.0), oklch(0.364, 0.030, 256.2)],
+    storm: [oklch(0.198, 0.016, 256.8), oklch(0.298, 0.021, 254.2)],
+    fog: [oklch(0.291, 0.017, 255.7), oklch(0.399, 0.018, 254.7)],
+  },
+};
+// The skies are drawn a little more vivid than these palettes, so the
+// weather's colours read at a glance: their chroma is raised in OKLCH,
+// which leaves hue and lightness as they are. clouds.wgsl does the same to
+// what it draws over them (its CHROMA).
+const SKY_CHROMA = 1.25;
 const vivid = (argb) => {
   const lch = toOklch(...[2, 4, 6].map((i) => parseInt(argb.slice(i, i + 2), 16)));
   return argb.slice(0, 2) + fromOklch({ ...lch, c: lch.c * SKY_CHROMA }).map((v) => v.toString(16).padStart(2, "0").toUpperCase()).join("");
