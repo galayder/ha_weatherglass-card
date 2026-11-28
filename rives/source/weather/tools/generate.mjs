@@ -1515,6 +1515,12 @@ const locationSection = (listeners) => {
   const fs = id();
   const input = id();
   const ts = id();
+  // The input only receives typed characters (as opposed to keys such as
+  // Backspace) if a listener on it asks for text input.
+  listeners.push(`<StateMachineListener targetId="${input}" name="Place Typing" id="${id()}">
+        <ListenerInputTypeKeyboard listenerTypeValue="keyboard"/>
+        <ListenerInputTypeText listenerTypeValue="textInput"/>
+    </StateMachineListener>`);
   listeners.push(`<StateMachineListener targetId="${input}" name="Place Enter" id="${id()}">
         <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
             <KeyboardInput keyType="enter" keyPhase="1"/>
