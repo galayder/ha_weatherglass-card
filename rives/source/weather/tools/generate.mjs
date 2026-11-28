@@ -1420,6 +1420,9 @@ const glassArtboard = `<Artboard defaultStateMachineId="0:1901" styleId="0:1902"
             <ScriptInputNumber propertyValue="0" name="pour">
                 <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="${setConverter.pour}"/>
             </ScriptInputNumber>
+            <ScriptInputNumber propertyValue="0" name="snow">
+                <DataBindContext sourcePathIds="0:600-0:601" propertyKey="243" converterId="${setConverter.snow}"/>
+            </ScriptInputNumber>
             <ScriptInputNumber propertyValue="1" name="pills">
                 <DataBindContext sourcePathIds="0:600-0:636" propertyKey="243" converterId="0:850"/>
             </ScriptInputNumber>

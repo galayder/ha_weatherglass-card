@@ -38,6 +38,7 @@ type Glass = {
     scene: Input<Artboard>,
     rain: Input<number>,
     pour: Input<number>,
+    snow: Input<number>,   -- 1 while it snows
     daylight: Input<number>,
     pills: Input<number>,  -- 1 while the details row (its glass pills) shows
 
@@ -357,6 +358,13 @@ local function simulate(self: Glass, dt: number)
 
     -- Rain landing: new drops (small ones far more often), and rain falling
     -- on drops already there (in proportion to their area).
+    -- Snow as the rain gives way (not sleet, which is both) means it is
+    -- freezing: no water lands or stays on the glass. The drops, their
+    -- trails and the haze are gone within a second.
+    local freezing = self.snow > 0.2 and self.rain < 0.8
+    if freezing then
+        wet = 0
+    end
     self.spawnDebt += dt * wet * 9
     while self.spawnDebt >= 1 do
         self.spawnDebt -= 1
@@ -368,6 +376,19 @@ local function simulate(self: Glass, dt: number)
     -- haze thins and every drop's grip weakens fast (see `ageRate`).
     self.haze = math.clamp(self.haze + dt * (wet * 0.5 - 0.04), 0, 1)
     local ageRate = if wet > 0.05 then 1 else 7
+    if freezing then
+        local keep = math.exp(-dt * 4)
+        for k = #drops, 1, -1 do
+            drops[k].r *= keep
+            if drops[k].r < 0.4 then
+                table.remove(drops, k)
+            end
+        end
+        for _, s in self.segs do
+            s.born -= dt * 30
+        end
+        self.haze *= keep
+    end
 
     local added = {}
     for _, d in drops do
@@ -742,6 +763,7 @@ return function(context: Context): Layout<Glass>
         rain = 0,
         pour = 0,
         daylight = 1,
+        snow = 0,
         pills = 1,
 
         context = nil,
