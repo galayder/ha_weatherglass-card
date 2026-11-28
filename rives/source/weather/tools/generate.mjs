@@ -914,15 +914,19 @@ const layerBox = (name, conv, body) => {
 const worldLayer = (body) => layerBox("World Layer", WORLD_VISIBLE, body);
 const glassLayer = (name, body) => layerBox(name, GLASS_VISIBLE, body);
 
-// The card's corner radius (points). Keep in step with CARD_RADIUS in
-// glass.wgsl (its glassy edge follows the same outline) and with the
-// card's own ha-card radius in rive-weather-card.ts.
+// The card's corner radius (points) follows Weather.cornerRadius: in Home
+// Assistant the card writes the dashboard theme's own card radius there, so
+// it matches the cards around it; this is the value everywhere else (the
+// previewer, the film).
 const CARD_RADIUS = 26;
+const CORNER_PATH = "0:600-0:659";
 const card = `
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="${CARD_RADIUS}" cornerRadiusTR="${CARD_RADIUS}" cornerRadiusBL="${CARD_RADIUS}" cornerRadiusBR="${CARD_RADIUS}"
-            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21">
+            ${[640, 641, 642, 643].map((key) => `<DataBindContext sourcePathIds="${CORNER_PATH}" propertyKey="${key}"/>`).join("")}
+        </LayoutComponentStyle>
       ${glassLayer("Light Bleed Layer", buildLightBleed(CARD_LIGHT_BLEED))}
       <LayoutComponent clip="false" styleId="0:23" name="Content" id="0:22">
         <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="spaceBetweenStart"
@@ -1630,6 +1634,7 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `    <ViewModelInstance exports="true" nam
     <ViewModelPropertyNumber name="cloudCover" id="0:656"/>
     <ViewModelPropertyNumber name="highCloud" id="0:657"/>
     <ViewModelPropertyNumber name="clearing" id="0:658"/>
+    <ViewModelPropertyNumber name="cornerRadius" id="0:659"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -1673,6 +1678,7 @@ ${[1, 2, 3, 4, 5].map((i) => `    <ViewModelPropertyViewModel viewModelReference
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:656"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:657"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:658"/>
+        <ViewModelInstanceNumber propertyValue="${CARD_RADIUS}" viewModelPropertyId="0:659"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>

@@ -158,6 +158,17 @@ export abstract class BaseRiveCard<
     if (prop && prop.value !== value) prop.value = value;
   }
 
+  /**
+   * The corner radius (CSS px) the dashboard gives this card: ha-card's own,
+   * which comes from the theme (--ha-card-border-radius) like every other
+   * card's. 12 (Home Assistant's default) before the card is laid out.
+   */
+  protected cardRadius(): number {
+    const card = this.renderRoot.querySelector("ha-card");
+    const radius = card ? parseFloat(getComputedStyle(card).borderTopLeftRadius) : NaN;
+    return Number.isFinite(radius) ? radius : 12;
+  }
+
   protected setVmNumber(path: string, value: number): void {
     const prop = this.viewModel?.number(path);
     if (prop && prop.value !== value) prop.value = value;
@@ -371,8 +382,6 @@ export abstract class BaseRiveCard<
     ha-card {
       overflow: hidden;
       height: 100%;
-      /* A card may round its corners more than the theme does (--rive-card-radius). */
-      border-radius: var(--rive-card-radius, var(--ha-card-border-radius, 12px));
     }
     .stage {
       position: relative;

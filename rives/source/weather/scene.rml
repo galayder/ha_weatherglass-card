@@ -34,7 +34,9 @@
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
             cornerRadiusTL="26" cornerRadiusTR="26" cornerRadiusBL="26" cornerRadiusBR="26"
-            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
+            layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21">
+            <DataBindContext sourcePathIds="0:600-0:659" propertyKey="640"/><DataBindContext sourcePathIds="0:600-0:659" propertyKey="641"/><DataBindContext sourcePathIds="0:600-0:659" propertyKey="642"/><DataBindContext sourcePathIds="0:600-0:659" propertyKey="643"/>
+        </LayoutComponentStyle>
       <LayoutComponent clip="false" width="100" height="100" styleId="0:2154" name="Light Bleed Layer" id="0:2155">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"
         positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
@@ -9915,6 +9917,7 @@
     <ViewModelPropertyNumber name="cloudCover" id="0:656"/>
     <ViewModelPropertyNumber name="highCloud" id="0:657"/>
     <ViewModelPropertyNumber name="clearing" id="0:658"/>
+    <ViewModelPropertyNumber name="cornerRadius" id="0:659"/>
     <ViewModelPropertyNumber name="sunPath" id="0:639"/>
     <ViewModelPropertyNumber name="moonPath" id="0:640"/>
     <ViewModelPropertyColor name="textColor" id="0:643"/>
@@ -9968,6 +9971,7 @@
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:656"/>
         <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="0:657"/>
         <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:658"/>
+        <ViewModelInstanceNumber propertyValue="26" viewModelPropertyId="0:659"/>
         <ViewModelInstanceNumber propertyValue="0.4" viewModelPropertyId="0:639"/>
         <ViewModelInstanceNumber propertyValue="1.3" viewModelPropertyId="0:640"/>
         <ViewModelInstanceColor propertyValue="FFFFFFFF" viewModelPropertyId="0:643"/>

@@ -1,4 +1,3 @@
-import { css, type CSSResultGroup } from "lit";
 import type { Rive } from "@rive-app/webgl2";
 import { BaseRiveCard } from "./base-rive-card";
 import { RevealScheduler } from "./reveal-scheduler";
@@ -57,24 +56,6 @@ const DETAILS_HEIGHT = { both: 32, current: 44, forecast: 40 };
 const CLEAR_SKIES = new Set<string>(["sunny", "clearNight", "partlyCloudy", "windy", "windyVariant"]);
 
 export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
-  // The card is a pane of glass with rounder corners than a stock card:
-  // as CARD_RADIUS in the Rive project (tools/generate.mjs, glass.wgsl).
-  static override styles: CSSResultGroup = [
-    BaseRiveCard.styles,
-    css`
-      :host {
-        --rive-card-radius: 26px;
-      }
-      /* The pane draws its whole surface, and its edge is partly clear: let
-         the dashboard show through it instead of a card background. */
-      ha-card {
-        background: none;
-        border: none;
-        box-shadow: none;
-      }
-    `,
-  ];
-
   private forecast?: ForecastItem[];
   private forecastReceived = false;
   private readonly forecastSubscription = new ForecastSubscription((items) => {
@@ -291,6 +272,8 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     this.setVmNumber("sunPath", v.sunPath);
     this.setVmNumber("moonPath", v.moonPath);
     this.setVmNumber("fogAmount", v.fogAmount);
+    // Round the card's own corners as the dashboard's theme rounds its cards.
+    this.setVmNumber("cornerRadius", this.cardRadius());
     this.setVmNumber("cloudCover", v.cloudCover);
     this.setVmNumber("highCloud", v.highCloud);
     this.setVmNumber("clearing", v.clearing);

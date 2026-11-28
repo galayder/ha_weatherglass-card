@@ -444,75 +444,6 @@ fn waterAt(p: vec2<f32>, sizePts: vec2<f32>, px: f32, daylight: f32) -> vec4<f32
     return mix(behind, water, cover);
 }
 
-// ---- the pane's edge -----------------------------------------------------------------
-// The card is a pane of the same glass as the pills, and its edge gets the
-// same treatment: across the last few points the pane rounds over like a
-// lens, so the view bends inwards there (with a little colour fringing) and
-// turns frosted (blurred, lifted, a fine grain); one thin specular line runs
-// along the rim, brightest facing the light (upper left), with an echo on
-// the far side. The edge is also partly clear, most at the rim, so the card
-// blends into whatever it lies on.
-
-/// The card's corner radius (points); as CARD_RADIUS in tools/generate.mjs.
-const CARD_RADIUS: f32 = 26.0;
-const EDGE_WIDTH: f32 = 10.0;
-/// How see-through the very rim is (0 solid, 1 fully clear).
-const EDGE_CLEAR: f32 = 0.5;
-
-/// Signed distance to the card's outline from its middle (negative inside).
-fn cardDist(fromCentre: vec2<f32>, half: vec2<f32>) -> f32 {
-    let r = min(CARD_RADIUS, min(half.x, half.y));
-    let q = abs(fromCentre) - half + vec2(r);
-    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
-}
-
-/// The pane at `p`: `inner` is the finished picture there (window, print, pills).
-fn cardEdge(p: vec2<f32>, sizePts: vec2<f32>, inner: vec4<f32>, px: f32, daylight: f32) -> vec4<f32> {
-    let half = sizePts * 0.5;
-    let d = cardDist(p - half, half);
-    if (d <= -EDGE_WIDTH) {
-        return inner;
-    }
-    let outline = 1.0 - smoothstep(-px, px * 0.25, d);
-    if (outline <= 0.0) {
-        return vec4(0.0);
-    }
-    let e = 0.5;
-    let n = normalize(vec2(cardDist(p - half + vec2(e, 0.0), half) - cardDist(p - half - vec2(e, 0.0), half),
-                           cardDist(p - half + vec2(0.0, e), half) - cardDist(p - half - vec2(0.0, e), half)) + vec2(1e-5));
-    let slope = smoothstep(-EDGE_WIDTH, 0.0, d);            // 0 where the pane is flat, 1 at the rim
-    // The lens: what's behind is seen from further in, more so at the rim.
-    let bend = pow(slope, 1.8) * 12.0;
-    let fringe = pow(slope, 3.0) * 2.0;
-    let q = p - n * bend;
-    // Frosted, as the pills are: the far world diffused, the drops on the
-    // window only softened.
-    var blurred = vec3(0.0);
-    let RADIUS = 3.5;
-    for (var k = 0; k < 12; k++) {
-        let fk = f32(k) + 0.5;
-        let ang = fk * 2.39996;
-        let rad = sqrt(fk / 12.0) * RADIUS;
-        let o = vec2(cos(ang), sin(ang)) * rad;
-        blurred += scene(q + o - n * fringe * (fract(fk * 0.5) * 2.0 - 1.0), sizePts).rgb;
-    }
-    blurred /= 12.0;
-    let wet = waterAt(q, sizePts, px, daylight).rgb - world(q, sizePts).rgb;
-    var frosted = blurred + wet * 0.75;
-    let grey = dot(frosted, vec3(0.299, 0.587, 0.114));
-    frosted = mix(frosted, vec3(grey), 0.1) * 0.97 + vec3(0.04);
-    frosted += vec3((hash(vec2<i32>(floor(p * 2.0))) - 0.5) * 0.025);
-    // From the flat pane's picture into the frosted edge.
-    let col = mix(inner.rgb, clamp(frosted, vec3(0.0), vec3(1.0)), smoothstep(0.0, 0.6, slope));
-    // Partly clear towards the rim.
-    let cover = outline * (1.0 - EDGE_CLEAR * pow(slope, 1.7));
-    // One thin specular rim, as on the pills; light added on top.
-    let facing = dot(n, normalize(vec2(-0.55, -0.83)));
-    let spec = exp(d / 0.9) * (pow(max(facing, 0.0), 1.5) * 0.85 + pow(max(-facing, 0.0), 2.0) * 0.35 + 0.08)
-             * mix(0.55, 1.0, daylight) * outline;
-    return vec4(col * cover + vec3(spec), cover);
-}
-
 @fragment
 fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let ppp = max(u.a.z, 0.0001);
@@ -524,7 +455,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // the glass (drops are on the outside, so they never bend it), then the
     // glass pills lying on the window, bending everything behind them.
     let window = over(face(p, sizePts), waterAt(p, sizePts, px, daylight));
-    let glass = liquidGlass(p, sizePts, window, px, daylight);
-    // The pane itself has a frosted, rounded edge: see cardEdge.
-    return cardEdge(p, sizePts, glass, px, daylight);
+    return liquidGlass(p, sizePts, window, px, daylight);
 }
