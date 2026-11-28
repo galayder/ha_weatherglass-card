@@ -32,7 +32,9 @@ export interface RiveWeatherCardConfig extends BaseRiveCardConfig {
   tap_action?: WeatherTapAction;
 }
 
-export const RIVE_WEATHER_CARD_TAG = "rive-weather-card";
+export const RIVE_WEATHER_CARD_TAG = "weatherglass-card";
+/** The card's type before it was named Weatherglass; still registered, so dashboards that use it keep working. */
+export const LEGACY_WEATHER_CARD_TAG = "rive-weather-card";
 
 const FORECAST_TYPES: ForecastType[] = ["daily", "hourly", "twice_daily"];
 const TAP_ACTIONS: WeatherTapAction[] = ["details", "more-info", "none"];
@@ -101,7 +103,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
 
   static async getConfigElement(): Promise<HTMLElement> {
     await import("../editors/rive-weather-card-editor");
-    return document.createElement("rive-weather-card-editor");
+    return document.createElement("weatherglass-card-editor");
   }
 
   static getStubConfig(hass: HomeAssistant): Partial<RiveWeatherCardConfig> {
@@ -227,7 +229,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
   }
 
   protected syncToRive(hass: HomeAssistant, rive: Rive): void {
-    this.sync(hass, rive).catch((err: unknown) => console.warn("ha-rive-cards: weather sync failed", err));
+    this.sync(hass, rive).catch((err: unknown) => console.warn("weatherglass: weather sync failed", err));
   }
 
   private async sync(hass: HomeAssistant, rive: Rive): Promise<void> {

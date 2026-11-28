@@ -69,7 +69,7 @@ export default defineConfig({
     lib: {
       entry: resolve(import.meta.dirname, "src/index.ts"),
       formats: ["es"],
-      fileName: () => "ha-rive-cards.js",
+      fileName: () => "weatherglass-card.js",
     },
     rolldownOptions: {
       // Home Assistant loads one file, so bundle everything (lit, rive) into it.

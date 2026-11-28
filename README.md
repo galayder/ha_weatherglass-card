@@ -1,12 +1,12 @@
-# ha-rive-cards
+# Weatherglass
 
-Animated Home Assistant dashboard cards drawn with [Rive](https://rive.app).
+A living weather card for Home Assistant dashboards, drawn with [Rive](https://rive.app).
 
-![Rive Weather Card](docs/images/rive-weather-card.png)
+![Weatherglass](docs/images/rive-weather-card.png)
 
-## Rive Weather Card
+## The card
 
-`custom:rive-weather-card` shows the same information as Home Assistant's built-in
+`custom:weatherglass-card` shows the same information as Home Assistant's built-in
 Weather forecast card — current condition, temperature, today's high and low, and a
 5-day forecast — with an animated background that follows the weather and the time of
 day:
@@ -23,9 +23,12 @@ day:
 ### Configuration
 
 ```yaml
-type: custom:rive-weather-card
+type: custom:weatherglass-card
 entity: weather.forecast_home
 ```
+
+(Dashboards set up before the card was named Weatherglass use
+`custom:rive-weather-card`; that type still works.)
 
 The same options as Home Assistant's Weather forecast card, all available in the
 visual editor:
@@ -68,15 +71,15 @@ Until the repository is in the default catalog, add it as a custom repository:
 
 1. Open HACS (or **Settings → Marketplace** on Home Assistant 2026.11+).
 2. Menu (⋮) → **Custom repositories**.
-3. Repository `https://github.com/galayder/ha-rive-cards`, type **Dashboard**.
-4. Install **Rive Cards**, then reload your browser.
+3. Repository `https://github.com/galayder/ha_weatherglass-card`, type **Dashboard**.
+4. Install **Weatherglass**, then reload your browser.
 
 ### Manual
 
 1. Copy **everything** in `dist/` (including `fonts/` and the `.wasm` and `.riv`
-   files) to `/config/www/ha-rive-cards/`.
+   files) to `/config/www/weatherglass-card/`.
 2. Add a dashboard resource: **Settings → Dashboards → ⋮ → Resources →
-   Add resource**, URL `/local/ha-rive-cards/ha-rive-cards.js`, type
+   Add resource**, URL `/local/weatherglass-card/weatherglass-card.js`, type
    **JavaScript module**.
 3. Reload your browser.
 

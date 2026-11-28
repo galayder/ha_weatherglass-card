@@ -91,7 +91,7 @@ export class RiveWeatherDetails extends BaseRiveCard<RiveWeatherCardConfig> {
   }
 
   protected syncToRive(hass: HomeAssistant, rive: Rive): void {
-    this.sync(hass, rive).catch((err: unknown) => console.warn("ha-rive-cards: details sync failed", err));
+    this.sync(hass, rive).catch((err: unknown) => console.warn("weatherglass: details sync failed", err));
   }
 
   private async sync(hass: HomeAssistant, rive: Rive): Promise<void> {

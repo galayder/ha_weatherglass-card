@@ -32,7 +32,7 @@ export function loadFont(url: string): Promise<LoadedFont | undefined> {
       fonts.delete(url);
       if (!warned.has(url)) {
         warned.add(url);
-        console.warn(`ha-rive-cards: could not load font ${url}`, err);
+        console.warn(`weatherglass: could not load font ${url}`, err);
       }
       return undefined;
     });

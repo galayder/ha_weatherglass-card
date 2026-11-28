@@ -210,10 +210,10 @@ function buildHass(): HomeAssistant {
 // ---- the card ---------------------------------------------------------------------
 type CardElement = HTMLElement & { setConfig(c: RiveWeatherCardConfig): void; hass?: HomeAssistant };
 const stage = document.getElementById("stage")!;
-const card = document.createElement("rive-weather-card") as CardElement;
+const card = document.createElement("weatherglass-card") as CardElement;
 
 function config(): RiveWeatherCardConfig {
-  const c: RiveWeatherCardConfig = { type: "custom:rive-weather-card", entity: ENTITY, tap_action: state.tap };
+  const c: RiveWeatherCardConfig = { type: "custom:weatherglass-card", entity: ENTITY, tap_action: state.tap };
   if (state.mode === "current") c.show_forecast = false;
   if (state.mode === "forecast") c.show_current = false;
   if (state.forecastType !== "daily") c.forecast_type = state.forecastType;

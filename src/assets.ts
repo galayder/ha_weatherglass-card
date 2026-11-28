@@ -1,6 +1,6 @@
 import { version as riveVersion } from "@rive-app/webgl2/package.json";
 
-// Files shipped in dist/ next to ha-rive-cards.js (rive.wasm, weather.riv,
+// Files shipped in dist/ next to weatherglass-card.js (rive.wasm, weather.riv,
 // fonts/Roboto.ttf) are resolved against this module's own URL, so they work
 // wherever HA serves the bundle from (/hacsfiles/…, /local/community/…, /local/…).
 // `moduleUrl` is a variable on purpose: Vite would otherwise try to inline

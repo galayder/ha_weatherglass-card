@@ -21,10 +21,13 @@ const SSH_USER = env("HA_SSH_USER", "root");
 const SSH_KEY = env("HA_SSH_KEY", "~/.ssh/homeassistant").replace(/^~/, homedir());
 const CONFIG_DIR = env("HA_CONFIG_DIR", "/config");
 
-const FOLDER = "ha-rive-cards";
-const BUNDLE = "ha-rive-cards.js";
+const FOLDER = "weatherglass-card";
+const BUNDLE = "weatherglass-card.js";
 const REMOTE_DIR = `${CONFIG_DIR}/www/${FOLDER}`;
 const RESOURCE_PATH = `/local/${FOLDER}/${BUNDLE}`;
+// Where the bundle was served from before the rename: a resource still
+// pointing there is moved to the new path rather than left loading the old build.
+const OLD_RESOURCE_PATH = "/local/ha-rive-cards/ha-rive-cards.js";
 
 const sshArgs = ["-p", SSH_PORT, "-i", SSH_KEY, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
 const target = `${SSH_USER}@${SSH_HOST}`;
@@ -69,7 +72,8 @@ await new Promise((resolve, reject) => {
 });
 
 const resources = await call({ type: "lovelace/resources" });
-const existing = resources.find((r) => r.url.split("?")[0] === RESOURCE_PATH);
+const existing = resources.find((r) => r.url.split("?")[0] === RESOURCE_PATH)
+  ?? resources.find((r) => r.url.split("?")[0] === OLD_RESOURCE_PATH);
 if (!existing) {
   await call({ type: "lovelace/resources/create", res_type: "module", url: resourceUrl });
   console.log(`Registered resource ${resourceUrl}`);

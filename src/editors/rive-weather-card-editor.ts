@@ -128,6 +128,6 @@ export class RiveWeatherCardEditor extends LitElement {
   }
 }
 
-if (!customElements.get("rive-weather-card-editor")) {
-  customElements.define("rive-weather-card-editor", RiveWeatherCardEditor);
+if (!customElements.get("weatherglass-card-editor")) {
+  customElements.define("weatherglass-card-editor", RiveWeatherCardEditor);
 }

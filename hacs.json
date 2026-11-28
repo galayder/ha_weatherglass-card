@@ -1,6 +1,6 @@
 {
-  "name": "Rive Cards",
-  "filename": "ha-rive-cards.js",
+  "name": "Weatherglass",
+  "filename": "weatherglass-card.js",
   "content_in_root": false,
   "homeassistant": "2024.8.0"
 }

@@ -1,9 +1,9 @@
 {
-  "name": "ha-rive-cards",
+  "name": "ha_weatherglass-card",
   "version": "1.0.0",
-  "description": "Home Assistant Lovelace cards powered by Rive animations",
+  "description": "Weatherglass: a living weather card for Home Assistant dashboards",
   "type": "module",
-  "module": "dist/ha-rive-cards.js",
+  "module": "dist/weatherglass-card.js",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build",
@@ -25,7 +25,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/galayder/ha-rive-cards.git"
+    "url": "git+https://github.com/galayder/ha_weatherglass-card.git"
   },
   "dependencies": {
     "@rive-app/webgl2": "^2.49.4",

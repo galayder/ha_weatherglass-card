@@ -64,7 +64,7 @@ export class ForecastSubscription {
         return unsub;
       })
       .catch((err: unknown) => {
-        console.warn(`ha-rive-cards: forecast subscription for ${target} failed`, err);
+        console.warn(`weatherglass: forecast subscription for ${target} failed`, err);
         return undefined;
       });
   }
