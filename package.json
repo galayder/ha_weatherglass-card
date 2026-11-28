@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@rive-app/webgl2": "^2.49.4",
+    "astronomy-engine": "^2.1.19",
     "lit": "^3.3.3"
   },
   "devDependencies": {
