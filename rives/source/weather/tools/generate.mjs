@@ -1562,6 +1562,9 @@ const locationSection = (listeners) => {
 // What `npm run rive:preview` opens: the real card (bound to the Playground
 // view model's weather, which the script fills) with room round it.
 const PV_HEIGHT = STAGE.h + 142;
+// feed.luau fills this artboard's view model from preview_feed.luau, which
+// the preview script rewrites: how an open window gets a new place's data.
+const FEED_SCRIPT = id();
 const previewArtboard = (() => {
   const listeners = [];
   const ps = id();
@@ -1573,6 +1576,7 @@ const previewArtboard = (() => {
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Panel Style" id="${ps}"/>
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
         ${stage()}
+        ${fillBox("Feed", `<ScriptedLayout scriptAssetId="${FEED_SCRIPT}" name="Feed Script" id="${id()}"/>`)}
         <LayoutComponent clip="false" styleId="${cs}" name="Controls" id="${id()}">
             <LayoutComponentStyle flexDirectionValue="column" gapVertical="9" paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="${cs}"/>
@@ -1682,6 +1686,8 @@ ${previewArtboard}
 <ScriptAsset file="clouds.luau" name="clouds" id="${CLOUDS_SCRIPT}"/>
 <ScriptAsset file="tempgraph.luau" name="tempgraph" id="${GRAPH_SCRIPT}"/>
 <ScriptAsset file="glass.luau" name="glass" id="0:1910"/>
+<ScriptAsset file="preview_feed.luau" isModule="true" name="preview_feed" id="${id()}"/>
+<ScriptAsset file="feed.luau" name="feed" id="${FEED_SCRIPT}"/>
 
 <DataConverterToNumber name="To Number" id="0:850"/>
 ${converters.join("\n")}

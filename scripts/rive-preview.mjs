@@ -13,8 +13,8 @@
 //
 // Without --place it reads HA_URL and HA_TOKEN from .env.local. Without them
 // it opens the previewer with the file's built-in sample data.
-import { spawn } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,26 +51,76 @@ let shown = "";
 // Where the open window writes its data when asked (see watchLocation).
 const DUMP = resolve(tmpdir(), `rive-preview-${process.pid}.json`);
 
-/** Opens the preview. `ready`: data already fetched; `notice`: a line to show instead of the place. */
+// The card preview's data reaches the window through a file in the Rive
+// project: preview_feed.luau, which the Preview artboard's feed.luau applies
+// when the scene starts. The previewer reloads the scene whenever a project
+// file is saved, so rewriting the feed updates the open window in place
+// (its own way of taking data, --data, only works at launch).
+const FEED = resolve(PROJECT, "preview_feed.luau");
+const WRITTEN_MARK = "-- Written by scripts/rive-preview.mjs";
+// The file as the repo has it (if an earlier run died before putting it back, a plain empty list).
+const EMPTY_FEED = existsSync(FEED) && !readFileSync(FEED, "utf8").startsWith(WRITTEN_MARK)
+  ? readFileSync(FEED, "utf8")
+  : "-- What the dev-only Preview artboard shows; see feed.luau.\nreturn {} :: { { string } }\n";
+let feedWritten = false;
+const restoreFeed = () => {
+  if (feedWritten) writeFileSync(FEED, EMPTY_FEED);
+  feedWritten = false;
+};
+let kinds;
+/** Each Preview view model property's type, by path ("weather/condition" → "enum"), from a headless data dump. */
+function propertyKinds() {
+  if (kinds) return kinds;
+  kinds = new Map();
+  const out = resolve(tmpdir(), `rive-preview-kinds-${process.pid}.json`);
+  spawnSync("rive", [".", "--artboard=Preview", `--data-dump=${out}`], { cwd: PROJECT, stdio: "ignore" });
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") return;
+    if (typeof node.path === "string" && typeof node.type === "string") kinds.set(node.path, node.type);
+    Object.values(node).forEach(walk);
+  };
+  try {
+    walk(JSON.parse(readFileSync(out, "utf8")).viewModel);
+  } finally {
+    rmSync(out, { force: true });
+  }
+  if (!kinds.size) throw new Error("couldn't read the Preview artboard's view model");
+  return kinds;
+}
+/** Writes [path, value] pairs as the feed the open window reloads. */
+function writeFeed(pairs) {
+  const known = propertyKinds();
+  const quote = (text) => `"${String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n")}"`;
+  const rows = pairs.filter(([path]) => known.has(path)).map(([path, value]) => `    { ${quote(path)}, ${quote(known.get(path))}, ${quote(value)} },`);
+  writeFileSync(FEED, `${WRITTEN_MARK} for the open preview; see feed.luau.\nreturn {\n${rows.join("\n")}\n} :: { { string } }\n`);
+  feedWritten = true;
+}
+
+/** Shows the preview. `ready`: data already fetched; `notice`: a line to show instead of the place. */
 async function launch(ready, notice) {
   const data = ready ?? await (place ? placeData(place, placePick) : liveData()).catch((err) => {
     console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
     return [];
   });
-  // The card opens on the dev-only "Preview" artboard: the card with room
+  const pair = (d) => [d.slice(0, d.indexOf("=")), d.slice(d.indexOf("=") + 1)];
+  // The card shows on the dev-only "Preview" artboard: the card with room
   // round it, on a backdrop you can switch (wallpaper / solid colours), and a
   // Location field. Its view model holds the card's as `weather`.
-  const riveArgs = details
-    ? [".", "--artboard=Details", ...data.map((d) => `--data=${d}`)]
-    : [".", "--artboard=Preview", ...data.map((d) => `--data=weather/${d}`),
-      `--data=placeQuery=${place ?? ""}`, `--data=placeStatus=${notice ?? shown}`];
+  const riveArgs = details ? [".", "--artboard=Details", ...data.map((d) => `--data=${d}`)] : [".", "--artboard=Preview"];
+  const feed = [...data.map(pair).map(([path, value]) => [`weather/${path}`, value]),
+    ["placeQuery", place ?? ""], ["placeStatus", notice ?? shown], ["weather/reveal", "1"]];
   if (process.env.PREVIEW_DRY_RUN) {
-    // For checks: print the previewer arguments instead of opening the window.
-    console.log(JSON.stringify(riveArgs));
+    // For checks: print what the preview would get instead of opening the window.
+    console.log(JSON.stringify(details ? riveArgs : [...riveArgs, ...feed.map(([path, value]) => `--data=${path}=${value}`)]));
     process.exit(0);
   }
-  // The card reveals itself shortly after the scene starts. The window runs
-  // on a pseudo-terminal (scripts/rive-pty.py) so it can be asked for its data.
+  if (!details) {
+    writeFeed(feed);
+    // An open window reloads itself on that save.
+    if (child && child.exitCode === null) return watchLocation(child);
+  }
+  // The window runs on a pseudo-terminal (scripts/rive-pty.py) so it can be asked for its data.
   const mine = spawn("python3", [resolve(ROOT, "scripts/rive-pty.py"), PROJECT, ...riveArgs], { stdio: ["pipe", "pipe", "inherit"] });
   child = mine;
   mine.stdout.on("data", (chunk) => {
@@ -79,49 +129,73 @@ async function launch(ready, notice) {
     if (lines.length) console.log(lines.join("\n"));
   });
   mine.stdin.on("error", () => {});
-  mine.on("exit", (code, signal) => {
-    if (child === mine && !mine.replaced) process.exit(code ?? 0);
+  mine.on("exit", (code) => {
+    if (child === mine && !mine.replaced) {
+      restoreFeed();
+      process.exit(code ?? 0);
+    }
   });
   if (!details) watchLocation(mine);
 }
 
 /**
  * The window's Location field: every moment, ask the window for its data and,
- * once Go or Enter has set placeGo, reopen the preview for what was typed.
+ * once Go or Enter has set placeGo, show what was typed (the window reloads
+ * with it). After a reload placeGo is back at 0, which re-arms this.
  */
 function watchLocation(mine) {
   clearInterval(watching);
+  let armed = false;      // not until the window (re)loaded shows placeGo at 0
+  let busy = false;
+  rmSync(DUMP, { force: true });
   watching = setInterval(async () => {
     if (child !== mine || mine.exitCode !== null) return clearInterval(watching);
-    let typed;
+    if (busy) return;
+    let go;
+    let typed = "";
     try {
       const flat = JSON.stringify(JSON.parse(readFileSync(DUMP, "utf8")).viewModel);
       const value = (name) => JSON.parse(flat.match(new RegExp(`"name":\\s*"${name}".*?"value":\\s*("(?:[^"\\\\]|\\\\.)*"|[-\\d.]+)`))?.[1] ?? "null");
-      if (value("placeGo") === 1) typed = String(value("placeQuery") ?? "").trim();
+      go = value("placeGo");
+      typed = String(value("placeQuery") ?? "").trim();
     } catch {
       // No dump yet, or half written: ask again.
     }
-    if (typed === undefined) return mine.stdin.write(`d ${DUMP}\n`);
-    clearInterval(watching);
-    const relaunch = async (ready, notice) => {
-      mine.replaced = true;
-      mine.kill("SIGTERM");
-      rmSync(DUMP, { force: true });
-      await launch(ready, notice);
-    };
-    if (!typed) return relaunch(undefined, "Type a town or city first");
+    mine.stdin.write(`d ${DUMP}\n`);
+    if (go === 0) armed = true;
+    if (go !== 1 || !armed) return;
+    armed = false;
+    busy = true;
     try {
-      const ready = await placeData(typed, 0);
-      place = typed;
-      placePick = 0;
-      await relaunch(ready);
-    } catch (err) {
-      console.warn(`rive:preview: ${err.message}`);
-      await relaunch(undefined, `Couldn't show “${typed}”: ${err.message}`);
+      if (!typed) {
+        await launch(undefined, "Type a town or city first");
+      } else {
+        try {
+          const ready = await placeData(typed, 0);
+          place = typed;
+          placePick = 0;
+          await launch(ready);
+        } catch (err) {
+          console.warn(`rive:preview: ${err.message}`);
+          await launch(undefined, `Couldn't show “${typed}”: ${err.message}`);
+        }
+      }
+    } finally {
+      busy = false;
     }
   }, 600);
 }
-process.on("exit", () => rmSync(DUMP, { force: true }));
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(signal, () => {
+    restoreFeed();
+    child?.kill("SIGTERM");
+    process.exit(0);
+  });
+}
+process.on("exit", () => {
+  restoreFeed();
+  rmSync(DUMP, { force: true });
+});
 await launch();
 
 // `place <city>` / `place <n> <city>` reopens the preview for another place;
@@ -144,8 +218,10 @@ process.stdin.on("data", async (chunk) => {
     if (pick) {
       place = pick[2];
       placePick = pick[1] ? Number(pick[1]) - 1 : 0;
-      if (child) child.replaced = true;
-      child?.kill("SIGTERM");
+      if (details) {
+        if (child) child.replaced = true;
+        child?.kill("SIGTERM");
+      }
       await launch();
     }
   }
