@@ -1503,10 +1503,52 @@ const backgroundSection = (listeners) => section("Background", [
   ...SWATCHES.map((c) => swatch(c, listeners)),
 ]);
 
+// A place to type: the preview script watches placeQuery / placeGo on the
+// Playground view model and, when Go (or Enter) sets placeGo, reopens the
+// preview with that place's live weather.
+const PG_PLACE = id();
+const PG_GO = id();
+const PG_STATUS = id();   // what is shown, or why the last place wasn't found
+const writeGo = `<BindablePropertyNumber propertyValue="1"><DataBindContext sourcePathIds="${PG_BG(PG_GO)}" propertyKey="636" direction="true"/></BindablePropertyNumber>`;
+const locationSection = (listeners) => {
+  const field = id();
+  const fs = id();
+  const input = id();
+  const ts = id();
+  listeners.push(`<StateMachineListener targetId="${input}" name="Place Enter" id="${id()}">
+        <ListenerInputTypeKeyboard listenerTypeValue="keyboard">
+            <KeyboardInput keyType="enter" keyPhase="1"/>
+        </ListenerInputTypeKeyboard>
+        <ListenerViewModelChange>${writeGo}</ListenerViewModelChange>
+    </StateMachineListener>`);
+  return section("Location (type a town or city, then Enter)", [`<LayoutComponent clip="true" width="250" height="24" styleId="${fs}" name="Place Field" id="${field}">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" paddingLeft="10" paddingRight="10"
+        cornerRadiusTL="11" cornerRadiusTR="11" cornerRadiusBL="11" cornerRadiusBR="11"
+        layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Place Field Style" id="${fs}"/>
+    <Fill name="Fill"><SolidColor colorValue="FF1B202C" name="C"/></Fill>
+    <Stroke thickness="1" name="S"><SolidColor colorValue="FF5B6B9A" name="C"/></Stroke>
+    <LayoutComponent clip="true" width="228" height="16" styleId="${ts}" name="Place Text" id="${id()}">
+    <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Place Text Style" id="${ts}"/>
+    <TextInput multiline="false" verticalAlignValue="2" name="Place Input" id="${input}">
+        <TextStyle fontSize="12" fontAssetId="0:900" name="Place Style" id="${id()}">
+            <TextStyleAxis tag="${WGHT_TAG}" axisValue="500" name="Weight"/>
+        </TextStyle>
+        <TextInputText name="Text" id="${id()}"><Fill name="Fill"><SolidColor colorValue="FFE6E8EE" name="C"/></Fill></TextInputText>
+        <TextInputSelection name="Selection" id="${id()}"><Fill name="Fill"><SolidColor colorValue="663558C8" name="C"/></Fill></TextInputSelection>
+        <TextInputCursor name="Cursor" id="${id()}"><Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="C"/></Fill></TextInputCursor>
+        <FocusData/>
+        <DataBindContext sourcePathIds="${PG_BG(PG_PLACE)}" propertyKey="817" twoWay="true" sourceToTargetRunsFirst="true"/>
+    </TextInput>
+    </LayoutComponent>
+</LayoutComponent>`,
+    chip("Go", [writeGo], "", listeners),
+    text(id(), id(), "Place Status", 11, "FF9AA1B2", PG_BG(PG_STATUS), "", "nowrap")]);
+};
+
 // ---- Preview: the card on the stage, with only the background controls ---------------
 // What `npm run rive:preview` opens: the real card (bound to the Playground
 // view model's weather, which the script fills) with room round it.
-const PV_HEIGHT = STAGE.h + 62;
+const PV_HEIGHT = STAGE.h + 142;
 const previewArtboard = (() => {
   const listeners = [];
   const ps = id();
@@ -1519,8 +1561,9 @@ const previewArtboard = (() => {
         <Fill name="Fill"><SolidColor colorValue="FF111318" name="C"/></Fill>
         ${stage()}
         <LayoutComponent clip="false" styleId="${cs}" name="Controls" id="${id()}">
-            <LayoutComponentStyle flexDirectionValue="column" paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
+            <LayoutComponentStyle flexDirectionValue="column" gapVertical="9" paddingLeft="10" paddingRight="10" paddingTop="10" paddingBottom="10"
                 layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Controls Style" id="${cs}"/>
+            ${locationSection(listeners)}
             ${backgroundSection(listeners)}
         </LayoutComponent>
     </LayoutComponent>
@@ -1809,10 +1852,16 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
     <ViewModelPropertyViewModel viewModelReferenceId="0:600" name="weather" id="${PG_WEATHER}"/>
     <ViewModelPropertyNumber name="bgImage" id="${PG_BG_IMAGE}"/>
     <ViewModelPropertyColor name="bgColor" id="${PG_BG_COLOR}"/>
+    <ViewModelPropertyString name="placeQuery" id="${PG_PLACE}"/>
+    <ViewModelPropertyNumber name="placeGo" id="${PG_GO}"/>
+    <ViewModelPropertyString name="placeStatus" id="${PG_STATUS}"/>
     <ViewModelInstance exports="true" name="Playground" id="${PG_INSTANCE}">
         <ViewModelInstanceViewModel propertyValue="0:650" viewModelPropertyId="${PG_WEATHER}"/>
         <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="${PG_BG_IMAGE}"/>
         <ViewModelInstanceColor propertyValue="FF1B2030" viewModelPropertyId="${PG_BG_COLOR}"/>
+        <ViewModelInstanceString propertyValue="" viewModelPropertyId="${PG_PLACE}"/>
+        <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="${PG_GO}"/>
+        <ViewModelInstanceString propertyValue="" viewModelPropertyId="${PG_STATUS}"/>
     </ViewModelInstance>
 </ViewModel>
 </Rive>

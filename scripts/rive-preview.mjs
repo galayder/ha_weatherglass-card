@@ -14,7 +14,8 @@
 // Without --place it reads HA_URL and HA_TOKEN from .env.local. Without them
 // it opens the previewer with the file's built-in sample data.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,28 +45,83 @@ let place = placeAt >= 0 ? args[placeAt + 1] : undefined;
 let placePick = 0;
 
 let child;
-async function launch() {
-  const data = await (place ? placeData(place, placePick) : liveData()).catch((err) => {
+let watching;
+/** What the window's Location line says: the place shown, set by placeData. */
+let shown = "";
+// Where the open window writes its data when asked (see watchLocation).
+const DUMP = resolve(tmpdir(), `rive-preview-${process.pid}.json`);
+
+/** Opens the preview. `ready`: data already fetched; `notice`: a line to show instead of the place. */
+async function launch(ready, notice) {
+  const data = ready ?? await (place ? placeData(place, placePick) : liveData()).catch((err) => {
     console.warn(`rive:preview: no live data (${err.message}); showing sample data`);
     return [];
   });
   // The card opens on the dev-only "Preview" artboard: the card with room
-  // round it, on a backdrop you can switch (wallpaper / solid colours). Its
-  // view model holds the card's as `weather`.
+  // round it, on a backdrop you can switch (wallpaper / solid colours), and a
+  // Location field. Its view model holds the card's as `weather`.
   const riveArgs = details
     ? [".", "--artboard=Details", ...data.map((d) => `--data=${d}`)]
-    : [".", "--artboard=Preview", ...data.map((d) => `--data=weather/${d}`)];
+    : [".", "--artboard=Preview", ...data.map((d) => `--data=weather/${d}`),
+      `--data=placeQuery=${place ?? ""}`, `--data=placeStatus=${notice ?? shown}`];
   if (process.env.PREVIEW_DRY_RUN) {
     // For checks: print the previewer arguments instead of opening the window.
     console.log(JSON.stringify(riveArgs));
     process.exit(0);
   }
-  // The card reveals itself shortly after the scene starts.
-  child = spawn("rive", riveArgs, { cwd: PROJECT, stdio: ["ignore", "inherit", "inherit"] });
-  child.on("exit", (code, signal) => {
-    if (signal !== "SIGTERM") process.exit(code ?? 0);
+  // The card reveals itself shortly after the scene starts. The window runs
+  // on a pseudo-terminal (scripts/rive-pty.py) so it can be asked for its data.
+  const mine = spawn("python3", [resolve(ROOT, "scripts/rive-pty.py"), PROJECT, ...riveArgs], { stdio: ["pipe", "pipe", "inherit"] });
+  child = mine;
+  mine.stdout.on("data", (chunk) => {
+    // Everything the previewer says, except its answers to our polling.
+    const lines = String(chunk).split(/\r?\n/).filter((line) => line.trim() && !line.includes(DUMP) && !/^\s*d\s/.test(line));
+    if (lines.length) console.log(lines.join("\n"));
   });
+  mine.stdin.on("error", () => {});
+  mine.on("exit", (code, signal) => {
+    if (child === mine && !mine.replaced) process.exit(code ?? 0);
+  });
+  if (!details) watchLocation(mine);
 }
+
+/**
+ * The window's Location field: every moment, ask the window for its data and,
+ * once Go or Enter has set placeGo, reopen the preview for what was typed.
+ */
+function watchLocation(mine) {
+  clearInterval(watching);
+  watching = setInterval(async () => {
+    if (child !== mine || mine.exitCode !== null) return clearInterval(watching);
+    let typed;
+    try {
+      const flat = JSON.stringify(JSON.parse(readFileSync(DUMP, "utf8")).viewModel);
+      const value = (name) => JSON.parse(flat.match(new RegExp(`"name":\\s*"${name}".*?"value":\\s*("(?:[^"\\\\]|\\\\.)*"|[-\\d.]+)`))?.[1] ?? "null");
+      if (value("placeGo") === 1) typed = String(value("placeQuery") ?? "").trim();
+    } catch {
+      // No dump yet, or half written: ask again.
+    }
+    if (typed === undefined) return mine.stdin.write(`d ${DUMP}\n`);
+    clearInterval(watching);
+    const relaunch = async (ready, notice) => {
+      mine.replaced = true;
+      mine.kill("SIGTERM");
+      rmSync(DUMP, { force: true });
+      await launch(ready, notice);
+    };
+    if (!typed) return relaunch(undefined, "Type a town or city first");
+    try {
+      const ready = await placeData(typed, 0);
+      place = typed;
+      placePick = 0;
+      await relaunch(ready);
+    } catch (err) {
+      console.warn(`rive:preview: ${err.message}`);
+      await relaunch(undefined, `Couldn't show “${typed}”: ${err.message}`);
+    }
+  }, 600);
+}
+process.on("exit", () => rmSync(DUMP, { force: true }));
 await launch();
 
 // `place <city>` / `place <n> <city>` reopens the preview for another place;
@@ -88,6 +144,7 @@ process.stdin.on("data", async (chunk) => {
     if (pick) {
       place = pick[2];
       placePick = pick[1] ? Number(pick[1]) - 1 : 0;
+      if (child) child.replaced = true;
       child?.kill("SIGTERM");
       await launch();
     }
@@ -153,6 +210,7 @@ async function placeData(query, pick) {
     const entityId = "weather.forecast_home";
     const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
     const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
+    shown = `${chosen.label} · ${time} local`;
     console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h (${w.source})`);
     // The best match is only a small town: probably a region was meant.
     if (chosen.population < 30000) {
