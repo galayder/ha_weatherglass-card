@@ -449,11 +449,14 @@ fn waterAt(p: vec2<f32>, sizePts: vec2<f32>, px: f32, daylight: f32) -> vec4<f32
 // wide. Kept gentle: the view bends a little inwards through it; a thin
 // line of light runs along the rim, brighter where it faces the light
 // (upper left) and faint elsewhere; just inside, the edge is a touch
-// lighter on the lit side and a touch darker on the far side.
+// lighter on the lit side and a touch darker on the far side. The edge is
+// also partly clear, so the card blends into whatever it lies on.
 
 /// The card's corner radius (points); as CARD_RADIUS in tools/generate.mjs.
 const CARD_RADIUS: f32 = 18.0;
-const EDGE_WIDTH: f32 = 6.0;
+const EDGE_WIDTH: f32 = 7.0;
+/// How see-through the very rim is (0 solid, 1 fully clear).
+const EDGE_CLEAR: f32 = 0.5;
 
 /// Signed distance to the card's outline from its middle (negative inside).
 fn cardDist(fromCentre: vec2<f32>, half: vec2<f32>) -> f32 {
@@ -462,10 +465,15 @@ fn cardDist(fromCentre: vec2<f32>, half: vec2<f32>) -> f32 {
     return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 }
 
-fn cardEdge(base: vec4<f32>, d: f32, n: vec2<f32>, bevel: f32, daylight: f32) -> vec4<f32> {
+fn cardEdge(base: vec4<f32>, d: f32, n: vec2<f32>, bevel: f32, px: f32, daylight: f32) -> vec4<f32> {
     if (bevel <= 0.0 || base.a <= 0.0) {
         return base;
     }
+    // The pane ends exactly at its outline (the view through the edge is
+    // drawn from further in, so its own alpha no longer marks the outline),
+    // and its edge is partly see-through: what is behind the card shows
+    // through the last few points, most at the very rim.
+    let cover = (1.0 - smoothstep(-px, px * 0.25, d)) * (1.0 - EDGE_CLEAR * pow(bevel, 1.7));
     let facing = dot(n, normalize(vec2(-0.55, -0.83)));     // +1 on the edge facing the light
     let lit = mix(0.5, 1.0, daylight);
     var col = base.rgb;
@@ -476,7 +484,7 @@ fn cardEdge(base: vec4<f32>, d: f32, n: vec2<f32>, bevel: f32, daylight: f32) ->
     let x = (d + 0.8) / 0.55;
     let rim = exp(-x * x) * (0.1 + 0.42 * pow(max(facing, 0.0), 1.5) + 0.1 * pow(max(-facing, 0.0), 2.0));
     col = mix(col, vec3(base.a), rim * lit);
-    return vec4(col, base.a);
+    return vec4(col, base.a) * cover;
 }
 
 @fragment
@@ -500,5 +508,5 @@ fn fs(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     let q = p - n * bevel * bevel * 3.5;
     let window = over(face(q, sizePts), waterAt(q, sizePts, px, daylight));
     let glass = liquidGlass(p, sizePts, window, px, daylight);
-    return cardEdge(glass, d, n, bevel, daylight);
+    return cardEdge(glass, d, n, bevel, px, daylight);
 }
