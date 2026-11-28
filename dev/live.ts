@@ -1,6 +1,9 @@
-// Real weather for the dev page, from Open-Meteo (free, no key): search a
-// place, then fetch its current conditions and forecasts and shape them like
-// a Home Assistant weather entity, sun.sun and forecast subscriptions would.
+// Real weather for the dev page and the Rive preview: search a place, then
+// fetch its current conditions and forecasts and shape them like a Home
+// Assistant weather entity, sun.sun and forecast subscriptions would.
+// The weather is from MET Norway (api.met.no, free, no key), the provider
+// Home Assistant sets up by default; places, the time zone and sunrise /
+// sunset come from Open-Meteo, as MET Norway has no place search.
 // Dev only; not part of the bundle.
 import type { ForecastItem, ForecastType } from "../src/weather/values";
 import type { HassEntity } from "../src/types";
@@ -27,8 +30,8 @@ export interface LiveWeather {
   windSpeed: number;
   windBearing: number;
   uvIndex: number;
-  /** km */
-  visibility: number;
+  /** km; MET Norway doesn't report it. */
+  visibility?: number;
   /** Cloud cover, %: total and per layer. */
   cloudCover: number;
   cloudLow: number;
@@ -40,18 +43,20 @@ export interface LiveWeather {
   forecasts: Record<ForecastType, ForecastItem[]>;
 }
 
-// WMO weather code → Home Assistant condition (as HA's Open-Meteo integration maps them).
-function condition(code: number, isDay: boolean): string {
-  if (code === 0 || code === 1) return isDay ? "sunny" : "clear-night";
-  if (code === 2) return "partlycloudy";
-  if (code === 3) return "cloudy";
-  if (code === 45 || code === 48) return "fog";
-  if (code === 65 || code === 82) return "pouring";
-  if (code === 66 || code === 67) return "snowy-rainy";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "snowy";
-  if (code === 95) return "lightning-rainy";
-  if (code === 96 || code === 99) return "hail";
-  if (code >= 51 && code <= 81) return "rainy";
+// MET Norway symbol code ("partlycloudy_day", "heavyrainshowersandthunder_night",
+// "fog") → Home Assistant condition, as HA's Met.no integration maps them.
+function condition(symbol: string | undefined, isDay: boolean): string {
+  const code = (symbol ?? "").split("_")[0];
+  if (!code) return "exceptional";
+  if (code.includes("thunder")) return "lightning-rainy";
+  if (code === "clearsky") return isDay ? "sunny" : "clear-night";
+  if (code === "fair" || code === "partlycloudy") return "partlycloudy";
+  if (code === "cloudy") return "cloudy";
+  if (code === "fog") return "fog";
+  if (code.includes("sleet")) return "snowy-rainy";
+  if (code.includes("snow")) return "snowy";
+  if (code.startsWith("heavyrain")) return "pouring";
+  if (code.includes("rain")) return "rainy";
   return "exceptional";
 }
 
@@ -78,70 +83,119 @@ export async function searchPlaces(query: string): Promise<Place[]> {
   }));
 }
 
+// MET Norway asks every client to identify itself; browsers send their own.
+const CLIENT = "weather-card-dev-preview/0.1";
+
+interface MetEntry {
+  time: string;
+  data: {
+    instant: { details: Record<string, number | undefined> };
+    next_1_hours?: { summary: { symbol_code: string } };
+    next_6_hours?: { summary: { symbol_code: string }; details?: Record<string, number | undefined> };
+    next_12_hours?: { summary: { symbol_code: string } };
+  };
+}
+
 export async function fetchWeather(place: Place): Promise<LiveWeather> {
-  const params = new URLSearchParams({
+  const at = `lat=${place.latitude.toFixed(4)}&lon=${place.longitude.toFixed(4)}`;
+  const sunParams = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: "temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high",
-    hourly: "temperature_2m,weather_code,is_day,visibility,cloud_cover",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
+    daily: "sunrise,sunset",
     timezone: "auto",
     forecast_days: "8",
-    wind_speed_unit: "kmh",
     timeformat: "unixtime",
   });
-  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!res.ok) throw new Error(`Weather request failed (${res.status})`);
-  const d = await res.json();
+  const [metRes, sunRes] = await Promise.all([
+    fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?${at}`,
+      typeof window === "undefined" ? { headers: { "User-Agent": CLIENT } } : undefined),
+    fetch(`https://api.open-meteo.com/v1/forecast?${sunParams}`),
+  ]);
+  if (!metRes.ok) throw new Error(`Weather request failed (${metRes.status})`);
+  if (!sunRes.ok) throw new Error(`Sun times request failed (${sunRes.status})`);
+  const series: MetEntry[] = (await metRes.json()).properties.timeseries;
+  const sun = await sunRes.json();
+  const timeZone: string = sun.timezone;
   const ms = (s: number) => s * 1000;
   const now = Date.now();
+  const sunrises: number[] = sun.daily.sunrise.map(ms);
+  const sunsets: number[] = sun.daily.sunset.map(ms);
+  const isDayAt = (t: number) => sunElevation(place.latitude, place.longitude, t) > -0.833;
+  const symbol = (e: MetEntry) =>
+    (e.data.next_1_hours ?? e.data.next_6_hours ?? e.data.next_12_hours)?.summary.symbol_code;
 
-  const hourlyTimes: number[] = d.hourly.time.map(ms);
-  const nowIndex = Math.max(0, hourlyTimes.findIndex((t) => t > now) - 1);
-  const hourly: ForecastItem[] = hourlyTimes.slice(nowIndex, nowIndex + 24).map((t, k) => {
-    const i = nowIndex + k;
-    return {
-      datetime: new Date(t).toISOString(),
-      condition: condition(d.hourly.weather_code[i], d.hourly.is_day[i] === 1),
-      temperature: d.hourly.temperature_2m[i],
-      cloud_coverage: d.hourly.cloud_cover?.[i],
-    };
-  });
-  const daily: ForecastItem[] = d.daily.time.map((t: number, i: number) => ({
-    datetime: new Date(ms(t)).toISOString(),
-    condition: condition(d.daily.weather_code[i], true),
-    temperature: d.daily.temperature_2m_max[i],
-    templow: d.daily.temperature_2m_min[i],
+  // The entry for the current hour: the latest that has started.
+  const times = series.map((e) => Date.parse(e.time));
+  const nowIndex = Math.max(0, times.findIndex((t) => t > now) - 1);
+  const current = series[nowIndex];
+  const c = current.data.instant.details;
+
+  // Hourly: MET Norway is hourly for about two days, then six-hourly.
+  const hourly: ForecastItem[] = series.slice(nowIndex, nowIndex + 24).map((e, k) => ({
+    datetime: e.time,
+    condition: condition(symbol(e), isDayAt(times[nowIndex + k])),
+    temperature: e.data.instant.details.air_temperature as number,
+    cloud_coverage: e.data.instant.details.cloud_area_fraction,
   }));
-  // Open-Meteo has no twice-daily forecast: a day half and a night half per day.
-  const twice: ForecastItem[] = daily.flatMap((day, i) => [
-    { ...day, is_daytime: true, templow: undefined },
-    {
-      datetime: new Date(ms(d.daily.sunset[i])).toISOString(),
-      condition: condition(d.daily.weather_code[i], false),
-      temperature: d.daily.temperature_2m_min[i],
-      is_daytime: false,
-    },
-  ]);
+
+  // Daily: each local day's entries; high and low over them (and their
+  // six-hour spans), the condition from the entry nearest midday. Today has
+  // only what is left of it.
+  const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const hourOf = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" });
+  const byDay = new Map<string, MetEntry[]>();
+  for (const e of series.slice(nowIndex)) {
+    const key = dayKey.format(new Date(e.time));
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key)!.push(e);
+  }
+  const days = [...byDay.values()].filter((entries) => entries.some((e) => symbol(e))).slice(0, 8);
+  const span = (entries: MetEntry[]) => {
+    const temps = entries.flatMap((e) => [
+      e.data.instant.details.air_temperature,
+      e.data.next_6_hours?.details?.air_temperature_max,
+      e.data.next_6_hours?.details?.air_temperature_min,
+    ]).filter((t): t is number => typeof t === "number");
+    return { high: Math.max(...temps), low: Math.min(...temps) };
+  };
+  const nearest = (entries: MetEntry[], hour: number) => entries.filter((e) => symbol(e)).reduce((best, e) =>
+    Math.abs(Number(hourOf.format(new Date(e.time))) - hour) < Math.abs(Number(hourOf.format(new Date(best.time))) - hour) ? e : best);
+  const daySymbol = (e: MetEntry) => (e.data.next_12_hours ?? e.data.next_6_hours ?? e.data.next_1_hours)?.summary.symbol_code;
+  const daily: ForecastItem[] = days.map((entries) => {
+    const { high, low } = span(entries);
+    return { datetime: entries[0].time, condition: condition(daySymbol(nearest(entries, 12)), true), temperature: high, templow: low };
+  });
+  // No twice-daily forecast either: a day half and a night half per day.
+  const twice: ForecastItem[] = days.flatMap((entries, i) => {
+    const { high, low } = span(entries);
+    return [
+      { datetime: entries[0].time, condition: condition(daySymbol(nearest(entries, 12)), true), temperature: high, is_daytime: true },
+      {
+        datetime: new Date(sunsets[i] ?? Date.parse(entries[entries.length - 1].time)).toISOString(),
+        condition: condition(daySymbol(nearest(entries, 23)), false),
+        temperature: low,
+        is_daytime: false,
+      },
+    ];
+  });
 
   return {
     place,
-    timeZone: d.timezone,
+    timeZone,
     fetchedAt: now,
-    condition: condition(d.current.weather_code, d.current.is_day === 1),
-    temperature: d.current.temperature_2m,
-    humidity: d.current.relative_humidity_2m,
-    pressure: d.current.pressure_msl,
-    windSpeed: d.current.wind_speed_10m,
-    windBearing: d.current.wind_direction_10m,
-    uvIndex: d.current.uv_index ?? 0,
-    visibility: (d.hourly.visibility?.[nowIndex] ?? 10000) / 1000,
-    cloudCover: d.current.cloud_cover,
-    cloudLow: d.current.cloud_cover_low,
-    cloudMid: d.current.cloud_cover_mid,
-    cloudHigh: d.current.cloud_cover_high,
-    sunrises: d.daily.sunrise.map(ms),
-    sunsets: d.daily.sunset.map(ms),
+    condition: condition(symbol(current), isDayAt(now)),
+    temperature: c.air_temperature as number,
+    humidity: Math.round(c.relative_humidity as number),
+    pressure: c.air_pressure_at_sea_level as number,
+    windSpeed: Math.round((c.wind_speed ?? 0) * 3.6 * 10) / 10, // m/s → km/h
+    windBearing: c.wind_from_direction ?? 0,
+    uvIndex: c.ultraviolet_index_clear_sky ?? 0,
+    cloudCover: c.cloud_area_fraction ?? 0,
+    cloudLow: c.cloud_area_fraction_low ?? 0,
+    cloudMid: c.cloud_area_fraction_medium ?? 0,
+    cloudHigh: c.cloud_area_fraction_high ?? 0,
+    sunrises,
+    sunsets,
     forecasts: { daily, hourly, twice_daily: twice },
   };
 }
@@ -187,8 +241,7 @@ export function liveEntities(w: LiveWeather, entityId: string, now = Date.now())
       temperature: w.temperature,
       temperature_unit: "°C",
       humidity: w.humidity,
-      visibility: w.visibility,
-      visibility_unit: "km",
+      ...(w.visibility === undefined ? {} : { visibility: w.visibility, visibility_unit: "km" }),
       pressure: w.pressure,
       pressure_unit: "hPa",
       wind_speed: w.windSpeed,
