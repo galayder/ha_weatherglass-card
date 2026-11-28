@@ -349,82 +349,6 @@ local function pushSeg(self: Glass, d: Drop)
     d.lastY = d.y
 end
 
--- ---- the pills as ridges on the glass -----------------------------------------
--- Each pill stands up from the window like a low ridge. A drop running down
--- into one is held at its rim and slides along it: slowly sideways along the
--- flat top, faster as the rounded end curves down, then round the end; past
--- the pill's widest point gravity pulls it clear and it falls on. Drops that
--- land on a pill run down across its face and off as normal.
-
--- Signed distance to a pill (negative inside).
-local function pillDist(x: number, y: number, p: PillRect): number
-    local hw = p.w * 0.5
-    local hh = p.h * 0.5
-    local qx = math.abs(x - (p.x + hw)) - hw + hh
-    local qy = math.abs(y - (p.y + hh)) - hh + hh
-    local ox = math.max(qx, 0)
-    local oy = math.max(qy, 0)
-    return math.sqrt(ox * ox + oy * oy) + math.min(math.max(qx, qy), 0) - hh
-end
-
--- The pill the point is nearest the outside of, its distance and outward normal.
-local function nearestPill(self: Glass, x: number, y: number): (PillRect?, number, number, number)
-    local best: PillRect? = nil
-    local bd = math.huge
-    for _, p in self.pillRects do
-        local dd = pillDist(x, y, p)
-        if dd < bd then
-            bd = dd
-            best = p
-        end
-    end
-    if best == nil then
-        return nil, math.huge, 0, 0
-    end
-    local e = 0.5
-    local nx = pillDist(x + e, y, best) - pillDist(x - e, y, best)
-    local ny = pillDist(x, y + e, best) - pillDist(x, y - e, best)
-    local l = math.max(math.sqrt(nx * nx + ny * ny), 1e-4)
-    return best, bd, nx / l, ny / l
-end
-
--- Moves drop d by (sx, sy), sliding along any pill rim it runs into instead
--- of crossing it. A drop already on a pill (it landed there) moves freely.
-local function stepAroundPills(self: Glass, d: Drop, sx: number, sy: number)
-    local p, dist0 = nearestPill(self, d.x, d.y)
-    -- Its edge rests against the rim: the centre stays this far outside.
-    local contact = d.r * 0.55
-    if p == nil or dist0 < 0 then
-        d.x += sx
-        d.y += sy
-        return
-    end
-    local _, dist1, nx, ny = nearestPill(self, d.x + sx, d.y + sy)
-    if dist1 >= contact then
-        d.x += sx
-        d.y += sy
-        return
-    end
-    -- Along the rim, downhill; on the flat top, towards the nearer end.
-    local tx = -ny
-    local ty = nx
-    if ty < 0 or (math.abs(ty) < 0.05 and tx * (d.x - ((p :: PillRect).x + (p :: PillRect).w * 0.5)) < 0) then
-        tx = -tx
-        ty = -ty
-    end
-    local len = math.sqrt(sx * sx + sy * sy)
-    -- Gravity's share along the rim, with a slow drift along the flat top.
-    local along = len * math.max(ty, 0.18)
-    d.x += tx * along
-    d.y += ty * along
-    -- Back out to the rim.
-    local _, dist2, mx, my = nearestPill(self, d.x, d.y)
-    if dist2 < contact then
-        d.x += mx * (contact - dist2)
-        d.y += my * (contact - dist2)
-    end
-end
-
 local function simulate(self: Glass, dt: number)
     local drops = self.drops
     local wet = math.clamp(self.rain, 0, 1) * (0.7 + 0.6 * math.clamp(self.pour, 0, 1))
@@ -478,7 +402,8 @@ local function simulate(self: Glass, dt: number)
                 else
                     d.vx = math.clamp(lateral(self, d), -0.45 * d.vy, 0.45 * d.vy)
                     local step = d.vy * dt
-                    stepAroundPills(self, d, d.vx * dt, step)
+                    d.x += d.vx * dt
+                    d.y += step
                     -- The film left behind costs volume; it is thinner the
                     -- slower the drop (Landau-Levich: thickness ∝ speed^⅔).
                     local tw = trailWidth(d)
