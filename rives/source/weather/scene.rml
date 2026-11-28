@@ -33,7 +33,7 @@
 
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
-            cornerRadiusTL="12" cornerRadiusTR="12" cornerRadiusBL="12" cornerRadiusBR="12"
+            cornerRadiusTL="18" cornerRadiusTR="18" cornerRadiusBL="18" cornerRadiusBR="18"
             layoutWidthScaleType="fill" layoutHeightScaleType="fill" name="Card Style" id="0:21"/>
       <LayoutComponent clip="false" width="100" height="100" styleId="0:2154" name="Light Bleed Layer" id="0:2155">
     <LayoutComponentStyle positionTypeValue="absolute" widthUnitsValue="percent" heightUnitsValue="percent"

@@ -371,6 +371,8 @@ export abstract class BaseRiveCard<
     ha-card {
       overflow: hidden;
       height: 100%;
+      /* A card may round its corners more than the theme does (--rive-card-radius). */
+      border-radius: var(--rive-card-radius, var(--ha-card-border-radius, 12px));
     }
     .stage {
       position: relative;
