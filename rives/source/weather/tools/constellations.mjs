@@ -2,7 +2,8 @@
 // "constellations: generated" markers) from real star positions:
 //   node tools/constellations.mjs
 // Each star: right ascension (hours), declination (degrees), magnitude, and
-// optionally `warm` for the orange giants. Lines join stars by name.
+// optionally `warm` for the orange giants. (`lines` records which stars a
+// chart would join; the card draws no lines.)
 // Positions are projected flat around each constellation's middle, as seen
 // in the sky (north up, east to the left), at PT_PER_DEG points per degree.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +11,6 @@ import { fileURLToPath } from "node:url";
 
 const PT_PER_DEG = 5.2;
 const MAX_STARS = 9;
-const MAX_LINES = 9;
 
 const CONSTELLATIONS = [
   { name: "Ursa Major (the Plough)", stars: { Dubhe: [11.062, 61.75, 1.8], Merak: [11.031, 56.38, 2.4], Phecda: [11.897, 53.69, 2.4],
@@ -44,7 +44,6 @@ const CONSTELLATIONS = [
 
 const f = (n) => { const s = (Math.round(n * 10) / 10).toFixed(1); return s === "-0.0" ? "0.0" : s; };
 const stars = [];
-const lines = [];
 for (const c of CONSTELLATIONS) {
   const names = Object.keys(c.stars);
   if (names.length > MAX_STARS) throw new Error(`${c.name}: more than ${MAX_STARS} stars`);
@@ -61,31 +60,14 @@ for (const c of CONSTELLATIONS) {
     const brightness = Math.min(1, Math.max(0.3, 1.02 - 0.16 * s[2]));
     stars.push(`vec4(${f(x)}, ${f(y)}, ${brightness.toFixed(2)}, ${s[3] === "warm" ? "1.0" : "0.0"})`);
   }
-  const pairs = c.lines.split(" ").map((pair) => pair.split("-").map((n) => {
-    const i = names.indexOf(n);
-    if (i < 0) throw new Error(`${c.name}: no star ${n}`);
-    return i;
-  }));
-  if (pairs.length > MAX_LINES) throw new Error(`${c.name}: more than ${MAX_LINES} lines`);
-  for (let i = 0; i < MAX_LINES; i++) lines.push(pairs[i] ? `vec2(${pairs[i][0]}, ${pairs[i][1]})` : "vec2(-1, -1)");
   stars[stars.length - MAX_STARS] = `// ${c.name}\n    ${stars[stars.length - MAX_STARS]}`;
 }
-const rows = (items, per) => {
-  const out = [];
-  for (let i = 0; i < items.length; i += per) out.push("    " + items.slice(i, i + per).join(", ") + ",");
-  return out.join("\n");
-};
 const block = `const CON_COUNT: i32 = ${CONSTELLATIONS.length};
 const CON_STARS: i32 = ${MAX_STARS};
-const CON_LINES: i32 = ${MAX_LINES};
 // Per star: x to the right, y up (points from the constellation's middle),
 // brightness 0..1 (0: no star), 1 for a warm (orange) star.
 const CON_STAR: array<vec4<f32>, ${stars.length}> = array<vec4<f32>, ${stars.length}>(
 ${stars.map((s) => "    " + s + ",").join("\n")}
-);
-// Per line: the two stars it joins (-1: none).
-const CON_LINE: array<vec2<i32>, ${lines.length}> = array<vec2<i32>, ${lines.length}>(
-${rows(lines, MAX_LINES)}
 );
 `;
 const path = fileURLToPath(new URL("../clouds.wgsl", import.meta.url));
