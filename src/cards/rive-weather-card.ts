@@ -63,7 +63,7 @@ export class RiveWeatherCard extends BaseRiveCard<RiveWeatherCardConfig> {
     BaseRiveCard.styles,
     css`
       :host {
-        --rive-card-radius: 18px;
+        --rive-card-radius: 26px;
       }
       /* The pane draws its whole surface, and its edge is partly clear: let
          the dashboard show through it instead of a card background. */

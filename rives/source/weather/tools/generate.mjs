@@ -917,7 +917,7 @@ const glassLayer = (name, body) => layerBox(name, GLASS_VISIBLE, body);
 // The card's corner radius (points). Keep in step with CARD_RADIUS in
 // glass.wgsl (its glassy edge follows the same outline) and with the
 // card's own ha-card radius in rive-weather-card.ts.
-const CARD_RADIUS = 18;
+const CARD_RADIUS = 26;
 const card = `
     <LayoutComponent clip="true" width="400" height="262" styleId="0:21" name="Card" id="0:20">
         <LayoutComponentStyle flexDirectionValue="column"
