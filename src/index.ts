@@ -1,15 +1,17 @@
-import { RIVE_ENTITY_CARD_TAG, RiveEntityCard } from "./cards/rive-entity-card";
+import { LEGACY_WEATHER_CARD_TAG, RIVE_WEATHER_CARD_TAG, RiveWeatherCard } from "./cards/rive-weather-card";
 import type { CustomCardEntry } from "./types";
 
 const VERSION = "1.0.0";
 
+// The published bundle is Weatherglass alone. (The generic rive-entity-card
+// in src/cards is not registered: it is not part of this listing.)
 const cards: Array<{ tag: string; element: CustomElementConstructor } & Omit<CustomCardEntry, "type">> = [
   {
-    tag: RIVE_ENTITY_CARD_TAG,
-    element: RiveEntityCard,
-    name: "Rive Entity Card",
-    description: "Animate an entity with a Rive state machine.",
-    preview: false,
+    tag: RIVE_WEATHER_CARD_TAG,
+    element: RiveWeatherCard,
+    name: "Weatherglass",
+    description: "A living weather card: the real sky, rain on the glass, and a 5-day forecast.",
+    preview: true,
   },
 ];
 
@@ -23,4 +25,11 @@ for (const { tag, element, ...info } of cards) {
   }
 }
 
-console.info(`%c HA-RIVE-CARDS %c v${VERSION} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");
+// The card's earlier type, custom:rive-weather-card, still works (a custom
+// element class can only be registered once, hence the subclass). It is
+// not offered in the card picker.
+if (!customElements.get(LEGACY_WEATHER_CARD_TAG)) {
+  customElements.define(LEGACY_WEATHER_CARD_TAG, class extends RiveWeatherCard {});
+}
+
+console.info(`%c WEATHERGLASS %c v${VERSION} `, "color:#fff;background:#1d1d1d", "color:#1d1d1d;background:#fff");

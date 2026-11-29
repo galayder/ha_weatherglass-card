@@ -1,14 +1,20 @@
 {
-  "name": "ha-rive-cards",
+  "name": "ha_weatherglass-card",
   "version": "1.0.0",
-  "description": "Home Assistant Lovelace cards powered by Rive animations",
+  "description": "Weatherglass: a living weather card for Home Assistant dashboards",
   "type": "module",
-  "module": "dist/ha-rive-cards.js",
+  "module": "dist/weatherglass-card.js",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "rive:validate": "node scripts/validate-riv.mjs rives/compiled"
+    "rive:validate": "node scripts/validate-riv.mjs rives/compiled",
+    "deploy": "npm run build && node --env-file=.env.local scripts/deploy.mjs",
+    "test": "vitest run",
+    "rive:build": "node scripts/build-rive.mjs",
+    "rive:preview": "node scripts/rive-preview.mjs",
+    "dev:page": "vite --open /dev/index.html",
+    "rive:playground": "python3 scripts/rive-playground.py"
   },
   "keywords": [
     "home-assistant",
@@ -19,15 +25,17 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/galayder/ha-rive-cards.git"
+    "url": "git+https://github.com/galayder/ha_weatherglass-card.git"
   },
   "dependencies": {
     "@rive-app/webgl2": "^2.49.4",
+    "astronomy-engine": "^2.1.19",
     "lit": "^3.3.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0"
   }
 }

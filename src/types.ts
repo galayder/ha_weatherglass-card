@@ -8,6 +8,13 @@ export interface HassEntity {
   last_updated: string;
 }
 
+export interface HassConnection {
+  subscribeMessage<T>(
+    callback: (message: T) => void,
+    message: Record<string, unknown>,
+  ): Promise<() => Promise<void>>;
+}
+
 export interface HomeAssistant {
   states: Record<string, HassEntity>;
   callService(
@@ -15,8 +22,16 @@ export interface HomeAssistant {
     service: string,
     serviceData?: Record<string, unknown>,
   ): Promise<unknown>;
+  connection: HassConnection;
   language: string;
+  locale: { language: string };
+  config: { time_zone: string; latitude?: number; longitude?: number };
   themes: { darkMode: boolean } & Record<string, unknown>;
+  formatEntityState(entity: HassEntity, state?: string): string;
+  formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
+  /** Localised attribute name, e.g. "Humidity" (HA 2023.9+). */
+  formatEntityAttributeName?(entity: HassEntity, attribute: string): string;
+  localize?(key: string): string;
 }
 
 export interface LovelaceCardConfig {
@@ -31,11 +46,12 @@ export type RiveFitName =
   | "fitWidth"
   | "fitHeight"
   | "none"
-  | "scaleDown";
+  | "scaleDown"
+  | "layout";
 
 export interface BaseRiveCardConfig extends LovelaceCardConfig {
-  /** URL of the .riv file, e.g. /local/rives/light.riv */
-  src: string;
+  /** URL of the .riv file, e.g. /local/rives/light.riv. Optional for cards that ship their own. */
+  src?: string;
   artboard?: string;
   state_machine?: string;
   fit?: RiveFitName;

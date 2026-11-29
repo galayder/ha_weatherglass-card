@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import "../rive-runtime"; // must run before any Rive instance is created
 import {
@@ -7,9 +7,13 @@ import {
   Layout,
   Rive,
   StateMachineInputType,
+  type FileAsset,
+  type FontAsset,
   type StateMachineInput,
+  type ViewModelInstance,
 } from "@rive-app/webgl2";
-import type { BaseRiveCardConfig, HomeAssistant } from "../types";
+import { loadFont, ROBOTO_URL } from "../fonts/font-loader";
+import type { BaseRiveCardConfig, HomeAssistant, RiveFitName } from "../types";
 
 /**
  * Shared behaviour for every Rive card:
@@ -34,6 +38,9 @@ export abstract class BaseRiveCard<
   protected rive?: Rive;
   private riveReady = false;
   private resizeObserver?: ResizeObserver;
+  private visibilityObserver?: IntersectionObserver;
+  /** Last answer from the visibility observer; assume visible until it reports. */
+  private canvasVisible = true;
 
   // ---- Home Assistant card API ---------------------------------------------
 
@@ -41,7 +48,10 @@ export abstract class BaseRiveCard<
     if (!config || typeof config !== "object") {
       throw new Error("Invalid configuration");
     }
-    if (!config.src || typeof config.src !== "string") {
+    if (config.src !== undefined && typeof config.src !== "string") {
+      throw new Error("'src' must be the URL of a .riv file");
+    }
+    if (!config.src && !this.defaultSrc()) {
       throw new Error("You must set 'src' to the URL of a .riv file");
     }
     this.validateConfig(config);
@@ -75,14 +85,125 @@ export abstract class BaseRiveCard<
   /** Called when the canvas is clicked. */
   protected handleTap(): void {}
 
-  // ---- Helpers for subclasses ---------------------------------------------
+  /** The .riv used when config has no `src`. Cards that ship their own file override this. */
+  protected defaultSrc(): string | undefined {
+    return undefined;
+  }
 
+  /**
+   * Artboard shown when config has no `artboard`. Without one Rive picks the
+   * file's first artboard; cards whose file holds others (e.g. dev-only ones)
+   * name theirs.
+   */
+  protected defaultArtboard(): string | undefined {
+    return undefined;
+  }
+
+  /**
+   * State machine played when config has no `state_machine`. Data binding only
+   * runs inside a playing state machine, so cards that ship their own .riv set this.
+   */
+  protected defaultStateMachine(): string | undefined {
+    return undefined;
+  }
+
+  /** Canvas height used when config has no `height`. */
+  protected defaultHeight(): string {
+    return "200px";
+  }
+
+  /** Re-run syncToRive now (e.g. when data arrives from outside hass, like a forecast). */
+  protected requestSync(): void {
+    this.pushHass();
+  }
+
+  /**
+   * Whether the .riv draws through script GPU canvases (WGSL shaders). Rive
+   * renders those only when the file is loaded with `enableGPUCanvas`.
+   */
+  protected usesGpuCanvas(): boolean {
+    return false;
+  }
+
+  /**
+   * Drawing-buffer pixels per CSS pixel. Twice the screen's density (max 4):
+   * the browser scales the canvas down, which smooths edges everywhere —
+   * Rive turns off the canvas's own MSAA on some GPUs (Chrome on Macs).
+   */
+  protected renderPixelRatio(): number {
+    return Math.min(4, (window.devicePixelRatio || 1) * 2);
+  }
+
+  /** Fit used when config has no `fit`. */
+  protected defaultFit(): RiveFitName {
+    return "contain";
+  }
+
+  /** Font assets the card supplies to Rive at load time: asset name → TTF/OTF URL. */
+  protected fontAssets(): Record<string, string> {
+    return { Roboto: ROBOTO_URL };
+  }
+
+  // ---- Data binding helpers (view models) ----------------------------------
+  // Paths use "/" for nested view models, e.g. "day3/high". Missing
+  // properties are ignored, so a .riv without a property doesn't break a card.
+
+  /** The view model instance bound to the artboard (`autoBind`), once loaded. */
+  protected get viewModel(): ViewModelInstance | undefined {
+    return (this.riveReady && this.rive?.viewModelInstance) || undefined;
+  }
+
+  protected setVmString(path: string, value: string): void {
+    const prop = this.viewModel?.string(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  /**
+   * The corner radius (CSS px) the dashboard gives this card: ha-card's own,
+   * which comes from the theme (--ha-card-border-radius) like every other
+   * card's. 12 (Home Assistant's default) before the card is laid out.
+   */
+  protected cardRadius(): number {
+    const card = this.renderRoot.querySelector("ha-card");
+    const radius = card ? parseFloat(getComputedStyle(card).borderTopLeftRadius) : NaN;
+    return Number.isFinite(radius) ? radius : 12;
+  }
+
+  protected setVmNumber(path: string, value: number): void {
+    const prop = this.viewModel?.number(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected setVmBoolean(path: string, value: boolean): void {
+    const prop = this.viewModel?.boolean(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  /** `argb`: 0xAARRGGBB. */
+  protected setVmColor(path: string, argb: number): void {
+    const prop = this.viewModel?.color(path);
+    if (prop && prop.value !== argb) prop.value = argb;
+  }
+
+  protected setVmEnum(path: string, value: string): void {
+    const prop = this.viewModel?.enum(path);
+    if (prop && prop.value !== value) prop.value = value;
+  }
+
+  protected fireVmTrigger(path: string): void {
+    this.viewModel?.trigger(path)?.trigger();
+  }
+
+  // ---- State machine input helpers (legacy) --------------------------------
+
+  /** @deprecated State machine inputs are deprecated in Rive; use the setVm* data binding helpers. */
   protected findInput(name: string): StateMachineInput | undefined {
-    const machine = this.config?.state_machine;
+    const machine = this.config?.state_machine ?? this.defaultStateMachine();
     if (!this.rive || !machine) return undefined;
     return this.rive.stateMachineInputs(machine)?.find((i) => i.name === name);
   }
 
+  /** @deprecated Use setVmBoolean (data binding). */
   protected setBooleanInput(name: string, value: boolean): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Boolean && input.value !== value) {
@@ -90,6 +211,7 @@ export abstract class BaseRiveCard<
     }
   }
 
+  /** @deprecated Use setVmNumber (data binding). */
   protected setNumberInput(name: string, value: number): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Number && input.value !== value) {
@@ -97,6 +219,7 @@ export abstract class BaseRiveCard<
     }
   }
 
+  /** @deprecated Use fireVmTrigger (data binding). */
   protected fireTrigger(name: string): void {
     const input = this.findInput(name);
     if (input?.type === StateMachineInputType.Trigger) input.fire();
@@ -139,7 +262,7 @@ export abstract class BaseRiveCard<
 
   protected override render(): TemplateResult {
     if (!this.config) return html``;
-    const height = this.config.height ?? "200px";
+    const height = this.config.height ?? this.defaultHeight();
     return html`
       <ha-card>
         <div class="stage" style="height: ${height}">
@@ -171,38 +294,66 @@ export abstract class BaseRiveCard<
     if (!canvas || !config || !this.isConnected) return;
 
     this.loadError = undefined;
+    const src = config.src || this.defaultSrc()!;
+    const fonts = this.fontAssets();
     const rive = new Rive({
       canvas,
-      src: config.src,
-      artboard: config.artboard,
-      stateMachine: config.state_machine,
+      src,
+      artboard: config.artboard ?? this.defaultArtboard(),
+      stateMachine: config.state_machine ?? this.defaultStateMachine(),
       autoplay: true,
+      autoBind: true,
+      enableGPUCanvas: this.usesGpuCanvas(),
       layout: new Layout({
-        fit: (config.fit as Fit | undefined) ?? Fit.Contain,
+        fit: (config.fit ?? this.defaultFit()) as Fit,
         alignment: Alignment.Center,
       }),
+      assetLoader: (asset: FileAsset) => {
+        const url = asset.isFont ? fonts[asset.name] : undefined;
+        if (!url) return false;
+        void loadFont(url).then((font) => {
+          if (font && this.rive === rive) (asset as FontAsset).setFont(font);
+        });
+        return true;
+      },
       onLoad: () => {
         if (this.rive !== rive) return;
         this.riveReady = true;
-        rive.resizeDrawingSurfaceToCanvas();
+        rive.resizeDrawingSurfaceToCanvas(this.renderPixelRatio());
         this.pushHass();
+        // Autoplay starts rendering right after onLoad returns, undoing any stop
+        // the visibility observer issued while loading; re-apply it afterwards.
+        queueMicrotask(() => {
+          if (this.rive === rive && !this.canvasVisible) rive.stopRendering();
+        });
       },
       onLoadError: () => {
         if (this.rive !== rive) return;
-        this.loadError = `Could not load ${config.src}`;
+        this.loadError = `Could not load ${src}`;
       },
     });
     this.rive = rive;
 
     this.resizeObserver = new ResizeObserver(() => {
-      if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas();
+      if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas(this.renderPixelRatio());
     });
     this.resizeObserver.observe(canvas);
+
+    // Don't spend frames on a card that's scrolled out of view.
+    this.visibilityObserver = new IntersectionObserver((entries) => {
+      const visible = entries.some((e) => e.isIntersecting);
+      this.canvasVisible = visible;
+      if (visible) this.rive?.startRendering();
+      else this.rive?.stopRendering();
+    });
+    this.visibilityObserver.observe(canvas);
   }
 
   private destroyRive(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    this.visibilityObserver?.disconnect();
+    this.visibilityObserver = undefined;
     this.riveReady = false;
     if (this.rive) {
       this.rive.cleanup();
@@ -224,7 +375,7 @@ export abstract class BaseRiveCard<
     if (changed) this.pushHass();
   }
 
-  static override styles = css`
+  static override styles: CSSResultGroup = css`
     :host {
       display: block;
     }

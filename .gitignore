@@ -2,3 +2,15 @@ node_modules/
 .DS_Store
 *.log
 # dist/ is committed on purpose: HACS installs from it.
+
+# Local Home Assistant credentials
+.env.local
+
+# Brainstorm mockups
+.superpowers/
+
+# The promo films and their generated scores (the films are over GitHub's
+# 100 MB file limit; promo/make_promo.py rebuilds them)
+promo/*.mp4
+promo/music/
+promo/.work/

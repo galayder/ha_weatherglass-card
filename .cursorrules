@@ -50,9 +50,19 @@ HA sets `hass` on every card for every state change in the whole system, often s
 - Keep `syncToRive` idempotent. It runs after load, after config changes, and after every relevant `hass` change. Setting an input to the value it already has must be harmless; the base helpers skip no-op writes.
 - Missing entities are normal (renamed, unavailable). Return early; don't throw.
 
-## Binding entity state to Rive state machine inputs
+## Binding entity state to Rive: data binding (preferred)
 
-Use the helpers on `BaseRiveCard`. They look up the input by name in `config.state_machine` and silently do nothing if the input doesn't exist or has the wrong type.
+New cards use Rive **data binding** (view models), not state machine inputs. The base card creates Rive with `autoBind: true`, so the artboard's default view model instance is bound automatically. Write to it with the helpers on `BaseRiveCard`; paths use `/` for nested view models (`day3/high`), and missing properties are ignored:
+
+- `setVmString(path, value)`, `setVmNumber(path, value)`, `setVmBoolean(path, value)`, `setVmEnum(path, value)` (enum value name as a string), `fireVmTrigger(path)`.
+- Compute finished, localised strings in TypeScript (HA formatters, `Intl`) and pass them in; keep formatting logic out of the `.riv`.
+- Before writing text that may contain non-Latin/Cyrillic/Greek scripts, `await ensureFallbackFonts(strings, hass.locale.language)` from `src/fonts/font-loader.ts`.
+
+Cards that ship their own `.riv` override `defaultSrc()` (use `assetUrl("<file>.riv")` from `src/assets.ts`) and, if needed, `defaultFit()` and `fontAssets()`. Font assets in the `.riv` are referenced, not embedded; `fontAssets()` maps the asset name to a TTF URL (default `{ Roboto: ROBOTO_URL }`). Rive cannot read WOFF2.
+
+## Legacy: Rive state machine inputs
+
+The input helpers below still exist for `rive-entity-card`, but are deprecated. They look up the input by name in `config.state_machine` and silently do nothing if the input doesn't exist or has the wrong type.
 
 - Boolean (`is_on` and similar): `this.setBooleanInput("is_on", ON_STATES.has(entity.state))`. Treat `on`, `open`, `home`, `playing`, `unlocked`, `active` as true unless the card needs otherwise.
 - Number: `this.setNumberInput("brightness", value)`. Parse with `Number.parseFloat`, skip non-finite values, and convert ranges where the animation expects them (e.g. brightness 0–255 → 0–100).
