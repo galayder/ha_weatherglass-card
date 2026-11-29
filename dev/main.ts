@@ -181,7 +181,7 @@ function buildHass(): HomeAssistant {
     language: state.language,
     locale: { language: state.language },
     config: live
-      ? { time_zone: live.timeZone, latitude: live.place.latitude }
+      ? { time_zone: live.timeZone, latitude: live.place.latitude, longitude: live.place.longitude }
       : { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, latitude: 50 },
     themes: { darkMode: true },
     callService: async () => undefined,

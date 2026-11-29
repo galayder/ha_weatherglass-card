@@ -1,5 +1,5 @@
 import type { HassEntity, HomeAssistant } from "../types";
-import { moonPhase } from "./moon";
+import { moonPath as realMoonPath, moonPhase } from "./moon";
 
 /** Values of the `Condition` enum in the Rive file, in the same order. */
 export type ConditionValue =
@@ -383,7 +383,11 @@ function lightPaths(hass: HomeAssistant, time: TimeOfDay, now: Date, phase: numb
     const sunset = setting - DAY_MS;
     sunPath = outside(t - sunset, rising - t, dayLength);
   }
-  return { sun: clampPath(sunPath), moon: clampPath(moonPath(t, sunrise, dayLength, phase)) };
+  // The moon from its real rising and setting where the place is known;
+  // otherwise estimated from its phase and the sun's day.
+  const { latitude, longitude } = hass.config;
+  const real = latitude !== undefined && longitude !== undefined ? realMoonPath(now, latitude, longitude) : undefined;
+  return { sun: clampPath(sunPath), moon: clampPath(real ?? moonPath(t, sunrise, dayLength, phase)) };
 }
 
 /** A lunar day: the moon rises about 50 minutes later each day. */

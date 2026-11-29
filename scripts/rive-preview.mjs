@@ -284,7 +284,7 @@ async function placeData(query, pick) {
     const chosen = found[Math.min(pick, found.length - 1)];
     const w = await live.fetchWeather(chosen);
     const entityId = "weather.forecast_home";
-    const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude }, "en", {});
+    const hass = fakeHass(live.liveEntities(w, entityId), { time_zone: w.timeZone, latitude: chosen.latitude, longitude: chosen.longitude }, "en", {});
     const time = new Intl.DateTimeFormat("en", { timeZone: w.timeZone, hour: "numeric", minute: "2-digit" }).format(new Date());
     shown = `${chosen.label} · ${time} local`;
     console.log(`rive:preview: showing ${chosen.label} · ${time} local · ${w.condition}, ${w.temperature} °C, wind ${w.windSpeed} km/h (${w.source})`);
@@ -401,7 +401,7 @@ function fakeHass(states, config, language, resources) {
   return {
     states,
     locale: { language },
-    config: { time_zone: config.time_zone, latitude: config.latitude },
+    config: { time_zone: config.time_zone, latitude: config.latitude, longitude: config.longitude },
     language,
     themes: { darkMode: true },
     connection: { subscribeMessage: async () => async () => undefined },

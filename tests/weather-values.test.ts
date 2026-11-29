@@ -447,3 +447,31 @@ describe("the moon's path follows its phase", () => {
     expect(p).toBeLessThan(0.3);
   });
 });
+
+// With the place known, the moon's path comes from its real rising and setting.
+describe("the moon's real path at a place", () => {
+  const at = (now: string, latitude: number, longitude: number) => {
+    const hass = fakeHass({
+      "weather.forecast_home": { state: "clear-night", attributes: { temperature: 20 } },
+      "sun.sun": { state: "below_horizon", attributes: { next_rising: "2026-11-14T04:13:00Z", next_setting: "2026-11-14T14:43:00Z" } },
+    });
+    hass.config.latitude = latitude;
+    hass.config.longitude = longitude;
+    return buildWeatherValues(hass, "weather.forecast_home", undefined, { now: new Date(now) });
+  };
+  test("Tel Aviv, 13 Nov 2026, 18:52: a crescent 50 minutes from setting", () => {
+    const v = at("2026-11-13T16:52:00Z", 32.08, 34.78);
+    expect(v.moonPath).toBeGreaterThan(0.85);
+    expect(v.moonPath).toBeLessThan(1);
+    expect(v.moonPhase).toBeGreaterThan(0.1);
+    expect(v.moonPhase).toBeLessThan(0.17);
+  });
+  test("Poliana, 28 Nov 2026, 17:15: the moon has not risen yet", () => {
+    expect(at("2026-11-28T15:15:00Z", 48.62, 22.97).moonPath).toBeLessThan(0);
+  });
+  test("Poliana, 28 Nov 2026, 23:00: up, a couple of hours after rising", () => {
+    const v = at("2026-11-28T21:00:00Z", 48.62, 22.97);
+    expect(v.moonPath).toBeGreaterThan(0.05);
+    expect(v.moonPath).toBeLessThan(0.4);
+  });
+});

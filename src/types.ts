@@ -25,7 +25,7 @@ export interface HomeAssistant {
   connection: HassConnection;
   language: string;
   locale: { language: string };
-  config: { time_zone: string; latitude?: number };
+  config: { time_zone: string; latitude?: number; longitude?: number };
   themes: { darkMode: boolean } & Record<string, unknown>;
   formatEntityState(entity: HassEntity, state?: string): string;
   formatEntityAttributeValue(entity: HassEntity, attribute: string, value?: unknown): string;
