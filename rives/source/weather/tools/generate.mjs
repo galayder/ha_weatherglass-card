@@ -1,4 +1,5 @@
-// Generates scene.rml (run: node tools/generate.mjs > scene.rml). scene.rml is the
+// Generates scene.rml (run: node tools/generate.mjs > scene.rml; add --release
+// for the published scene, without the dev-only artboards). scene.rml is the
 // file Rive builds; edit this generator, not scene.rml, so the five day columns
 // and per-condition art stay consistent.
 //
@@ -1954,4 +1955,11 @@ ${DETAIL_STRINGS.map(([, n, v]) => `        <ViewModelInstanceString propertyVal
 </ViewModel>
 </Rive>
 `;
-process.stdout.write(out);
+// `--release`: the scene as it is published, without the dev-only parts
+// (the Playground and Preview artboards, their view model, and the preview's
+// feed scripts). scene.rml in the repo is the full one, for the previewer.
+const release = (scene) => scene
+  .replace(/<Artboard [^>]*name="(Playground|Preview)"[^>]*>[\s\S]*?<\/Artboard>\n?/g, "")
+  .replace(/<ViewModel [^>]*name="Playground"[^>]*>[\s\S]*?<\/ViewModel>\n?/, "")
+  .replace(/<ScriptAsset file="(preview_feed|feed)\.luau"[^>]*\/>\n?/g, "");
+process.stdout.write(process.argv.includes("--release") ? release(out) : out);
